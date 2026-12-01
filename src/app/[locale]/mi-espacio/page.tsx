@@ -8,8 +8,11 @@ import { Notice } from "@/components/ui/Notice";
 import { primaryBtn, secondaryBtn } from "@/components/ui/fields";
 import { getListingsByAuthor, getMunicipalities, getSessionUser, getSettings } from "@/lib/data";
 import { deleteMyListing } from "@/lib/actions/profile";
+import { renewListing, setPaused } from "@/lib/actions/board";
 import { signOut } from "@/lib/actions/auth";
 import { formatDate } from "@/lib/format";
+
+const smallBtn = "flex h-10 items-center border-2 border-tinta bg-papel px-3 text-[14px] font-bold";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -60,6 +63,13 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
           {p.role !== "usuario" ? <span className="border-2 border-tinta bg-ocre px-2 py-1 font-bold">{t(`role.${p.role}`)}</span> : null}
         </div>
 
+        {p.blocked_at ? (
+          <Notice title={t("blocked.title")} tone="warn">
+            {t("blocked.text")}
+            {p.blocked_reason ? <span className="mt-1 block">{t("blocked.reason", { reason: p.blocked_reason })}</span> : null}
+          </Notice>
+        ) : null}
+
         {isStaff ? (
           <Link href="/admin" className="pixel-box flex items-center justify-between bg-tinta px-4 py-3 font-pixel text-[16px] text-crema">
             {t("adminPanel")}
@@ -91,18 +101,46 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
         <Card title={t("myListings")}>
           {listings.length ? (
             <ul className="flex flex-col gap-2">
-              {listings.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 border-2 border-borde p-2">
-                  <Link href={`/tablon/${l.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{l.title}</span>
-                    <span className="text-[13px] text-gris">{t("expires", { date: formatDate(l.expires_at, lang) })}</span>
-                  </Link>
-                  <form action={deleteMyListing}>
-                    <input type="hidden" name="id" value={l.id} />
-                    <button className="h-10 border-2 border-tierra px-3 text-[14px] font-bold text-tierra">{t("delete")}</button>
-                  </form>
-                </li>
-              ))}
+              {listings.map((l) => {
+                const expired = new Date(l.expires_at) <= new Date();
+                const state = l.status === "oculto" ? "oculto" : l.status === "pausado" ? "pausado" : expired ? "caducado" : "activo";
+                return (
+                  <li key={l.id} className="flex flex-col gap-2 border-2 border-borde p-2">
+                    <Link href={`/tablon/${l.id}`} className="min-w-0">
+                      <span className="block truncate font-bold">{l.title}</span>
+                      <span className="text-[13px] text-gris">
+                        <span className={`mr-2 inline-block border-2 px-1 font-bold ${state === "activo" ? "border-oliva text-oliva" : "border-tierra text-tierra"}`}>
+                          {t(`state.${state}`)}
+                        </span>
+                        {t(expired ? "expired" : "expires", { date: formatDate(l.expires_at, lang) })}
+                      </span>
+                    </Link>
+                    {state === "oculto" ? <p className="text-[13px] text-tierra">{t("hiddenHelp")}</p> : null}
+                    <div className="flex flex-wrap gap-2">
+                      <Link href={`/tablon/${l.id}/editar`} className={smallBtn}>{t("edit")}</Link>
+                      <form action={renewListing} className="flex gap-1">
+                        <input type="hidden" name="id" value={l.id} />
+                        <label className="sr-only" htmlFor={`renew-${l.id}`}>{t("renewFor")}</label>
+                        <select id={`renew-${l.id}`} name="days" defaultValue="60" className="h-10 border-2 border-tinta bg-papel px-1 text-[14px]">
+                          {[30, 60, 90].map((d) => <option key={d} value={d}>{t("days", { days: d })}</option>)}
+                        </select>
+                        <button className={smallBtn}>{t("renew")}</button>
+                      </form>
+                      {state === "activo" || state === "pausado" ? (
+                        <form action={setPaused}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <input type="hidden" name="paused" value={state === "pausado" ? "0" : "1"} />
+                          <button className={smallBtn}>{t(state === "pausado" ? "resume" : "pause")}</button>
+                        </form>
+                      ) : null}
+                      <form action={deleteMyListing}>
+                        <input type="hidden" name="id" value={l.id} />
+                        <button className="h-10 border-2 border-tierra px-3 text-[14px] font-bold text-tierra">{t("delete")}</button>
+                      </form>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-gris">{t("noListings")}</p>

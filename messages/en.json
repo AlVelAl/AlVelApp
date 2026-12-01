@@ -15,11 +15,26 @@
   },
   "sections": {
     "navLabel": "Sections",
-    "tablon": { "short": "Board", "long": "Board" },
-    "alvelal": { "short": "AlVelAl", "long": "AlVelAl: services and projects" },
-    "mapa": { "short": "Map", "long": "Living map" },
-    "productos": { "short": "Products", "long": "Regenerative products" },
-    "miespacio": { "short": "My space", "long": "My space" }
+    "tablon": {
+      "short": "Board",
+      "long": "Board"
+    },
+    "alvelal": {
+      "short": "AlVelAl",
+      "long": "AlVelAl: services and projects"
+    },
+    "mapa": {
+      "short": "Map",
+      "long": "Living map"
+    },
+    "productos": {
+      "short": "Products",
+      "long": "Regenerative products"
+    },
+    "miespacio": {
+      "short": "My space",
+      "long": "My space"
+    }
   },
   "hub": {
     "greeting": "Hello, neighbour!",
@@ -78,7 +93,10 @@
     "count": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
     "empty": "No listings match these filters.",
     "beFirst": "Be the first to post",
-    "type": { "busco": "Seeking", "ofrezco": "Offering" },
+    "type": {
+      "busco": "Seeking",
+      "ofrezco": "Offering"
+    },
     "practices": {
       "ecologico": "Organic",
       "regenerativo": "Regenerative",
@@ -97,7 +115,8 @@
       "subcategory": "Subcategory",
       "pickCategoryFirst": "Pick a category first",
       "comarca": "District",
-      "municipality": "Municipality"
+      "municipality": "Municipality",
+      "verifiedOnly": "Only members and verified businesses"
     },
     "detail": {
       "back": "Back to the board",
@@ -106,12 +125,22 @@
       "quantity": "Quantity",
       "practices": "Practices",
       "expires": "Available until {date}",
-      "kind": { "persona": "Person", "entidad": "Organisation or business" },
-      "contactEmail": "Contact by email",
-      "contactSoon": "Email contact, without showing your address, arrives in the next phase.",
+      "kind": {
+        "persona": "Person",
+        "entidad": "Organisation or business"
+      },
       "whatsapp": "Message on WhatsApp",
       "whatsappText": "Hi, I'm writing about your Alvelapp listing: {title}",
-      "loginToContact": "Sign in to contact"
+      "loginToContact": "Sign in to contact",
+      "status": {
+        "oculto": "This listing is hidden: only you and the AlVelAl team can see it.",
+        "pausado": "You have paused this listing: nobody else sees it until you resume it."
+      },
+      "yours": "This listing is yours",
+      "edit": "Edit",
+      "manage": "Renew or pause",
+      "demoContact": "Messages are not sent in the demo version.",
+      "call": "Call"
     },
     "publish": {
       "heading": "Post a listing",
@@ -119,7 +148,10 @@
       "demoTitle": "Posting is not available yet",
       "demoText": "This is the test version with sample data. You'll be able to post as soon as the database is connected.",
       "whatDoYouWant": "What do you want to do?",
-      "hint": { "ofrezco": "I sell, lend or give something", "busco": "I need something" },
+      "hint": {
+        "ofrezco": "I sell, lend or give something",
+        "busco": "I need something"
+      },
       "category": "Category",
       "subcategory": "Subcategory",
       "title": "Title",
@@ -134,8 +166,6 @@
       "quantity": "Quantity",
       "quantityPlaceholder": "E.g. 4,000 kg",
       "practices": "Practices",
-      "whatsapp": "WhatsApp (optional)",
-      "whatsappHelp": "If you add it, signed-in users can message you on WhatsApp.",
       "photos": "Photos (up to {max})",
       "addPhotos": "Add photos",
       "photosHelp": "They are resized automatically so they load fast",
@@ -143,7 +173,60 @@
       "days": "{n} days",
       "error": "We couldn't publish it. Check the details or try again later.",
       "sending": "Publishing…",
-      "submit": { "ofrezco": "Post offer", "busco": "Post request" }
+      "submit": {
+        "ofrezco": "Post offer",
+        "busco": "Post request"
+      },
+      "editHeading": "Edit listing",
+      "phone": "Phone (optional)",
+      "phoneWhatsapp": "Also on WhatsApp",
+      "phoneHelp": "If you add it, people with an Alvelapp account will be able to call you.",
+      "removePhoto": "Remove photo {n}",
+      "dailyLimit": "You have reached today's listing limit. You can post more tomorrow.",
+      "saveChanges": "Save changes"
+    },
+    "featured": "Featured",
+    "contact": {
+      "open": "Contact by email",
+      "message": "Your message",
+      "messagePlaceholder": "Hi, I'm interested in your listing…",
+      "phone": "Your phone (optional)",
+      "privacyNote": "The person who posted this listing will see your email ({email}) so they can reply. You won't see theirs.",
+      "send": "Send message",
+      "sending": "Sending…",
+      "sent": "Message sent! They will reply to your email.",
+      "errors": {
+        "demo": "Messages are not sent in the demo version.",
+        "notConfigured": "Email sending is not switched on yet. Please try later.",
+        "notLoggedIn": "Sign in to get in touch.",
+        "messageLength": "The message must be between 10 and 2,000 characters.",
+        "phoneFormat": "The phone can only contain numbers, spaces and +.",
+        "dailyLimit": "You have reached today's message limit. You can write more tomorrow.",
+        "ownListing": "You can't message yourself.",
+        "unavailable": "This listing is no longer available.",
+        "sendFailed": "It couldn't be sent. Please try again in a while."
+      }
+    },
+    "report": {
+      "open": "Report listing",
+      "why": "What's wrong with this listing?",
+      "reasons": {
+        "fraude": "Looks like fraud or a scam",
+        "ofensivo": "It's offensive or disrespectful",
+        "prohibido": "It offers something prohibited",
+        "spam": "Repeated advertising or spam",
+        "otro": "Something else"
+      },
+      "comment": "Tell us more (optional)",
+      "send": "Send report",
+      "reported": "Thank you. The AlVelAl team will review it.",
+      "alreadyReported": "You had already reported this listing. The team will review it.",
+      "errors": {
+        "demo": "Reports are not sent in the demo version.",
+        "notLoggedIn": "Sign in to report.",
+        "reasonRequired": "Pick a reason.",
+        "reportFailed": "It couldn't be sent. Please try again in a while."
+      }
     }
   },
   "auth": {
@@ -153,7 +236,10 @@
     "signUpSubtitle": "Free. To post, get in touch and have your own space.",
     "demoTitle": "Accounts are coming soon",
     "demoText": "This is the test version with sample data. You'll be able to create an account as soon as the database is connected.",
-    "mode": { "password": "With password", "magic": "With email link" },
+    "mode": {
+      "password": "With password",
+      "magic": "With email link"
+    },
     "email": "Email",
     "password": "Password",
     "passwordHelp": "At least 8 characters.",
@@ -203,9 +289,19 @@
     "signIn": "I already have an account",
     "memberPortal": "Go to the current member portal",
     "hello": "Hi, {name}",
-    "kind": { "persona": "Personal account", "entidad": "Organisation or business account" },
-    "member": { "no_socio": "Not a member", "pendiente": "Membership pending", "verificado": "Verified member" },
-    "role": { "equipo": "AlVelAl team", "admin": "Administrator" },
+    "kind": {
+      "persona": "Personal account",
+      "entidad": "Organisation or business account"
+    },
+    "member": {
+      "no_socio": "Not a member",
+      "pendiente": "Membership pending",
+      "verificado": "Verified member"
+    },
+    "role": {
+      "equipo": "AlVelAl team",
+      "admin": "Administrator"
+    },
     "adminPanel": "Management panel",
     "memberArea": {
       "title": "Member area",
@@ -248,11 +344,33 @@
         "demo": "Not available in the test version."
       }
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "expired": "Expired on {date}",
+    "state": {
+      "activo": "Published",
+      "pausado": "Paused",
+      "oculto": "Hidden",
+      "caducado": "Expired"
+    },
+    "hiddenHelp": "The AlVelAl team has hidden this listing. If you think it's a mistake, write to us.",
+    "edit": "Edit",
+    "renew": "Renew",
+    "renewFor": "Renew for",
+    "days": "{days} days",
+    "pause": "Pause",
+    "resume": "Resume",
+    "blocked": {
+      "title": "Your account is blocked",
+      "text": "You can't post or contact anyone while the AlVelAl team reviews it, and your listings are not shown. If you think it's a mistake, write to us.",
+      "reason": "Reason: {reason}"
+    }
   },
   "admin": {
     "title": "Management panel",
-    "roleNote": { "equipo": "You're signed in as AlVelAl team", "admin": "You're signed in as administrator" },
+    "roleNote": {
+      "equipo": "You're signed in as AlVelAl team",
+      "admin": "You're signed in as administrator"
+    },
     "demoTitle": "Panel not available",
     "demoText": "The panel will work as soon as the database is connected.",
     "forbiddenTitle": "Team only",
@@ -264,23 +382,41 @@
       "listings": "Listings",
       "settings": "Links and home",
       "categories": "Categories",
-      "activity": "Activity"
+      "activity": "Activity",
+      "reports": "Reports",
+      "pending": "{count} pending"
     },
     "users": {
       "search": "Search by name",
       "memberStatus": "Membership status",
       "allStatuses": "All statuses",
-      "status": { "no_socio": "Not a member", "pendiente": "Pending", "verificado": "Verified member" },
+      "status": {
+        "no_socio": "Not a member",
+        "pendiente": "Pending",
+        "verificado": "Verified member"
+      },
       "filter": "Filter",
       "count": "{count, plural, one {# person} other {# people}}",
-      "kind": { "persona": "Person", "entidad": "Organisation" },
+      "kind": {
+        "persona": "Person",
+        "entidad": "Organisation"
+      },
       "save": "Save",
       "role": "Role",
-      "roles": { "usuario": "User", "equipo": "Team", "admin": "Admin" },
-      "badges": "Badges"
+      "roles": {
+        "usuario": "User",
+        "equipo": "Team",
+        "admin": "Admin"
+      },
+      "badges": "Badges",
+      "blocked": "Blocked",
+      "block": "Block",
+      "unblock": "Unblock",
+      "blockReason": "Reason for blocking (optional)",
+      "blockedReason": "Blocked. Reason: {reason}"
     },
     "listings": {
-      "help": "You can hide a listing that breaks the terms. Full moderation (reports, blocking) arrives in Phase 2.",
+      "help": "You can hide a listing that breaks the rules, or show it again. Reports have their own tab.",
       "show": "Show",
       "hide": "Hide"
     },
@@ -292,7 +428,13 @@
       "home_text_en": "Home text (English)",
       "save": "Save",
       "saved": "Saved! It's live in the app.",
-      "error": "Couldn't save."
+      "error": "Couldn't save.",
+      "limitsTitle": "Board limits",
+      "limitsHelp": "To curb spam. The team has no limits.",
+      "max_listings_per_day": "Listings per person per day",
+      "max_messages_per_day": "Messages per person per day",
+      "reports_to_hide": "Reports that hide a listing",
+      "expiry_notice_days": "Days of notice before expiry"
     },
     "categories": {
       "help": "Rename, deactivate unused ones or add new ones. Changes show up on the board right away.",
@@ -302,22 +444,42 @@
       "save": "Save",
       "newEs": "New subcategory (Spanish)",
       "newEn": "In English (optional)",
-      "add": "Add"
+      "add": "Add",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down"
     },
     "activity": {
       "help": "Who changed what and when in the panel.",
       "empty": "No activity yet.",
       "system": "System",
-      "actions": { "insert": "created", "update": "changed", "delete": "deleted" },
+      "actions": {
+        "insert": "created",
+        "update": "changed",
+        "delete": "deleted"
+      },
       "tables": {
         "categories": "a category",
         "subcategories": "a subcategory",
         "app_settings": "the settings",
         "municipalities": "a municipality",
-        "profiles": "a person (role or membership)",
+        "profiles": "a person (role, membership or block)",
         "profile_badges": "a badge",
-        "listings": "a listing"
+        "listings": "a listing",
+        "reports": "a report"
       }
+    },
+    "reports": {
+      "help": "Unreviewed reports, grouped by listing. Reviewing a listing closes all its reports.",
+      "empty": "No pending reports. 🎉",
+      "by": "Posted by {name}",
+      "authorBlocked": "account blocked",
+      "autoHidden": "Hidden automatically by reports",
+      "hiddenByTeam": "Hidden by the team",
+      "stillVisible": "Still visible on the board",
+      "dismiss": "It's fine: dismiss and show",
+      "hide": "Hide listing",
+      "blockReason": "Reason for blocking (optional)",
+      "hideAndBlock": "Hide and block the author"
     }
   },
   "legal": {
@@ -333,5 +495,20 @@
     "title": "Nothing here",
     "text": "This page doesn't exist or the listing is no longer available.",
     "back": "Back to home"
+  },
+  "emails": {
+    "contact": {
+      "subject": "Someone wrote about your listing “{title}”",
+      "intro": "{name} wrote to you about your listing “{title}” on Alvelapp:",
+      "phone": "Their phone: {phone}",
+      "replyHint": "To reply, answer this email or write to {email}.",
+      "viewListing": "View listing"
+    },
+    "expiry": {
+      "subject": "Your listing “{title}” expires soon",
+      "intro": "Your listing “{title}” will stop showing on the board on {date}.",
+      "howTo": "If you want to keep it up, go to My space and tap Renew.",
+      "renew": "Go to My space"
+    }
   }
 }

@@ -41,4 +41,6 @@ npm run build && npm run lint
 npm run seed:generate        # regenera supabase/seed.sql a partir de src/lib/demo
 ```
 
-Los permisos se aplican en la base de datos (Row Level Security), en `supabase/migrations/0001_base.sql`. Para montar una base de datos nueva, pega `supabase/pegar-en-supabase.sql` en el editor SQL de Supabase.
+Los permisos se aplican en la base de datos (Row Level Security), en `supabase/migrations/0001_base.sql`. Para montar una base de datos nueva, pega `supabase/pegar-en-supabase.sql` en el editor SQL de Supabase; para pasar de la Fase 1 a la 2, `supabase/pegar-fase2.sql`. Ambos se regeneran con `npm run seed:generate`. `supabase/tests/permisos.sql` comprueba los permisos (todo debe salir OK).
+
+Variables de entorno en `.env.example`. Las secretas (`SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRON_SECRET`) solo van en Vercel. El aviso de caducidad es un Vercel Cron diario (`vercel.json` → `/api/cron/caducidad`).

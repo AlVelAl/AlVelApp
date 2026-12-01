@@ -11,11 +11,20 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'prueba-usuaria@alvelapp.invalid', '{"public_name":"Usuaria Prueba","municipality_id":"baza"}'),
   ('00000000-0000-0000-0000-0000000000b2', 'prueba-otra@alvelapp.invalid', '{"public_name":"Otra Prueba","municipality_id":"orce"}'),
   ('00000000-0000-0000-0000-0000000000c3', 'prueba-equipo@alvelapp.invalid', '{"public_name":"Equipo Prueba"}'),
-  ('00000000-0000-0000-0000-0000000000d4', 'prueba-admin@alvelapp.invalid', '{"public_name":"Admin Prueba"}');
+  ('00000000-0000-0000-0000-0000000000d4', 'prueba-admin@alvelapp.invalid', '{"public_name":"Admin Prueba"}'),
+  ('00000000-0000-0000-0000-0000000000e5', 'prueba-bloqueada@alvelapp.invalid', '{"public_name":"Bloqueada Prueba"}'),
+  ('00000000-0000-0000-0000-0000000000f6', 'prueba-f@alvelapp.invalid', '{"public_name":"Vecina F"}'),
+  ('00000000-0000-0000-0000-0000000000a7', 'prueba-g@alvelapp.invalid', '{"public_name":"Vecino G"}');
 update profiles set role = 'equipo' where id = '00000000-0000-0000-0000-0000000000c3';
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d4';
 insert into listings (id, author_id, type, category_id, title, description, municipality_id)
-values ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-0000000000b2', 'ofrezco', 'producto', 'Anuncio de la otra', 'Descripción de prueba', 'orce');
+values ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-0000000000b2', 'ofrezco', 'producto', 'Anuncio de la otra', 'Descripción de prueba', 'orce'),
+       ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000b2', 'ofrezco', 'producto', 'Otro anuncio de la otra', 'Con teléfono', 'orce'),
+       ('00000000-0000-0000-0000-00000000cccc', '00000000-0000-0000-0000-0000000000e5', 'ofrezco', 'producto', 'Anuncio de la bloqueada', 'No debería verse', 'baza');
+insert into listing_contacts (listing_id, phone) values ('00000000-0000-0000-0000-00000000bbbb', '600 000 000');
+-- Fase 2: una cuenta bloqueada y límite de mensajes conocido
+update profiles set blocked_at = now(), blocked_reason = 'Prueba' where id = '00000000-0000-0000-0000-0000000000e5';
+update app_settings set max_messages_per_day = 10, reports_to_hide = 3 where id = 1;
 
 create temp table resultados (prueba text, ok boolean);
 grant all on resultados to anon, authenticated;
@@ -88,6 +97,81 @@ insert into resultados select 'Equipo: ve el registro de actividad', (select cou
 -- Sin cuenta, el anuncio oculto ya no se ve
 reset role; select pg_temp.como(null);
 insert into resultados select 'Sin cuenta: NO ve anuncios ocultos', (select count(*) = 0 from listings where id = '00000000-0000-0000-0000-00000000aaaa');
+
+-- ===== Fase 2: teléfono, contacto, denuncias y bloqueos =====
+reset role; select pg_temp.como(null);
+insert into resultados select 'Sin cuenta: NO ve teléfonos', (select count(*) = 0 from listing_contacts);
+insert into resultados select 'Sin cuenta: NO ve anuncios de cuentas bloqueadas', (select count(*) = 0 from listings where id = '00000000-0000-0000-0000-00000000cccc');
+do $$ begin
+  insert into contact_log (listing_id, sender_id) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a1');
+  insert into resultados values ('Sin cuenta: NO puede enviar mensajes', false);
+exception when others then insert into resultados values ('Sin cuenta: NO puede enviar mensajes', true); end $$;
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+insert into resultados select 'Con cuenta: ve el teléfono de un anuncio', (select count(*) = 1 from listing_contacts where listing_id = '00000000-0000-0000-0000-00000000bbbb');
+do $$ begin
+  insert into contact_log (listing_id, sender_id) select id, '00000000-0000-0000-0000-0000000000a1' from listings where author_id = '00000000-0000-0000-0000-0000000000a1' limit 1;
+  insert into resultados values ('Usuaria: NO puede escribirse a sí misma', false);
+exception when others then insert into resultados values ('Usuaria: NO puede escribirse a sí misma', true); end $$;
+do $$ declare n int := 0; begin
+  for i in 1..15 loop
+    begin
+      insert into contact_log (listing_id, sender_id) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a1');
+      n := n + 1;
+    exception when others then null; end;
+  end loop;
+  insert into resultados values ('Usuaria: máximo 10 mensajes al día', n = 10);
+end $$;
+do $$ begin
+  insert into listing_contacts (listing_id, phone) values ('00000000-0000-0000-0000-00000000aaaa', '611 111 111');
+  insert into resultados values ('Usuaria: NO puede poner teléfono en anuncio ajeno', false);
+exception when others then insert into resultados values ('Usuaria: NO puede poner teléfono en anuncio ajeno', true); end $$;
+insert into reports (listing_id, reporter_id, reason) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a1', 'spam');
+do $$ begin
+  insert into reports (listing_id, reporter_id, reason) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a1', 'spam');
+  insert into resultados values ('Usuaria: NO puede denunciar dos veces el mismo anuncio', false);
+exception when others then insert into resultados values ('Usuaria: NO puede denunciar dos veces el mismo anuncio', true); end $$;
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000f6');
+insert into reports (listing_id, reporter_id, reason) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000f6', 'fraude');
+insert into resultados select 'Usuaria: NO ve denuncias de otras personas', (select count(*) = 1 from reports);
+insert into resultados select 'Con 2 denuncias el anuncio sigue visible', (select count(*) = 1 from listings where id = '00000000-0000-0000-0000-00000000bbbb');
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000a7');
+insert into reports (listing_id, reporter_id, reason) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a7', 'otro');
+insert into resultados select 'Con 3 denuncias el anuncio se oculta', (select count(*) = 0 from listings where id = '00000000-0000-0000-0000-00000000bbbb');
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000b2');
+do $$ begin
+  update listings set status = 'activo' where id = '00000000-0000-0000-0000-00000000bbbb';
+  insert into resultados values ('Autora: NO puede volver a mostrar un anuncio ocultado', false);
+exception when others then insert into resultados values ('Autora: NO puede volver a mostrar un anuncio ocultado', true); end $$;
+do $$ begin
+  update listings set status = 'pausado' where id = '00000000-0000-0000-0000-00000000aaaa';
+  insert into resultados values ('Autora: NO puede pausar para saltarse el ocultado', false);
+exception when others then insert into resultados values ('Autora: NO puede pausar para saltarse el ocultado', true); end $$;
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000e5');
+do $$ begin
+  insert into listings (author_id, type, category_id, title, description, municipality_id)
+  values ('00000000-0000-0000-0000-0000000000e5', 'ofrezco', 'producto', 'Bloqueada publica', 'No debería entrar', 'baza');
+  insert into resultados values ('Bloqueada: NO puede publicar', false);
+exception when others then insert into resultados values ('Bloqueada: NO puede publicar', true); end $$;
+do $$ begin
+  insert into contact_log (listing_id, sender_id) values ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-0000000000e5');
+  insert into resultados values ('Bloqueada: NO puede enviar mensajes', false);
+exception when others then insert into resultados values ('Bloqueada: NO puede enviar mensajes', true); end $$;
+do $$ begin
+  update profiles set blocked_at = null where id = '00000000-0000-0000-0000-0000000000e5';
+  insert into resultados values ('Bloqueada: NO puede desbloquearse', false);
+exception when others then insert into resultados values ('Bloqueada: NO puede desbloquearse', true); end $$;
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000c3');
+insert into resultados select 'Equipo: ve todas las denuncias', (select count(*) = 3 from reports where listing_id = '00000000-0000-0000-0000-00000000bbbb');
+update reports set status = 'descartada' where listing_id = '00000000-0000-0000-0000-00000000bbbb';
+update listings set status = 'activo', hidden_reason = null where id = '00000000-0000-0000-0000-00000000bbbb';
+insert into resultados select 'Equipo: puede descartar denuncias y volver a mostrar', (select status = 'activo' from listings where id = '00000000-0000-0000-0000-00000000bbbb');
+update profiles set blocked_at = null where id = '00000000-0000-0000-0000-0000000000e5';
+insert into resultados select 'Equipo: puede desbloquear cuentas', (select blocked_at is null from profiles where id = '00000000-0000-0000-0000-0000000000e5');
 
 -- Como admin
 reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000d4');

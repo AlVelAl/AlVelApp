@@ -35,7 +35,7 @@ export function Filters({ categories, municipalities }: { categories: Category[]
   const cat = get("cat");
   const subs = categories.find((c) => c.id === cat)?.subcategories ?? [];
   const comarcas = Array.from(new Set(municipalities.map((m) => m.comarca)));
-  const activeCount = ["tipo", "cat", "sub", "muni", "comarca", "q"].filter((k) => get(k)).length;
+  const activeCount = ["tipo", "cat", "sub", "muni", "comarca", "q", "verif"].filter((k) => get(k)).length;
 
   return (
     <div className="flex flex-col gap-3" aria-busy={pending}>
@@ -97,6 +97,16 @@ export function Filters({ categories, municipalities }: { categories: Category[]
           );
         })}
       </div>
+
+      <label className="flex min-h-11 items-center gap-3 text-[15px] font-bold">
+        <input
+          type="checkbox"
+          checked={get("verif") === "1"}
+          onChange={(e) => set({ verif: e.target.checked ? "1" : "" })}
+          className="h-6 w-6 shrink-0 accent-oliva"
+        />
+        {t("verifiedOnly")}
+      </label>
 
       <div className="flex items-center justify-between">
         <button

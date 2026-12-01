@@ -15,11 +15,26 @@
   },
   "sections": {
     "navLabel": "Secciones",
-    "tablon": { "short": "Tablón", "long": "Tablón" },
-    "alvelal": { "short": "AlVelAl", "long": "AlVelAl: servicios y proyectos" },
-    "mapa": { "short": "Mapa", "long": "Mapa vivo" },
-    "productos": { "short": "Productos", "long": "Productos regenerativos" },
-    "miespacio": { "short": "Mi espacio", "long": "Mi espacio" }
+    "tablon": {
+      "short": "Tablón",
+      "long": "Tablón"
+    },
+    "alvelal": {
+      "short": "AlVelAl",
+      "long": "AlVelAl: servicios y proyectos"
+    },
+    "mapa": {
+      "short": "Mapa",
+      "long": "Mapa vivo"
+    },
+    "productos": {
+      "short": "Productos",
+      "long": "Productos regenerativos"
+    },
+    "miespacio": {
+      "short": "Mi espacio",
+      "long": "Mi espacio"
+    }
   },
   "hub": {
     "greeting": "¡Hola, vecina, vecino!",
@@ -78,7 +93,10 @@
     "count": "{count, plural, =0 {Ningún anuncio} one {# anuncio} other {# anuncios}}",
     "empty": "No hay anuncios con estos filtros.",
     "beFirst": "Sé el primero en publicar",
-    "type": { "busco": "Busco", "ofrezco": "Ofrezco" },
+    "type": {
+      "busco": "Busco",
+      "ofrezco": "Ofrezco"
+    },
     "practices": {
       "ecologico": "Ecológico",
       "regenerativo": "Regenerativo",
@@ -97,7 +115,8 @@
       "subcategory": "Subcategoría",
       "pickCategoryFirst": "Elige antes una categoría",
       "comarca": "Comarca",
-      "municipality": "Municipio"
+      "municipality": "Municipio",
+      "verifiedOnly": "Solo socios y empresas verificadas"
     },
     "detail": {
       "back": "Volver al tablón",
@@ -106,12 +125,22 @@
       "quantity": "Cantidad",
       "practices": "Prácticas",
       "expires": "Disponible hasta el {date}",
-      "kind": { "persona": "Persona", "entidad": "Entidad o empresa" },
-      "contactEmail": "Contactar por correo",
-      "contactSoon": "El contacto por correo, sin mostrar tu dirección, llega en la siguiente fase.",
+      "kind": {
+        "persona": "Persona",
+        "entidad": "Entidad o empresa"
+      },
       "whatsapp": "Escribir por WhatsApp",
       "whatsappText": "Hola, te escribo por tu anuncio en Alvelapp: {title}",
-      "loginToContact": "Entra en tu cuenta para contactar"
+      "loginToContact": "Entra en tu cuenta para contactar",
+      "status": {
+        "oculto": "Este anuncio está oculto: solo lo ves tú y el equipo de AlVelAl.",
+        "pausado": "Has pausado este anuncio: nadie más lo ve hasta que lo reanudes."
+      },
+      "yours": "Este anuncio es tuyo",
+      "edit": "Editar",
+      "manage": "Renovar o pausar",
+      "demoContact": "En la versión de prueba no se envían mensajes.",
+      "call": "Llamar"
     },
     "publish": {
       "heading": "Publicar anuncio",
@@ -119,7 +148,10 @@
       "demoTitle": "Aún no se puede publicar",
       "demoText": "Esta es la versión de prueba con datos ficticios. Podrás publicar en cuanto conectemos la base de datos.",
       "whatDoYouWant": "¿Qué quieres hacer?",
-      "hint": { "ofrezco": "Vendo, presto o doy algo", "busco": "Necesito algo" },
+      "hint": {
+        "ofrezco": "Vendo, presto o doy algo",
+        "busco": "Necesito algo"
+      },
       "category": "Categoría",
       "subcategory": "Subcategoría",
       "title": "Título",
@@ -134,8 +166,6 @@
       "quantity": "Cantidad",
       "quantityPlaceholder": "Ej. 4.000 kg",
       "practices": "Prácticas",
-      "whatsapp": "WhatsApp (opcional)",
-      "whatsappHelp": "Si lo pones, quien tenga cuenta podrá escribirte por WhatsApp.",
       "photos": "Fotos (máximo {max})",
       "addPhotos": "Añadir fotos",
       "photosHelp": "Se reducen solas para que carguen rápido",
@@ -143,7 +173,60 @@
       "days": "{n} días",
       "error": "No se ha podido publicar. Revisa los datos o inténtalo dentro de un rato.",
       "sending": "Publicando…",
-      "submit": { "ofrezco": "Publicar oferta", "busco": "Publicar búsqueda" }
+      "submit": {
+        "ofrezco": "Publicar oferta",
+        "busco": "Publicar búsqueda"
+      },
+      "editHeading": "Editar anuncio",
+      "phone": "Teléfono (opcional)",
+      "phoneWhatsapp": "También por WhatsApp",
+      "phoneHelp": "Si lo pones, quien tenga cuenta en Alvelapp podrá llamarte.",
+      "removePhoto": "Quitar foto {n}",
+      "dailyLimit": "Has llegado al límite de anuncios por hoy. Mañana podrás publicar más.",
+      "saveChanges": "Guardar cambios"
+    },
+    "featured": "Destacado",
+    "contact": {
+      "open": "Contactar por correo",
+      "message": "Tu mensaje",
+      "messagePlaceholder": "Hola, me interesa tu anuncio…",
+      "phone": "Tu teléfono (opcional)",
+      "privacyNote": "Quien publicó el anuncio verá tu correo ({email}) para poder responderte. Tú no verás el suyo.",
+      "send": "Enviar mensaje",
+      "sending": "Enviando…",
+      "sent": "¡Mensaje enviado! Te responderá a tu correo.",
+      "errors": {
+        "demo": "En la versión de prueba no se envían mensajes.",
+        "notConfigured": "El envío de correos aún no está activado. Inténtalo más adelante.",
+        "notLoggedIn": "Entra en tu cuenta para contactar.",
+        "messageLength": "El mensaje debe tener entre 10 y 2.000 caracteres.",
+        "phoneFormat": "El teléfono solo puede llevar números, espacios y +.",
+        "dailyLimit": "Has llegado al límite de mensajes por hoy. Mañana podrás escribir más.",
+        "ownListing": "No puedes escribirte a ti mismo.",
+        "unavailable": "Este anuncio ya no está disponible.",
+        "sendFailed": "No se ha podido enviar. Inténtalo dentro de un rato."
+      }
+    },
+    "report": {
+      "open": "Denunciar anuncio",
+      "why": "¿Qué pasa con este anuncio?",
+      "reasons": {
+        "fraude": "Parece un fraude o engaño",
+        "ofensivo": "Es ofensivo o irrespetuoso",
+        "prohibido": "Ofrece algo prohibido",
+        "spam": "Es publicidad repetida o spam",
+        "otro": "Otro motivo"
+      },
+      "comment": "Cuéntanos algo más (opcional)",
+      "send": "Enviar denuncia",
+      "reported": "Gracias. El equipo de AlVelAl lo revisará.",
+      "alreadyReported": "Ya habías denunciado este anuncio. El equipo lo revisará.",
+      "errors": {
+        "demo": "En la versión de prueba no se envían denuncias.",
+        "notLoggedIn": "Entra en tu cuenta para denunciar.",
+        "reasonRequired": "Elige un motivo.",
+        "reportFailed": "No se ha podido enviar. Inténtalo dentro de un rato."
+      }
     }
   },
   "auth": {
@@ -153,7 +236,10 @@
     "signUpSubtitle": "Gratis. Para publicar, contactar y tener tu espacio.",
     "demoTitle": "Las cuentas llegan muy pronto",
     "demoText": "Esta es la versión de prueba con datos ficticios. Podrás crear tu cuenta en cuanto conectemos la base de datos.",
-    "mode": { "password": "Con contraseña", "magic": "Con enlace al correo" },
+    "mode": {
+      "password": "Con contraseña",
+      "magic": "Con enlace al correo"
+    },
     "email": "Correo electrónico",
     "password": "Contraseña",
     "passwordHelp": "Mínimo 8 caracteres.",
@@ -203,9 +289,19 @@
     "signIn": "Ya tengo cuenta",
     "memberPortal": "Ir al portal de socios actual",
     "hello": "Hola, {name}",
-    "kind": { "persona": "Cuenta personal", "entidad": "Cuenta de entidad o empresa" },
-    "member": { "no_socio": "No socio", "pendiente": "Alta de socio pendiente", "verificado": "Socio verificado" },
-    "role": { "equipo": "Equipo AlVelAl", "admin": "Administración" },
+    "kind": {
+      "persona": "Cuenta personal",
+      "entidad": "Cuenta de entidad o empresa"
+    },
+    "member": {
+      "no_socio": "No socio",
+      "pendiente": "Alta de socio pendiente",
+      "verificado": "Socio verificado"
+    },
+    "role": {
+      "equipo": "Equipo AlVelAl",
+      "admin": "Administración"
+    },
     "adminPanel": "Panel de gestión",
     "memberArea": {
       "title": "Área de socio",
@@ -248,11 +344,33 @@
         "demo": "No disponible en la versión de prueba."
       }
     },
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "expired": "Caducó el {date}",
+    "state": {
+      "activo": "Publicado",
+      "pausado": "Pausado",
+      "oculto": "Oculto",
+      "caducado": "Caducado"
+    },
+    "hiddenHelp": "El equipo de AlVelAl ha ocultado este anuncio. Si crees que es un error, escríbenos.",
+    "edit": "Editar",
+    "renew": "Renovar",
+    "renewFor": "Renovar durante",
+    "days": "{days} días",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "blocked": {
+      "title": "Tu cuenta está bloqueada",
+      "text": "No puedes publicar ni contactar mientras el equipo de AlVelAl lo revisa, y tus anuncios no se ven. Si crees que es un error, escríbenos.",
+      "reason": "Motivo: {reason}"
+    }
   },
   "admin": {
     "title": "Panel de gestión",
-    "roleNote": { "equipo": "Estás como equipo de AlVelAl", "admin": "Estás como administración" },
+    "roleNote": {
+      "equipo": "Estás como equipo de AlVelAl",
+      "admin": "Estás como administración"
+    },
     "demoTitle": "Panel no disponible",
     "demoText": "El panel funcionará en cuanto conectemos la base de datos.",
     "forbiddenTitle": "Solo para el equipo",
@@ -264,23 +382,41 @@
       "listings": "Anuncios",
       "settings": "Enlaces y portada",
       "categories": "Categorías",
-      "activity": "Actividad"
+      "activity": "Actividad",
+      "reports": "Denuncias",
+      "pending": "{count} pendientes"
     },
     "users": {
       "search": "Buscar por nombre",
       "memberStatus": "Estado de socio",
       "allStatuses": "Todos los estados",
-      "status": { "no_socio": "No socio", "pendiente": "Pendiente", "verificado": "Socio verificado" },
+      "status": {
+        "no_socio": "No socio",
+        "pendiente": "Pendiente",
+        "verificado": "Socio verificado"
+      },
       "filter": "Filtrar",
       "count": "{count, plural, one {# persona} other {# personas}}",
-      "kind": { "persona": "Persona", "entidad": "Entidad" },
+      "kind": {
+        "persona": "Persona",
+        "entidad": "Entidad"
+      },
       "save": "Guardar",
       "role": "Rol",
-      "roles": { "usuario": "Usuario", "equipo": "Equipo", "admin": "Admin" },
-      "badges": "Distintivos"
+      "roles": {
+        "usuario": "Usuario",
+        "equipo": "Equipo",
+        "admin": "Admin"
+      },
+      "badges": "Distintivos",
+      "blocked": "Bloqueada",
+      "block": "Bloquear",
+      "unblock": "Desbloquear",
+      "blockReason": "Motivo del bloqueo (opcional)",
+      "blockedReason": "Bloqueada. Motivo: {reason}"
     },
     "listings": {
-      "help": "Puedes ocultar un anuncio que incumpla las condiciones. La moderación completa (denuncias, bloqueos) llega en la Fase 2.",
+      "help": "Puedes ocultar un anuncio que incumpla las condiciones o volver a mostrarlo. Las denuncias tienen su propia pestaña.",
       "show": "Mostrar",
       "hide": "Ocultar"
     },
@@ -292,7 +428,13 @@
       "home_text_en": "Texto de portada (inglés)",
       "save": "Guardar",
       "saved": "¡Guardado! Ya se ve en la app.",
-      "error": "No se ha podido guardar."
+      "error": "No se ha podido guardar.",
+      "limitsTitle": "Límites del tablón",
+      "limitsHelp": "Para frenar el spam. El equipo no tiene límites.",
+      "max_listings_per_day": "Anuncios al día por persona",
+      "max_messages_per_day": "Mensajes al día por persona",
+      "reports_to_hide": "Denuncias que ocultan un anuncio",
+      "expiry_notice_days": "Días de aviso antes de caducar"
     },
     "categories": {
       "help": "Cambia los nombres, desactiva las que no se usen o añade nuevas. Los cambios se ven al momento en el tablón.",
@@ -302,22 +444,42 @@
       "save": "Guardar",
       "newEs": "Nueva subcategoría (español)",
       "newEn": "En inglés (opcional)",
-      "add": "Añadir"
+      "add": "Añadir",
+      "moveUp": "Subir {name}",
+      "moveDown": "Bajar {name}"
     },
     "activity": {
       "help": "Quién ha cambiado qué y cuándo en el panel.",
       "empty": "Todavía no hay actividad.",
       "system": "Sistema",
-      "actions": { "insert": "ha creado", "update": "ha cambiado", "delete": "ha borrado" },
+      "actions": {
+        "insert": "ha creado",
+        "update": "ha cambiado",
+        "delete": "ha borrado"
+      },
       "tables": {
         "categories": "una categoría",
         "subcategories": "una subcategoría",
         "app_settings": "la configuración",
         "municipalities": "un municipio",
-        "profiles": "una persona (rol o socio)",
+        "profiles": "una persona (rol, socio o bloqueo)",
         "profile_badges": "un distintivo",
-        "listings": "un anuncio"
+        "listings": "un anuncio",
+        "reports": "una denuncia"
       }
+    },
+    "reports": {
+      "help": "Denuncias sin revisar, agrupadas por anuncio. Al revisar un anuncio se cierran todas sus denuncias.",
+      "empty": "No hay denuncias pendientes. 🎉",
+      "by": "Publicado por {name}",
+      "authorBlocked": "cuenta bloqueada",
+      "autoHidden": "Oculto automáticamente por las denuncias",
+      "hiddenByTeam": "Oculto por el equipo",
+      "stillVisible": "Todavía se ve en el tablón",
+      "dismiss": "Está bien: descartar y mostrar",
+      "hide": "Ocultar anuncio",
+      "blockReason": "Motivo del bloqueo (opcional)",
+      "hideAndBlock": "Ocultar y bloquear a quien lo publicó"
     }
   },
   "legal": {
@@ -333,5 +495,20 @@
     "title": "Por aquí no hay nada",
     "text": "Esta página no existe o el anuncio ya no está disponible.",
     "back": "Volver al inicio"
+  },
+  "emails": {
+    "contact": {
+      "subject": "Te han escrito por tu anuncio «{title}»",
+      "intro": "{name} te ha escrito por tu anuncio «{title}» en Alvelapp:",
+      "phone": "Su teléfono: {phone}",
+      "replyHint": "Para responder, contesta a este correo o escribe a {email}.",
+      "viewListing": "Ver el anuncio"
+    },
+    "expiry": {
+      "subject": "Tu anuncio «{title}» caduca pronto",
+      "intro": "Tu anuncio «{title}» dejará de verse en el tablón el {date}.",
+      "howTo": "Si quieres que siga publicado, entra en Mi espacio y pulsa Renovar.",
+      "renew": "Ir a Mi espacio"
+    }
   }
 }

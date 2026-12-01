@@ -5,7 +5,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { Filters } from "@/components/tablon/Filters";
 import { ListingCard } from "@/components/tablon/ListingCard";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { getCategories, getListings, getMunicipalities, type ListingFilters } from "@/lib/data";
+import { getCategories, getListings, getMunicipalities, isFeatured, type ListingFilters } from "@/lib/data";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "sections" });
@@ -24,7 +24,7 @@ export default async function TablonPage({
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const filters: ListingFilters = {
-    tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q: one("q"),
+    tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q: one("q"), verif: one("verif"),
   };
   const [t, ts, categories, municipalities, listings] = await Promise.all([
     getTranslations("tablon"),
@@ -61,7 +61,7 @@ export default async function TablonPage({
             <span className="text-[14px] text-gris">{t("count", { count: listings.length })}</span>
           </h2>
           {listings.map((l) => (
-            <ListingCard key={l.id} listing={l} categories={categories} municipalities={municipalities} />
+            <ListingCard key={l.id} listing={l} categories={categories} municipalities={municipalities} featured={Boolean(filters.cat) && isFeatured(l)} />
           ))}
           {!listings.length ? (
             <div className="flex flex-col items-center gap-3 border-[3px] border-dashed border-tinta bg-papel px-5 py-8 text-center text-[16px] text-gris">

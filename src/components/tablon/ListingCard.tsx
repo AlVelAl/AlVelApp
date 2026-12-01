@@ -10,10 +10,13 @@ export async function ListingCard({
   listing: l,
   categories,
   municipalities,
+  featured = false,
 }: {
   listing: Listing;
   categories: Category[];
   municipalities: Municipality[];
+  /** Empresa homologada o certificada, dentro de su categoría. */
+  featured?: boolean;
 }) {
   const locale = await getLocale();
   const t = await getTranslations("tablon");
@@ -23,7 +26,7 @@ export async function ListingCard({
   return (
     <Link
       href={`/tablon/${l.id}`}
-      className="pixel-box flex gap-3 bg-papel p-2.5 text-tinta transition-transform active:translate-x-[2px] active:translate-y-[2px]"
+      className={`pixel-box relative flex gap-3 p-2.5 ${featured ? "bg-ocre-suave outline outline-[3px] outline-offset-[-7px] outline-ocre" : "bg-papel"} text-tinta transition-transform active:translate-x-[2px] active:translate-y-[2px]`}
     >
       <div
         className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border-[3px] border-tinta"
@@ -44,6 +47,11 @@ export async function ListingCard({
           >
             {t(`type.${l.type}`)}
           </span>
+          {featured ? (
+            <span className="border-2 border-tinta bg-ocre px-1.5 text-[12px] font-bold uppercase leading-5 tracking-wide">
+              {t("featured")}
+            </span>
+          ) : null}
           <span className="truncate text-[13px] text-gris">
             {sub} · {municipalityName(municipalities, l.municipality_id)}
           </span>

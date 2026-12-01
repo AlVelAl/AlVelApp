@@ -14,18 +14,31 @@ Las 8 resueltas el 1-12-2026 (ver DECISIONES.md).
 | Enviar el logo de AlVelAl en buena calidad | — | Hecho (guardado en assets/logo/) |
 | Pedir a AlVelAl un subdominio para la app (tipo app.alvelal.org) | Gratis | Pendiente |
 | Crear cuenta de Supabase y pasar la dirección y la clave pública | Gratis | Hecho |
-| Pegar `supabase/pegar-en-supabase.sql` en el editor SQL de Supabase y desactivar «Confirm email» | — | Pendiente (pasos enviados) |
+| Pegar `supabase/pegar-en-supabase.sql` en el editor SQL de Supabase y desactivar «Confirm email» | — | Hecho |
 | Crear cuenta de Vercel | Gratis (Hobby) | Hecho |
-| Importar el proyecto en Vercel con las dos claves y pasar el enlace | — | Pendiente (pasos enviados) |
-| Registrarse en la app y hacerse admin con `supabase/hacerme-admin.sql` | — | Pendiente |
+| Importar el proyecto en Vercel con las dos claves y pasar el enlace | — | Hecho |
+| Registrarse en la app y hacerse admin con `supabase/hacerme-admin.sql` | — | Hecho |
 | Dar el visto bueno para empezar a construir la Fase 1 | — | Hecho |
 | Crear cuenta de Resend (correos) | Gratis | Pendiente, cuando haya subdominio |
+
+## Fase 2 (tablón completo): construida, falta activarla
+
+Plan en [PLAN_FASE2.md](PLAN_FASE2.md). Construida el 1-12-2026. Para activarla, Miguel:
+
+| Paso | Estado |
+|---|---|
+| Pegar `supabase/pegar-fase2.sql` en el editor SQL de Supabase | Pendiente |
+| Crear cuenta de Resend (gratis) y una API key | Pendiente |
+| En Vercel, añadir SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, NEXT_PUBLIC_SITE_URL y CRON_SECRET, y volver a desplegar | Pendiente |
+| Probar: escribir a un anuncio, denunciar, renovar y pausar | Pendiente |
+| Dar el visto bueno a la Fase 2 | Pendiente |
+
+Sin subdominio propio, Resend solo entrega correos al correo con el que se creó la cuenta de Resend.
 
 ## Dudas para más adelante
 
 - ¿Hay más código o diseños de Alvelapp/Alvelopedia en algún otro sitio aparte del prototipo del lienzo?
 - `TERRITORIO_ALVELAL_DEF.geojson` (contorno del territorio): lo aportará Miguel, hace falta en la Fase 4.
-- Límite de anuncios por día: puesto en 5. ¿Te parece bien?
 - Revisar a mano el logo pixel provisional (sobre todo las dos P).
 - Uso del plan gratuito de Vercel: vale para el piloto; para el lanzamiento oficial de AlVelAl habrá que pasar a uno de pago o a otra alternativa.
 - Textos legales: las plantillas irán marcadas "PENDIENTE DE REVISIÓN LEGAL" hasta que las revise AlVelAl.

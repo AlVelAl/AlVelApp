@@ -3,11 +3,11 @@
  * para que la demo y la base de datos tengan exactamente los mismos datos.
  * Uso: npm run seed:generate
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { demoMunicipalities } from "../src/lib/demo/municipalities";
 import { demoCategories } from "../src/lib/demo/categories";
-import { buildDemoListings } from "../src/lib/demo/listings";
+import { buildDemoListings, DEMO_EXPIRING_ID, DEMO_REPORTS } from "../src/lib/demo/listings";
 import { demoSettings } from "../src/lib/data-defaults";
 
 const q = (v: string | null | undefined) => (v == null ? "null" : `'${v.replace(/'/g, "''")}'`);
@@ -57,9 +57,44 @@ for (const [aid, l] of authors) {
 out.push("", "-- Anuncios ficticios del tablón");
 for (const l of listings) {
   out.push(
-    `insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('${uuid(l.id)}','${uuid(l.author_id)}',${q(l.type)},${q(l.category_id)},${q(l.subcategory_id)},${q(l.title)},${q(l.description)},${q(l.municipality_id)},${q(l.price_text)},${q(l.quantity_text)},${arr(l.practices)},${q(l.whatsapp)}, now() - interval '${Math.round((Date.now() - Date.parse(l.created_at)) / 3600000)} hours', now() + interval '60 days') on conflict (id) do nothing;`,
+    `insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,created_at,expires_at) values ('${uuid(l.id)}','${uuid(l.author_id)}',${q(l.type)},${q(l.category_id)},${q(l.subcategory_id)},${q(l.title)},${q(l.description)},${q(l.municipality_id)},${q(l.price_text)},${q(l.quantity_text)},${arr(l.practices)}, now() - interval '${Math.round((Date.now() - Date.parse(l.created_at)) / 3600000)} hours', now() + interval '60 days') on conflict (id) do nothing;`,
+  );
+  if (l.phone) {
+    out.push(`insert into listing_contacts (listing_id, phone, whatsapp) values ('${uuid(l.id)}', ${q(l.phone)}, ${l.phone_whatsapp}) on conflict (listing_id) do nothing;`);
+  }
+}
+
+out.push("", "-- Fase 2: un anuncio a punto de caducar y un par de denuncias para enseñar el panel");
+const soon = listings.find((l) => l.id === DEMO_EXPIRING_ID)!;
+out.push(`update listings set expires_at = now() + interval '3 days' where id = '${uuid(soon.id)}';`);
+for (const r of DEMO_REPORTS) {
+  out.push(
+    `insert into reports (listing_id, reporter_id, reason, comment) values ('${uuid(r.listing)}', '${uuid(r.reporter)}', ${q(r.reason)}, ${q(r.comment)}) on conflict (listing_id, reporter_id) do nothing;`,
   );
 }
 out.push("", "-- Los datos de ejemplo no cuentan como actividad del equipo.", "delete from activity_log where actor_id is null;", "", "commit;", "");
 writeFileSync("supabase/seed.sql", out.join("\n"));
+
+// Archivos listos para pegar en el editor SQL de Supabase.
+const sep = "\n\n";
+const m1 = readFileSync("supabase/migrations/0001_base.sql", "utf8");
+const m2 = readFileSync("supabase/migrations/0002_fase2.sql", "utf8");
+const seed = out.join("\n");
+const header = (what: string) =>
+  [
+    "-- =====================================================================",
+    "-- ARCHIVO PARA PEGAR EN SUPABASE (SQL Editor > New query > Run).",
+    `-- Contiene ${what}.`,
+    "-- Se puede ejecutar más de una vez sin romper nada.",
+    "-- Generado por scripts/generate-seed.ts: no editar a mano.",
+    "-- =====================================================================",
+  ].join("\n");
+writeFileSync(
+  "supabase/pegar-en-supabase.sql",
+  [header("todo: estructura (0001 + 0002) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, seed].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-fase2.sql",
+  [header("los cambios de la Fase 2 (0002) y los datos de ejemplo nuevos. Para el proyecto que ya tiene la Fase 1"), m2, seed].join(sep),
+);
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

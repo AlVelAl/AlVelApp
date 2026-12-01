@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getMunicipalities, getSessionUser } from "@/lib/data";
-import { setMemberStatus, setRole, toggleBadge } from "@/lib/actions/admin";
+import { setBlocked, setMemberStatus, setRole, toggleBadge } from "@/lib/actions/admin";
 import { municipalityName } from "@/lib/format";
 import type { Badge, Profile } from "@/lib/types";
 
@@ -59,7 +59,10 @@ export default async function AdminUsers({
           return (
             <li key={r.id} className="pixel-box flex flex-col gap-3 bg-papel p-3">
               <div>
-                <p className="font-bold">{r.public_name} <span className="font-normal text-gris">· {t(`kind.${r.kind}`)}</span></p>
+                <p className="font-bold">
+                  {r.public_name} <span className="font-normal text-gris">· {t(`kind.${r.kind}`)}</span>
+                  {r.blocked_at ? <span className="ml-2 bg-tierra px-1.5 text-[12px] text-crema">{t("blocked")}</span> : null}
+                </p>
                 <p className="text-[14px] text-gris">
                   {r.profiles_private?.email ?? "—"} · {municipalityName(municipalities, r.municipality_id) || "—"}
                 </p>
@@ -106,6 +109,25 @@ export default async function AdminUsers({
                   );
                 })}
               </div>
+              {r.id !== me.id ? (
+                r.blocked_at ? (
+                  <form action={setBlocked} className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-borde pt-3">
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="block" value="0" />
+                    <span className="min-w-0 flex-1 text-[14px] text-tierra">
+                      {t("blockedReason", { reason: r.blocked_reason || "—" })}
+                    </span>
+                    <button className="h-10 border-2 border-tinta bg-papel px-3 text-[14px] font-bold">{t("unblock")}</button>
+                  </form>
+                ) : (
+                  <form action={setBlocked} className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-borde pt-3">
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="block" value="1" />
+                    <input name="reason" maxLength={300} placeholder={t("blockReason")} aria-label={t("blockReason")} className="h-10 min-w-0 flex-1 border-2 border-tinta bg-papel px-2 text-[14px]" />
+                    <button className="h-10 border-2 border-tierra px-3 text-[14px] font-bold text-tierra">{t("block")}</button>
+                  </form>
+                )
+              ) : null}
             </li>
           );
         })}

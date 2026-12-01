@@ -2,12 +2,13 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-export function AdminTabs({ isAdmin }: { isAdmin: boolean }) {
+export function AdminTabs({ isAdmin, pendingReports }: { isAdmin: boolean; pendingReports: number }) {
   const t = useTranslations("admin.tabs");
   const pathname = usePathname();
-  const tabs = [
+  const tabs: { href: string; key: string; count?: number }[] = [
     { href: "/admin", key: "users" },
     { href: "/admin/anuncios", key: "listings" },
+    { href: "/admin/denuncias", key: "reports", count: pendingReports },
     ...(isAdmin ? [{ href: "/admin/configuracion", key: "settings" }, { href: "/admin/categorias", key: "categories" }] : []),
     { href: "/admin/actividad", key: "activity" },
   ];
@@ -23,6 +24,9 @@ export function AdminTabs({ isAdmin }: { isAdmin: boolean }) {
             className={`pixel-box-sm flex h-10 shrink-0 items-center px-3 text-[14px] font-bold ${active ? "bg-tinta text-crema" : "bg-papel"}`}
           >
             {t(tab.key)}
+            {tab.count ? (
+              <span className="ml-2 bg-tierra px-1.5 text-[12px] text-crema" aria-label={t("pending", { count: tab.count })}>{tab.count}</span>
+            ) : null}
           </Link>
         );
       })}

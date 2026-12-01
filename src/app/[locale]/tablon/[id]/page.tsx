@@ -5,7 +5,10 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Badges } from "@/components/tablon/Badges";
 import { CATEGORY_STYLE, DEFAULT_STYLE, TYPE_STYLE } from "@/components/tablon/style";
-import { getCategories, getListing, getMunicipalities, getSessionUser } from "@/lib/data";
+import { getCategories, getListing, getListingPhone, getMunicipalities, getSessionUser } from "@/lib/data";
+import { ContactForm } from "@/components/tablon/ContactForm";
+import { ReportForm } from "@/components/tablon/ReportForm";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { categoryName, formatDate, municipalityName, subcategoryName, timeAgo } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +34,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const sub = subcategoryName(categories, l.subcategory_id, lang);
   const muni = municipalityName(municipalities, l.municipality_id);
   const waText = encodeURIComponent(t("detail.whatsappText", { title: l.title }));
+  const isMine = user?.id === l.author_id;
+  const phone = user || !isSupabaseConfigured ? await getListingPhone(l.id) : null;
+  const tel = phone?.phone.replace(/[^0-9+]/g, "") ?? "";
+  const telIntl = tel.startsWith("+") ? tel.slice(1) : tel.length === 9 ? `34${tel}` : tel;
 
   return (
     <>
@@ -117,37 +124,57 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           </section>
         ) : null}
 
-        <section className="flex flex-col gap-3">
-          <button
-            type="button"
-            disabled
-            className="pixel-box h-14 bg-borde font-pixel text-[15px] text-gris"
-            aria-describedby="contact-note"
-          >
-            {t("detail.contactEmail")}
-          </button>
-          <p id="contact-note" className="text-center text-[13px] text-gris">{t("detail.contactSoon")}</p>
-          {l.whatsapp ? (
-            user ? (
-              <a
-                href={`https://wa.me/34${l.whatsapp.replace(/\D/g, "")}?text=${waText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pixel-box flex h-14 items-center justify-center gap-2 bg-oliva font-pixel text-[15px] text-crema"
-              >
-                <PixelIcon name="phone" px={2} color="#F7F2E8" />
-                {t("detail.whatsapp")}
-              </a>
+        {l.status !== "activo" ? (
+          <p className="border-[3px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">
+            {t(`detail.status.${l.status}`)}
+          </p>
+        ) : null}
+
+        {isMine ? (
+          <section className="pixel-box flex flex-col gap-2 bg-ocre-suave p-4">
+            <p className="font-bold">{t("detail.yours")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/tablon/${l.id}/editar`} className="pixel-box-sm bg-papel px-3 py-2 font-bold">{t("detail.edit")}</Link>
+              <Link href="/mi-espacio" className="pixel-box-sm bg-papel px-3 py-2 font-bold">{t("detail.manage")}</Link>
+            </div>
+          </section>
+        ) : (
+          <section className="flex flex-col gap-3">
+            {!isSupabaseConfigured ? (
+              <p className="text-center text-[14px] text-gris">{t("detail.demoContact")}</p>
+            ) : user ? (
+              <ContactForm listingId={l.id} myEmail={user.email ?? ""} />
             ) : (
               <Link
                 href={`/entrar?next=/tablon/${l.id}`}
-                className="pixel-box flex h-14 items-center justify-center gap-2 bg-papel text-center font-pixel text-[14px] text-tinta"
+                className="pixel-box flex h-14 items-center justify-center gap-2 bg-oliva text-center font-pixel text-[15px] text-crema"
               >
                 {t("detail.loginToContact")}
               </Link>
-            )
-          ) : null}
-        </section>
+            )}
+
+            {phone ? (
+              <div className="grid grid-cols-2 gap-3">
+                <a href={`tel:${tel}`} className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-pixel text-[14px]">
+                  <PixelIcon name="phone" px={2} color="#26261F" />
+                  {t("detail.call")}
+                </a>
+                {phone.whatsapp ? (
+                  <a
+                    href={`https://wa.me/${telIntl}?text=${waText}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-pixel text-[14px]"
+                  >
+                    {t("detail.whatsapp")}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+
+            {user && isSupabaseConfigured ? <ReportForm listingId={l.id} /> : null}
+          </section>
+        )}
       </main>
     </>
   );

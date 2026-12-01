@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Notice } from "@/components/ui/Notice";
 import { AdminTabs } from "@/components/admin/AdminTabs";
-import { getSessionUser } from "@/lib/data";
+import { countPendingReports, getSessionUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getSessionUser();
   const role = user?.profile?.role;
   const allowed = role === "equipo" || role === "admin";
+  const pending = allowed ? await countPendingReports() : 0;
   return (
     <>
       <SectionHeader title={t("title")} subtitle={allowed ? t(`roleNote.${role}`) : undefined} />
@@ -24,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Notice>
         ) : (
           <>
-            <AdminTabs isAdmin={role === "admin"} />
+            <AdminTabs isAdmin={role === "admin"} pendingReports={pending} />
             {children}
           </>
         )}

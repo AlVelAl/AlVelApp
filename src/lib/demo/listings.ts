@@ -21,17 +21,17 @@ const A: Record<string, Author> = {
 type Row = [
   type: ListingType, cat: string, sub: string | null, title: string, desc: string,
   muni: string, author: keyof typeof A, daysAgo: number,
-  extra?: { price?: string; qty?: string; practices?: string[]; whatsapp?: string },
+  extra?: { price?: string; qty?: string; practices?: string[]; phone?: string; whatsapp?: boolean },
 ];
 
 const rows: Row[] = [
-  ["ofrezco", "producto", "alimentacion", "Almendra ecológica en cáscara", "Almendra Guara de secano, cultivada con cubierta vegetal y pastoreo de ovejas. Seca, limpia y en sacos de 25 kg. Se puede visitar la finca antes de cerrar el trato.", "velez-blanco", "chaparral", 1, { price: "A convenir", qty: "4.000 kg", practices: ["ecologico", "regenerativo"], whatsapp: "600000001" }],
+  ["ofrezco", "producto", "alimentacion", "Almendra ecológica en cáscara", "Almendra Guara de secano, cultivada con cubierta vegetal y pastoreo de ovejas. Seca, limpia y en sacos de 25 kg. Se puede visitar la finca antes de cerrar el trato.", "velez-blanco", "chaparral", 1, { price: "A convenir", qty: "4.000 kg", practices: ["ecologico", "regenerativo"], phone: "600000001" }],
   ["busco", "servicio", "trabajos-agricolas", "Busco poda de almendros en enero", "Tengo 6 ha de almendros jóvenes en Orce. Busco a alguien con experiencia en poda de formación para dos semanas de enero.", "orce", "javi", 0],
   ["ofrezco", "producto", "alimentacion", "Aceite de oliva virgen extra, cosecha temprana", "Picual y lechín de olivos centenarios. Garrafas de 5 L y botellas de 750 ml. Recogida en la almazara o envío por la comarca.", "maria", "almazara", 2, { price: "9 €/L", qty: "Garrafas de 5 L", practices: ["ecologico"] }],
-  ["ofrezco", "servicio", "trabajos-agricolas", "Tractor con desbrozadora para cubiertas", "Desbrozo cubiertas vegetales en almendro y olivar sin voltear la tierra. Zona de Baza, Caniles y Zújar.", "baza", "paco", 3, { price: "Por hora, a convenir", whatsapp: "600000002" }],
+  ["ofrezco", "servicio", "trabajos-agricolas", "Tractor con desbrozadora para cubiertas", "Desbrozo cubiertas vegetales en almendro y olivar sin voltear la tierra. Zona de Baza, Caniles y Zújar.", "baza", "paco", 3, { price: "Por hora, a convenir", phone: "600000002", whatsapp: false }],
   ["busco", "producto", "plantas-semillas", "Semilla de esparceta y veza para cubierta", "Necesito unos 200 kg de mezcla de leguminosas para sembrar cubierta en otoño. Mejor si es semilla local.", "huescar", "lucia", 4, { qty: "200 kg", practices: ["variedad-local"] }],
   ["ofrezco", "producto", "alimentacion", "Lavanda y romero secos a granel", "Flor de lavanda y hoja de romero secadas a la sombra. Ideal para infusiones, cosmética natural o saquitos.", "galera", "rosa", 5, { price: "18 €/kg", qty: "50 kg", practices: ["ecologico"] }],
-  ["ofrezco", "producto", "ganado", "Corderos segureños criados en pastoreo", "Corderos de raza segureña, pastoreo extensivo en la Sierra de la Sagra. Disponibles para enero.", "puebla-de-don-fadrique", "marta", 2, { qty: "20 cabezas", practices: ["regenerativo"], whatsapp: "600000003" }],
+  ["ofrezco", "producto", "ganado", "Corderos segureños criados en pastoreo", "Corderos de raza segureña, pastoreo extensivo en la Sierra de la Sagra. Disponibles para enero.", "puebla-de-don-fadrique", "marta", 2, { qty: "20 cabezas", practices: ["regenerativo"], phone: "600000003" }],
   ["busco", "empleo", "trabajo-finca", "Buscamos persona para la campaña de almendra", "Contrato de septiembre a noviembre para recolección y mantenimiento. Se valora carné de tractor.", "cullar", "cooperativa", 6],
   ["ofrezco", "servicio", "formacion", "Taller de compost y biofertilizantes", "Taller práctico de un día: compost en montón, té de compost y bocashi. Plazas limitadas.", "velez-rubio", "cooperativa", 1, { price: "Gratis para socios" }],
   ["ofrezco", "producto", "plantas-semillas", "Plantones de encina y coscoja de vivero", "Planta forestal autóctona en alveolo, de semilla recogida en la comarca. Para setos y restauración.", "caravaca-de-la-cruz", "vivero", 7, { price: "1,20 €/ud", qty: "3.000 plantones", practices: ["variedad-local"] }],
@@ -71,9 +71,10 @@ export function buildDemoListings(now = Date.now()): Listing[] {
       quantity_text: extra?.qty ?? null,
       practices: extra?.practices ?? [],
       photos: [],
-      whatsapp: extra?.whatsapp ?? null,
+      phone: extra?.phone ?? null,
+      phone_whatsapp: extra?.whatsapp ?? true,
       status: "activo",
-      expires_at: new Date(created + 60 * DAY).toISOString(),
+      expires_at: new Date(i === 16 ? now + 3 * DAY : created + 60 * DAY).toISOString(),
       created_at: new Date(created).toISOString(),
       author_id: a.id,
       author: { public_name: a.public_name, kind: a.kind, member_status: a.member_status },
@@ -81,3 +82,10 @@ export function buildDemoListings(now = Date.now()): Listing[] {
     };
   });
 }
+
+// Fase 2: datos para enseñar la caducidad y la moderación.
+export const DEMO_EXPIRING_ID = "demo-17";
+export const DEMO_REPORTS = [
+  { listing: "demo-24", reporter: "u-paco", reason: "spam", comment: "Parece publicidad de una librería." },
+  { listing: "demo-24", reporter: "u-javi", reason: "otro", comment: null },
+];

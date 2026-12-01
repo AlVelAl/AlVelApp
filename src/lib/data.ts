@@ -22,6 +22,10 @@ export async function getSettings(): Promise<AppSettings> {
     donate_url: data.donate_url ?? "",
     member_portal_url: data.member_portal_url ?? "",
     home_text: { es: data.home_text_es ?? "", en: data.home_text_en ?? "" },
+    max_listings_per_day: data.max_listings_per_day ?? demoSettings.max_listings_per_day,
+    max_messages_per_day: data.max_messages_per_day ?? demoSettings.max_messages_per_day,
+    reports_to_hide: data.reports_to_hide ?? demoSettings.reports_to_hide,
+    expiry_notice_days: data.expiry_notice_days ?? demoSettings.expiry_notice_days,
   };
 }
 
@@ -63,7 +67,24 @@ export type ListingFilters = {
   muni?: string;
   comarca?: string;
   q?: string;
+  /** "1" = solo socios y empresas verificadas */
+  verif?: string;
 };
+
+/** Empresas homologadas o certificadas: salen primero dentro de su categoría. */
+export function isFeatured(l: Listing) {
+  return l.badges.includes("empresa_4r") || l.badges.includes("eco_regenerativa");
+}
+
+function finish(list: Listing[], f: ListingFilters) {
+  let out = list;
+  if (f.verif === "1") out = out.filter((l) => l.badges.length > 0 || l.author?.member_status === "verificado");
+  if (f.cat) {
+    // Orden estable: destacadas primero, el resto por fecha.
+    out = [...out.filter(isFeatured), ...out.filter((l) => !isFeatured(l))];
+  }
+  return out;
+}
 
 function normalize(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -80,6 +101,8 @@ function fromRow(r: ListingRow, photoBase: string): Listing {
   const { author, ...rest } = r;
   return {
     ...rest,
+    phone: null,
+    phone_whatsapp: false,
     photos: (r.photos ?? []).map((p) => (p.startsWith("http") ? p : `${photoBase}/${p}`)),
     practices: r.practices ?? [],
     author: author
@@ -102,14 +125,14 @@ export async function getListings(f: ListingFilters = {}): Promise<Listing[]> {
 
   if (!sb) {
     const q = f.q ? normalize(f.q) : "";
-    return buildDemoListings()
+    return finish(buildDemoListings()
       .filter((l) => !f.tipo || l.type === f.tipo)
       .filter((l) => !f.cat || l.category_id === f.cat)
       .filter((l) => !f.sub || l.subcategory_id === f.sub)
       .filter((l) => !f.muni || l.municipality_id === f.muni)
       .filter((l) => !comarcaMunis || comarcaMunis.includes(l.municipality_id))
       .filter((l) => !q || normalize(`${l.title} ${l.description}`).includes(q))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)), f);
   }
 
   let query = sb
@@ -130,7 +153,7 @@ export async function getListings(f: ListingFilters = {}): Promise<Listing[]> {
   }
   const { data } = await query;
   const base = photoBase();
-  return ((data ?? []) as ListingRow[]).map((r) => fromRow(r, base));
+  return finish(((data ?? []) as ListingRow[]).map((r) => fromRow(r, base)), f);
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
@@ -150,6 +173,24 @@ export async function getListingsByAuthor(authorId: string): Promise<Listing[]> 
     .eq("author_id", authorId)
     .order("created_at", { ascending: false });
   return ((data ?? []) as ListingRow[]).map((r) => fromRow(r, photoBase()));
+}
+
+/** Teléfono del anuncio: solo lo devuelve la base de datos a quien tiene cuenta. */
+export async function getListingPhone(id: string): Promise<{ phone: string; whatsapp: boolean } | null> {
+  const sb = await createClient();
+  if (!sb) {
+    const l = buildDemoListings().find((x) => x.id === id);
+    return l?.phone ? { phone: l.phone, whatsapp: l.phone_whatsapp } : null;
+  }
+  const { data } = await sb.from("listing_contacts").select("phone, whatsapp").eq("listing_id", id).maybeSingle();
+  return data ?? null;
+}
+
+export async function countPendingReports(): Promise<number> {
+  const sb = await createClient();
+  if (!sb) return 0;
+  const { count } = await sb.from("reports").select("id", { count: "exact", head: true }).eq("status", "pendiente");
+  return count ?? 0;
 }
 
 export type SessionUser = { id: string; email: string | null; profile: Profile | null };

@@ -43,8 +43,10 @@ export type Listing = {
   quantity_text: string | null;
   practices: string[];
   photos: string[];
-  whatsapp: string | null;
-  status: "activo" | "oculto";
+  phone: string | null;
+  phone_whatsapp: boolean;
+  status: "activo" | "oculto" | "pausado";
+  hidden_reason?: string | null;
   expires_at: string;
   created_at: string;
   author_id: string;
@@ -56,7 +58,14 @@ export type Listing = {
   badges: Badge[];
 };
 
-export type AppSettings = {
+export type BoardLimits = {
+  max_listings_per_day: number;
+  max_messages_per_day: number;
+  reports_to_hide: number;
+  expiry_notice_days: number;
+};
+
+export type AppSettings = BoardLimits & {
   join_url: string;
   donate_url: string;
   member_portal_url: string;
@@ -71,5 +80,10 @@ export type Profile = {
   description: string | null;
   member_status: MemberStatus;
   role: Role;
+  blocked_at: string | null;
+  blocked_reason: string | null;
   created_at: string;
 };
+
+export type ReportReason = "fraude" | "ofensivo" | "prohibido" | "spam" | "otro";
+export const REPORT_REASONS: ReportReason[] = ["fraude", "ofensivo", "prohibido", "spam", "otro"];

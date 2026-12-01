@@ -1,6 +1,6 @@
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { getCategories } from "@/lib/data";
-import { addSubcategory, updateSubcategory } from "@/lib/actions/admin";
+import { addSubcategory, moveSubcategory, updateSubcategory } from "@/lib/actions/admin";
 import { loc } from "@/lib/format";
 
 const input = "h-10 min-w-0 flex-1 border-2 border-tinta bg-papel px-2 text-[15px]";
@@ -15,9 +15,24 @@ export default async function AdminCategories({ params }: { params: Promise<{ lo
         <div key={c.id} className="pixel-box flex flex-col gap-3 bg-papel p-3">
           <h2 className="font-pixel text-lg">{loc(c.name, lang)}</h2>
           <ul className="flex flex-col gap-2">
-            {c.subcategories.map((s) => (
-              <li key={s.id}>
-                <form action={updateSubcategory} className="flex flex-wrap items-center gap-2">
+            {c.subcategories.map((s, i) => (
+              <li key={s.id} className="flex items-start gap-2">
+                <div className="flex flex-col">
+                  {(["up", "down"] as const).map((dir) => (
+                    <form key={dir} action={moveSubcategory}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <input type="hidden" name="dir" value={dir} />
+                      <button
+                        aria-label={t(dir === "up" ? "moveUp" : "moveDown", { name: s.name.es })}
+                        disabled={dir === "up" ? i === 0 : i === c.subcategories.length - 1}
+                        className="h-5 w-8 border-2 border-tinta bg-papel text-[11px] leading-none disabled:opacity-30"
+                      >
+                        {dir === "up" ? "▲" : "▼"}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+                <form action={updateSubcategory} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={s.id} />
                   <input name="name_es" defaultValue={s.name.es} aria-label={t("nameEs")} className={input} />
                   <input name="name_en" defaultValue={s.name.en} aria-label={t("nameEn")} className={input} />

@@ -26,6 +26,10 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | 2026-12-01 | Límite de 5 anuncios al día por persona (el equipo no tiene límite). | Anti-spam, pedido por el brief. Ajustable. | Claude |
 | 2026-12-01 | El borrado de cuenta (RGPD) borra de verdad cuenta, perfil, anuncios y fotos. | Obligatorio por RGPD. | Claude |
 | 2026-12-01 | Territorio: las 5 comarcas de AlVelAl (Altiplano de Granada, Guadix, Los Vélez, Alto Almanzora y Noroeste de Murcia), 82 municipios. | Confirmado por Miguel. | Miguel |
+| 2026-12-01 | Contacto por correo: el anunciante ve el correo de quien le escribe (se avisa antes de enviar). Quien escribe nunca ve el del anunciante. | Para poder responder sin chat. | Miguel |
+| 2026-12-01 | Al publicar, teléfono opcional (llamada y WhatsApp), visible para quien tenga cuenta. | Contacto directo para quien no le importe. | Miguel |
+| 2026-12-01 | Límites: 10 mensajes al día, 5 anuncios al día por persona (el equipo sin límite), 3 denuncias ocultan un anuncio hasta revisión, aviso 5 días antes de caducar. Editables en el panel. | Anti-spam. | Miguel |
+| 2026-12-01 | Motivos de denuncia sin "fuera del territorio". | Miguel no lo quiere. | Miguel |
 | 2026-12-01 | El prototipo "Alvelopedia" se toma como referencia de diseño, no como código base. No se borra. | Es un boceto en el lienzo de diseño de Claude: no guarda datos ni se puede publicar como app. Su estilo, burbujas e iconos sí se reaprovechan. | Claude (análisis) |
 
 ## Aplicadas en la Fase 1 (dime si quieres cambiar alguna)
@@ -36,3 +40,17 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Las categorías del prototipo (Almendra, Aceite, Vino...) pasan a ser subcategorías de Producto. | El brief fija Producto / Servicio / Empleo / Otros como primer nivel. |
 | Se quitan el Chat, la pestaña Mensajes y la distancia en km del prototipo. | El brief no quiere chat interno ni ubicaciones exactas. |
 | Contacto, moderación, caducidad y distintivos del tablón quedan para la Fase 2. | Así lo ordena el brief; la Fase 1 adapta el tablón a la nueva estructura. |
+
+## Aplicadas en la Fase 2 (dime si quieres cambiar alguna)
+
+| Decisión propuesta | Motivo |
+|---|---|
+| El teléfono del anuncio lo ve solo quien tiene cuenta, y se puede marcar «también por WhatsApp». | Lo pidió Miguel; si se prefiere público es un cambio pequeño. |
+| El correo del anunciante solo lo lee el servidor, con una clave secreta que vive en Vercel. | Nadie puede sacar correos desde el navegador. |
+| Las denuncias se revisan por anuncio: «descartar y mostrar», «ocultar» u «ocultar y bloquear a quien lo publicó». | Una sola decisión cierra todas las denuncias de ese anuncio. |
+| Una cuenta bloqueada no puede publicar, escribir ni denunciar, y sus anuncios dejan de verse. Se desbloquea desde Personas. | Moderación sin borrar nada. |
+| Quien publica puede pausar, reanudar, renovar (30/60/90 días) y editar desde Mi espacio. Un anuncio ocultado por el equipo no lo puede volver a mostrar. | Brief. |
+| El aviso de caducidad sale por correo una vez al día (8:00 en invierno, 9:00 en verano). | El plan gratuito de Vercel permite una tarea al día. |
+| En una categoría, las empresas homologadas 4R o con certificado ecorregenerativo salen primero, marcadas «Destacado». Filtro «Solo socios y empresas verificadas». | Brief. |
+| Los 4 límites (anuncios, mensajes, denuncias, días de aviso) se cambian en el panel, en «Enlaces y portada». | Ajustables sin tocar código. |
+
