@@ -313,6 +313,14 @@ alter table listings enable row level security;
 alter table app_settings enable row level security;
 alter table activity_log enable row level security;
 
+-- ---------- Permisos de acceso para la app ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on function public.my_role(), public.is_staff(), public.is_admin() to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+alter default privileges in schema public grant usage, select on sequences to anon, authenticated;
+
 -- Catálogos: los lee cualquiera; los cambia el admin.
 drop policy if exists "leer municipios" on municipalities;
 create policy "leer municipios" on municipalities for select using (true);

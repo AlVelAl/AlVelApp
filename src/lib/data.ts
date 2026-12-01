@@ -70,7 +70,7 @@ function normalize(s: string) {
 }
 
 const LISTING_SELECT =
-  "*, author:profiles!listings_author_id_fkey(public_name,kind,member_status, profile_badges(badge))";
+  "*, author:profiles!listings_author_id_fkey(public_name,kind,member_status, profile_badges!profile_badges_profile_id_fkey(badge))";
 
 type ListingRow = Omit<Listing, "author" | "badges"> & {
   author: (NonNullable<Listing["author"]> & { profile_badges: { badge: Badge }[] }) | null;
