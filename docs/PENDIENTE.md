@@ -19,7 +19,7 @@ Las 8 resueltas el 1-12-2026 (ver DECISIONES.md).
 | Importar el proyecto en Vercel con las dos claves y pasar el enlace | — | Hecho |
 | Registrarse en la app y hacerse admin con `supabase/hacerme-admin.sql` | — | Hecho |
 | Dar el visto bueno para empezar a construir la Fase 1 | — | Hecho |
-| Crear cuenta de Resend (correos) | Gratis | Pendiente, cuando haya subdominio |
+| Crear cuenta de Resend (correos) | Gratis | Hecho. Falta verificar el subdominio |
 
 ## Fase 2 (tablón completo): construida, falta activarla
 
@@ -27,9 +27,9 @@ Plan en [PLAN_FASE2.md](PLAN_FASE2.md). Construida el 1-12-2026. Para activarla,
 
 | Paso | Estado |
 |---|---|
-| Pegar `supabase/pegar-fase2.sql` en el editor SQL de Supabase | Pendiente |
-| Crear cuenta de Resend (gratis) y una API key | Pendiente |
-| En Vercel, añadir SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, NEXT_PUBLIC_SITE_URL y CRON_SECRET, y volver a desplegar | Pendiente |
+| Pegar `supabase/pegar-fase2.sql` en el editor SQL de Supabase | Hecho |
+| Crear cuenta de Resend (gratis) y una API key | Hecho |
+| En Vercel, añadir SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY y CRON_SECRET, y volver a desplegar | Hecho (falta el Redeploy) |
 | Probar: escribir a un anuncio, denunciar, renovar y pausar | Pendiente |
 | Dar el visto bueno a la Fase 2 | Pendiente |
 
