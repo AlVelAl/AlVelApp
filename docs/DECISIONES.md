@@ -25,6 +25,7 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | 2026-12-01 | Fotos de anuncios: se reducen a 1280 px en WebP en el propio móvil antes de subirse. | Cobertura rural. | Claude |
 | 2026-12-01 | Límite de 5 anuncios al día por persona (el equipo no tiene límite). | Anti-spam, pedido por el brief. Ajustable. | Claude |
 | 2026-12-01 | El borrado de cuenta (RGPD) borra de verdad cuenta, perfil, anuncios y fotos. | Obligatorio por RGPD. | Claude |
+| 2026-12-01 | Territorio: las 5 comarcas de AlVelAl (Altiplano de Granada, Guadix, Los Vélez, Alto Almanzora y Noroeste de Murcia), 82 municipios. | Confirmado por Miguel. | Miguel |
 | 2026-12-01 | El prototipo "Alvelopedia" se toma como referencia de diseño, no como código base. No se borra. | Es un boceto en el lienzo de diseño de Claude: no guarda datos ni se puede publicar como app. Su estilo, burbujas e iconos sí se reaprovechan. | Claude (análisis) |
 
 ## Aplicadas en la Fase 1 (dime si quieres cambiar alguna)

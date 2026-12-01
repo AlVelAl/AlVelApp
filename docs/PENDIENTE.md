@@ -25,7 +25,6 @@ Las 8 resueltas el 1-12-2026 (ver DECISIONES.md).
 
 - ¿Hay más código o diseños de Alvelapp/Alvelopedia en algún otro sitio aparte del prototipo del lienzo?
 - `TERRITORIO_ALVELAL_DEF.geojson` (contorno del territorio): lo aportará Miguel, hace falta en la Fase 4.
-- Lista de municipios y comarcas: hay una provisional de 28 municipios (Huéscar, Baza, Guadix, Los Vélez, Noroeste) en `src/lib/demo/municipalities.ts`. Hay que revisarla con el equipo (¿faltan municipios? ¿entra Guadix? ¿y el Alto Almanzora?).
 - Límite de anuncios por día: puesto en 5. ¿Te parece bien?
 - Revisar a mano el logo pixel provisional (sobre todo las dos P).
 - Uso del plan gratuito de Vercel: vale para el piloto; para el lanzamiento oficial de AlVelAl habrá que pasar a uno de pago o a otra alternativa.

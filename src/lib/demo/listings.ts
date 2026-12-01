@@ -40,7 +40,7 @@ const rows: Row[] = [
   ["ofrezco", "producto", "alimentacion", "Vino tinto monastrell de secano", "Vino de viñas viejas en vaso, vendimia a mano. Cajas de 6 botellas.", "bullas", "bodega", 9, { price: "60 €/caja", practices: ["ecologico"] }],
   ["busco", "servicio", "asesoramiento", "Asesoramiento para pasar a ecológico", "Tengo 12 ha de cereal y quiero empezar la conversión. Busco alguien que me guíe con el papeleo y el plan de rotaciones.", "castillejar", "javi", 10],
   ["ofrezco", "producto", "insumos", "Estiércol de oveja compostado", "Estiércol compostado durante un año. Lo cargo con pala en el remolque.", "maria", "marta", 4, { price: "A convenir", qty: "30 toneladas" }],
-  ["ofrezco", "producto", "artesania", "Cestas de esparto hechas a mano", "Cestas, serones y capazos de esparto tradicional. Se hacen por encargo.", "cortes-de-baza", "lucia", 11, { price: "Desde 25 €" }],
+  ["ofrezco", "producto", "artesania", "Cestas de esparto hechas a mano", "Cestas, serones y capazos de esparto tradicional. Se hacen por encargo.", "seron", "lucia", 11, { price: "Desde 25 €" }],
   ["busco", "servicio", "transporte", "Transporte de 3 palés a Murcia", "Necesito llevar 3 palés de almendra a Murcia capital a mediados de diciembre.", "velez-rubio", "chaparral", 0],
   ["ofrezco", "empleo", "transformacion", "Puesto en almazara: campaña de invierno", "Buscamos dos personas para la campaña de aceituna, de diciembre a febrero.", "maria", "almazara", 5],
   ["busco", "producto", "alimentacion", "Pistacho para tienda local", "Tienda de productos de la comarca busca pistacho tostado de productor cercano.", "guadix", "ana", 12, { qty: "100 kg al mes" }],
@@ -49,7 +49,7 @@ const rows: Row[] = [
   ["busco", "producto", "ganado", "Busco rebaño para pastar en mi finca", "Ofrezco pasto en 20 ha de almendro a cambio de pastoreo controlado durante el invierno.", "zujar", "lucia", 2, { practices: ["regenerativo"] }],
   ["ofrezco", "servicio", "formacion", "Curso de poda de olivo (2 días)", "Curso teórico-práctico con prácticas en finca. Incluye comida.", "caniles", "cooperativa", 14, { price: "40 €" }],
   ["ofrezco", "otros", null, "Préstamo de libros sobre agricultura regenerativa", "Tengo una pequeña biblioteca y la presto entre vecinos. Pídeme el listado.", "gor", "ana", 15],
-  ["busco", "empleo", "otros-empleo", "Busco trabajo de pastor o ayudante", "Tengo experiencia con ovino y cabras. Disponible desde enero en cualquier comarca.", "gorafe", "javi", 1],
+  ["busco", "empleo", "otros-empleo", "Busco trabajo de pastor o ayudante", "Tengo experiencia con ovino y cabras. Disponible desde enero en cualquier comarca.", "olula-del-rio", "javi", 1],
   ["ofrezco", "producto", "alimentacion", "Harina de trigo antiguo molida a piedra", "Trigo de variedad local (rubial) molido en molino de piedra. Sacos de 5 y 25 kg.", "huescar", "cooperativa", 3, { price: "2,50 €/kg", practices: ["ecologico", "variedad-local"] }],
 ];
 
