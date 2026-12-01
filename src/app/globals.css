@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/*
+ * Paleta de Alvelapp, inspirada en el altiplano: ocres, verdes de almendro
+ * y encina, cielo azul. Cambia aquí un color y cambia en toda la app.
+ */
+@theme {
+  --color-crema: #F7F2E8;
+  --color-papel: #FFFFFF;
+  --color-tinta: #26261F;
+  --color-gris: #6B6654;
+  --color-borde: #E8E0CF;
+
+  --color-oliva: #3E5C2F;
+  --color-oliva-osc: #2F4723;
+  --color-oliva-suave: #E3EAD6;
+  --color-tierra: #9A4124;
+  --color-tierra-suave: #F5E1D6;
+  --color-ocre: #D9A441;
+  --color-ocre-suave: #F4E6C4;
+  --color-cielo: #74C0FC;
+  --color-cielo-suave: #DCEFFD;
+
+  --font-pixel: var(--font-pixelify), ui-monospace, monospace;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-crema);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+/* Caja pixel: borde grueso y sombra dura, como en el prototipo. */
+@utility pixel-box {
+  border: 3px solid var(--color-tinta);
+  box-shadow: 4px 4px 0 var(--color-tinta);
+}
+@utility pixel-box-sm {
+  border: 2px solid var(--color-tinta);
+  box-shadow: 2px 2px 0 var(--color-tinta);
+}
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ocre);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* La pantalla de carga solo se ve en la primera visita de cada sesión. */
+.sin-carga [data-loading-screen] {
+  display: none !important;
+}

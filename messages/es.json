@@ -1,0 +1,337 @@
+{
+  "meta": {
+    "description": "La app de la comunidad regenerativa de AlVelAl: tablón de oferta y demanda, servicios, mapa vivo y productos regenerativos."
+  },
+  "common": {
+    "switchLanguage": "Cambiar idioma a inglés",
+    "backToHub": "Volver al menú principal",
+    "demoMode": "Versión de prueba con datos ficticios"
+  },
+  "loading": {
+    "loading": "Cargando Alvelapp",
+    "ready": "Alvelapp está lista. Toca para entrar.",
+    "tagline": "Regenerando el altiplano",
+    "tapToSkip": "Toca para entrar"
+  },
+  "sections": {
+    "navLabel": "Secciones",
+    "tablon": { "short": "Tablón", "long": "Tablón" },
+    "alvelal": { "short": "AlVelAl", "long": "AlVelAl: servicios y proyectos" },
+    "mapa": { "short": "Mapa", "long": "Mapa vivo" },
+    "productos": { "short": "Productos", "long": "Productos regenerativos" },
+    "miespacio": { "short": "Mi espacio", "long": "Mi espacio" }
+  },
+  "hub": {
+    "greeting": "¡Hola, vecina, vecino!",
+    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar."
+  },
+  "cta": {
+    "mySpace": "Mi espacio",
+    "createAccount": "Crear cuenta",
+    "join": "Hazte socio",
+    "donate": "Apoya / Dona"
+  },
+  "comingSoon": {
+    "title": "¡Muy pronto!",
+    "alvelal": {
+      "subtitle": "Convocatorias, servicios y proyectos de la asociación",
+      "phase": "Esta sección llega en la Fase 3. Tendrá:",
+      "items": [
+        "Convocatorias abiertas (Fondo Esencias, Semilla, Seto…) con cuenta atrás y botón «Avísame»",
+        "Servicios: banco de maquinaria, asesoramiento, formación, homologación 4 Retornos…",
+        "Proyectos por los 4 Retornos, en mapa o en lista"
+      ]
+    },
+    "mapa": {
+      "subtitle": "El territorio AlVelAl en pixel art",
+      "phase": "El mapa vivo llega en las Fases 4 y 5. Tendrá:",
+      "items": [
+        "Ilustración pixel art de comarcas, sierras y pueblos",
+        "Capas por los 4 Retornos y barras de objetivos del territorio",
+        "La aldea común, que sube de nivel con cada hito",
+        "Tu avatar paseando cerca de tu municipio (nunca en tu ubicación exacta)"
+      ]
+    },
+    "productos": {
+      "subtitle": "El escaparate de las empresas regenerativas",
+      "phase": "Este directorio llega en la Fase 3. Tendrá:",
+      "items": [
+        "Fichas de empresas asociadas, homologadas 4R y certificadas",
+        "Enlace a la tienda web de cada empresa",
+        "Sus anuncios activos en el tablón",
+        "Destacados: producto del mes, campañas…"
+      ]
+    }
+  },
+  "badges": {
+    "socio": "Socio",
+    "empresa_4r": "Homologada 4R",
+    "eco_regenerativa": "Ecorregenerativa"
+  },
+  "tablon": {
+    "subtitle": "Lo que se busca y se ofrece en el territorio",
+    "publishCta": {
+      "title": "¿Tienes cosecha o necesitas algo?",
+      "text": "Publica tu anuncio en un minuto"
+    },
+    "latest": "Últimos anuncios",
+    "count": "{count, plural, =0 {Ningún anuncio} one {# anuncio} other {# anuncios}}",
+    "empty": "No hay anuncios con estos filtros.",
+    "beFirst": "Sé el primero en publicar",
+    "type": { "busco": "Busco", "ofrezco": "Ofrezco" },
+    "practices": {
+      "ecologico": "Ecológico",
+      "regenerativo": "Regenerativo",
+      "variedad-local": "Variedad local"
+    },
+    "filters": {
+      "search": "Buscar en el tablón",
+      "searchPlaceholder": "Almendra, poda, cordero…",
+      "go": "Buscar",
+      "type": "Tipo de anuncio",
+      "all": "Todos",
+      "allCategories": "Todo",
+      "moreFilters": "Más filtros",
+      "lessFilters": "Menos filtros",
+      "clear": "Quitar filtros",
+      "subcategory": "Subcategoría",
+      "pickCategoryFirst": "Elige antes una categoría",
+      "comarca": "Comarca",
+      "municipality": "Municipio"
+    },
+    "detail": {
+      "back": "Volver al tablón",
+      "photoAlt": "Foto {n} del anuncio",
+      "price": "Precio",
+      "quantity": "Cantidad",
+      "practices": "Prácticas",
+      "expires": "Disponible hasta el {date}",
+      "kind": { "persona": "Persona", "entidad": "Entidad o empresa" },
+      "contactEmail": "Contactar por correo",
+      "contactSoon": "El contacto por correo, sin mostrar tu dirección, llega en la siguiente fase.",
+      "whatsapp": "Escribir por WhatsApp",
+      "whatsappText": "Hola, te escribo por tu anuncio en Alvelapp: {title}",
+      "loginToContact": "Entra en tu cuenta para contactar"
+    },
+    "publish": {
+      "heading": "Publicar anuncio",
+      "subtitle": "Solo lo imprescindible; lo demás es opcional",
+      "demoTitle": "Aún no se puede publicar",
+      "demoText": "Esta es la versión de prueba con datos ficticios. Podrás publicar en cuanto conectemos la base de datos.",
+      "whatDoYouWant": "¿Qué quieres hacer?",
+      "hint": { "ofrezco": "Vendo, presto o doy algo", "busco": "Necesito algo" },
+      "category": "Categoría",
+      "subcategory": "Subcategoría",
+      "title": "Título",
+      "titlePlaceholder": "Ej. Almendra ecológica en cáscara",
+      "description": "Descripción",
+      "descriptionPlaceholder": "Cuenta lo importante: qué es, cómo, cuándo…",
+      "municipality": "Municipio",
+      "pickMunicipality": "Elige tu municipio",
+      "optional": "Más detalles (opcional)",
+      "price": "Precio",
+      "pricePlaceholder": "Ej. 9 €/kg o «A convenir»",
+      "quantity": "Cantidad",
+      "quantityPlaceholder": "Ej. 4.000 kg",
+      "practices": "Prácticas",
+      "whatsapp": "WhatsApp (opcional)",
+      "whatsappHelp": "Si lo pones, quien tenga cuenta podrá escribirte por WhatsApp.",
+      "photos": "Fotos (máximo {max})",
+      "addPhotos": "Añadir fotos",
+      "photosHelp": "Se reducen solas para que carguen rápido",
+      "duration": "¿Cuánto tiempo estará publicado?",
+      "days": "{n} días",
+      "error": "No se ha podido publicar. Revisa los datos o inténtalo dentro de un rato.",
+      "sending": "Publicando…",
+      "submit": { "ofrezco": "Publicar oferta", "busco": "Publicar búsqueda" }
+    }
+  },
+  "auth": {
+    "signInTitle": "Entrar",
+    "signInSubtitle": "Accede a tu cuenta de Alvelapp",
+    "signUpTitle": "Crear cuenta",
+    "signUpSubtitle": "Gratis. Para publicar, contactar y tener tu espacio.",
+    "demoTitle": "Las cuentas llegan muy pronto",
+    "demoText": "Esta es la versión de prueba con datos ficticios. Podrás crear tu cuenta en cuanto conectemos la base de datos.",
+    "mode": { "password": "Con contraseña", "magic": "Con enlace al correo" },
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHelp": "Mínimo 8 caracteres.",
+    "wait": "Un momento…",
+    "signIn": "Entrar",
+    "sendMagicLink": "Enviarme el enlace",
+    "magicLinkHelp": "Te enviaremos un enlace para entrar sin contraseña.",
+    "magicLinkSent": "¡Listo! Revisa tu correo y pulsa el enlace para entrar.",
+    "noAccount": "¿Todavía no tienes cuenta?",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "createAccount": "Crear cuenta",
+    "checkEmail": "¡Cuenta creada! Te hemos enviado un correo para confirmarla.",
+    "kind": {
+      "label": "¿Quién eres?",
+      "persona": "Persona",
+      "personaHint": "A título individual",
+      "entidad": "Entidad o empresa",
+      "entidadHint": "Finca, empresa, asociación…"
+    },
+    "publicName": "Nombre público",
+    "entityName": "Nombre de la entidad",
+    "publicNameHelp": "Es el que verán los demás. Puede ser un alias.",
+    "municipality": "Municipio",
+    "pickMunicipality": "Elige tu municipio",
+    "municipalityHelp": "Solo guardamos el municipio, nunca tu ubicación exacta.",
+    "ageCheck": "Tengo 14 años o más.",
+    "privacyCheck": "He leído la <privacy>política de privacidad</privacy> y acepto las <terms>condiciones de uso</terms>.",
+    "errors": {
+      "demo": "Las cuentas aún no están activas en esta versión de prueba.",
+      "link": "El enlace no es válido o ha caducado. Pide uno nuevo.",
+      "invalidCredentials": "El correo o la contraseña no son correctos.",
+      "magicLinkFailed": "No hemos podido enviar el enlace. ¿Ese correo tiene cuenta?",
+      "ageRequired": "Hay que tener al menos 14 años para crear una cuenta.",
+      "privacyRequired": "Tienes que aceptar la política de privacidad y las condiciones.",
+      "nameRequired": "Escribe un nombre de al menos 2 letras.",
+      "municipalityRequired": "Elige tu municipio.",
+      "weakPassword": "La contraseña es demasiado corta o sencilla.",
+      "alreadyRegistered": "Ya hay una cuenta con ese correo. Prueba a entrar.",
+      "signUpFailed": "No se ha podido crear la cuenta. Inténtalo de nuevo."
+    }
+  },
+  "miespacio": {
+    "guestSubtitle": "Tu perfil, tus anuncios y tu área de socio",
+    "guestTitle": "Entra o crea tu cuenta",
+    "guestText": "Con una cuenta gratuita puedes publicar en el tablón, contactar con otras personas y, si eres socio o socia, acceder a tu área privada.",
+    "createAccount": "Crear cuenta",
+    "signIn": "Ya tengo cuenta",
+    "memberPortal": "Ir al portal de socios actual",
+    "hello": "Hola, {name}",
+    "kind": { "persona": "Cuenta personal", "entidad": "Cuenta de entidad o empresa" },
+    "member": { "no_socio": "No socio", "pendiente": "Alta de socio pendiente", "verificado": "Socio verificado" },
+    "role": { "equipo": "Equipo AlVelAl", "admin": "Administración" },
+    "adminPanel": "Panel de gestión",
+    "memberArea": {
+      "title": "Área de socio",
+      "text": "Aquí verás tus documentos, avisos y ventajas de socio. Mientras tanto, tienes todo en el portal de socios actual."
+    },
+    "join": {
+      "title": "Hazte socio",
+      "text": "Forma parte de AlVelAl y accede a servicios, ventajas y documentos de socio.",
+      "pending": "Tu alta está pendiente: el equipo la confirmará en cuanto la reciba.",
+      "button": "Quiero hacerme socio"
+    },
+    "myListings": "Mis anuncios",
+    "expires": "Caduca el {date}",
+    "delete": "Borrar",
+    "noListings": "Aún no has publicado ningún anuncio.",
+    "publish": "Publicar un anuncio",
+    "profile": {
+      "title": "Mi perfil",
+      "help": "Tu nombre público, tu municipio y la descripción los puede ver cualquiera. Tu correo, no.",
+      "email": "Correo de la cuenta (privado): {email}",
+      "publicName": "Nombre público",
+      "municipality": "Municipio",
+      "description": "Descripción (opcional)",
+      "descriptionPlaceholder": "A qué te dedicas, qué cultivas, qué te mueve…",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "saved": "¡Guardado!",
+      "error": "No se ha podido guardar."
+    },
+    "privacy": {
+      "title": "Mis datos",
+      "export": "Descargar mis datos",
+      "deleteTitle": "Borrar mi cuenta",
+      "deleteText": "Se borrarán para siempre tu cuenta, tu perfil, tus anuncios y tus fotos. No se puede deshacer.",
+      "deleteConfirmLabel": "Escribe BORRAR para confirmar",
+      "deleteButton": "Borrar mi cuenta para siempre",
+      "errors": {
+        "confirmWord": "Escribe la palabra BORRAR para confirmar.",
+        "deleteFailed": "No se ha podido borrar la cuenta. Escríbenos y lo haremos nosotros.",
+        "demo": "No disponible en la versión de prueba."
+      }
+    },
+    "signOut": "Cerrar sesión"
+  },
+  "admin": {
+    "title": "Panel de gestión",
+    "roleNote": { "equipo": "Estás como equipo de AlVelAl", "admin": "Estás como administración" },
+    "demoTitle": "Panel no disponible",
+    "demoText": "El panel funcionará en cuanto conectemos la base de datos.",
+    "forbiddenTitle": "Solo para el equipo",
+    "forbiddenText": "Esta parte es solo para el equipo de AlVelAl.",
+    "backToMySpace": "Volver a Mi espacio",
+    "tabs": {
+      "label": "Secciones del panel",
+      "users": "Personas",
+      "listings": "Anuncios",
+      "settings": "Enlaces y portada",
+      "categories": "Categorías",
+      "activity": "Actividad"
+    },
+    "users": {
+      "search": "Buscar por nombre",
+      "memberStatus": "Estado de socio",
+      "allStatuses": "Todos los estados",
+      "status": { "no_socio": "No socio", "pendiente": "Pendiente", "verificado": "Socio verificado" },
+      "filter": "Filtrar",
+      "count": "{count, plural, one {# persona} other {# personas}}",
+      "kind": { "persona": "Persona", "entidad": "Entidad" },
+      "save": "Guardar",
+      "role": "Rol",
+      "roles": { "usuario": "Usuario", "equipo": "Equipo", "admin": "Admin" },
+      "badges": "Distintivos"
+    },
+    "listings": {
+      "help": "Puedes ocultar un anuncio que incumpla las condiciones. La moderación completa (denuncias, bloqueos) llega en la Fase 2.",
+      "show": "Mostrar",
+      "hide": "Ocultar"
+    },
+    "settings": {
+      "join_url": "Enlace de «Hazte socio»",
+      "donate_url": "Enlace de «Apoya / Dona»",
+      "member_portal_url": "Enlace al portal de socios actual",
+      "home_text_es": "Texto de portada (español)",
+      "home_text_en": "Texto de portada (inglés)",
+      "save": "Guardar",
+      "saved": "¡Guardado! Ya se ve en la app.",
+      "error": "No se ha podido guardar."
+    },
+    "categories": {
+      "help": "Cambia los nombres, desactiva las que no se usen o añade nuevas. Los cambios se ven al momento en el tablón.",
+      "nameEs": "Nombre en español",
+      "nameEn": "Nombre en inglés",
+      "active": "Activa",
+      "save": "Guardar",
+      "newEs": "Nueva subcategoría (español)",
+      "newEn": "En inglés (opcional)",
+      "add": "Añadir"
+    },
+    "activity": {
+      "help": "Quién ha cambiado qué y cuándo en el panel.",
+      "empty": "Todavía no hay actividad.",
+      "system": "Sistema",
+      "actions": { "insert": "ha creado", "update": "ha cambiado", "delete": "ha borrado" },
+      "tables": {
+        "categories": "una categoría",
+        "subcategories": "una subcategoría",
+        "app_settings": "la configuración",
+        "municipalities": "un municipio",
+        "profiles": "una persona (rol o socio)",
+        "profile_badges": "un distintivo",
+        "listings": "un anuncio"
+      }
+    }
+  },
+  "legal": {
+    "pendingReview": "PENDIENTE DE REVISIÓN LEGAL. Plantilla provisional.",
+    "links": {
+      "aviso-legal": "Aviso legal",
+      "privacidad": "Privacidad",
+      "cookies": "Cookies",
+      "condiciones": "Condiciones del tablón"
+    }
+  },
+  "notFound": {
+    "title": "Por aquí no hay nada",
+    "text": "Esta página no existe o el anuncio ya no está disponible.",
+    "back": "Volver al inicio"
+  }
+}

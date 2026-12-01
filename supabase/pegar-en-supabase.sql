@@ -1,0 +1,522 @@
+-- =====================================================================
+-- ARCHIVO PARA PEGAR EN SUPABASE (SQL Editor > New query > Run).
+-- Contiene la estructura (migrations/0001_base.sql) + los datos de ejemplo (seed.sql).
+-- Se puede ejecutar más de una vez sin romper nada.
+-- =====================================================================
+
+-- =====================================================================
+-- Alvelapp · Fase 1 · Estructura base de la base de datos
+-- Tablas, permisos (Row Level Security) y registro de actividad.
+-- Los permisos se aplican AQUÍ, en la base de datos, no solo en la app.
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------- Tipos ----------
+do $$ begin
+  create type profile_kind as enum ('persona', 'entidad');
+  create type member_status as enum ('no_socio', 'pendiente', 'verificado');
+  create type app_role as enum ('usuario', 'equipo', 'admin');
+  create type listing_type as enum ('busco', 'ofrezco');
+  create type listing_status as enum ('activo', 'oculto');
+  create type badge as enum ('socio', 'empresa_4r', 'eco_regenerativa');
+exception when duplicate_object then null; end $$;
+
+-- ---------- Catálogos ----------
+create table if not exists municipalities (
+  id text primary key,
+  name text not null,
+  comarca text not null,
+  province text not null
+);
+
+create table if not exists categories (
+  id text primary key,
+  slug text not null unique,
+  name_es text not null,
+  name_en text not null,
+  position int not null default 0
+);
+
+create table if not exists subcategories (
+  id text primary key default gen_random_uuid()::text,
+  category_id text not null references categories(id) on delete cascade,
+  slug text not null unique,
+  name_es text not null,
+  name_en text not null,
+  position int not null default 0,
+  active boolean not null default true
+);
+
+-- ---------- Perfiles ----------
+-- Tres cosas separadas: tipo de perfil (kind), estado de socio y rol.
+create table if not exists profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  public_name text not null check (char_length(public_name) between 2 and 60),
+  kind profile_kind not null default 'persona',
+  municipality_id text references municipalities(id),
+  description text check (char_length(description) <= 400),
+  member_status member_status not null default 'no_socio',
+  role app_role not null default 'usuario',
+  show_avatar boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Datos privados: solo los ve la propia persona y el equipo.
+create table if not exists profiles_private (
+  id uuid primary key references profiles(id) on delete cascade,
+  email text,
+  age_confirmed boolean not null default false,
+  privacy_accepted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists profile_badges (
+  profile_id uuid not null references profiles(id) on delete cascade,
+  badge badge not null,
+  granted_by uuid references profiles(id) on delete set null,
+  granted_at timestamptz not null default now(),
+  primary key (profile_id, badge)
+);
+
+-- ---------- Tablón ----------
+create table if not exists listings (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references profiles(id) on delete cascade,
+  type listing_type not null,
+  category_id text not null references categories(id),
+  subcategory_id text references subcategories(id) on delete set null,
+  title text not null check (char_length(title) between 4 and 90),
+  description text not null check (char_length(description) between 10 and 2000),
+  municipality_id text not null references municipalities(id),
+  price_text text check (char_length(price_text) <= 40),
+  quantity_text text check (char_length(quantity_text) <= 40),
+  practices text[] not null default '{}',
+  photos text[] not null default '{}' check (cardinality(photos) <= 3),
+  whatsapp text check (whatsapp ~ '^[0-9 ]{9,12}$'),
+  status listing_status not null default 'activo',
+  expires_at timestamptz not null default now() + interval '60 days'
+    check (expires_at <= now() + interval '91 days'),
+  created_at timestamptz not null default now()
+);
+create index if not exists listings_feed_idx on listings (status, expires_at, created_at desc);
+create index if not exists listings_author_idx on listings (author_id);
+
+-- ---------- Configuración (una sola fila) ----------
+create table if not exists app_settings (
+  id int primary key default 1 check (id = 1),
+  join_url text,
+  donate_url text,
+  member_portal_url text,
+  home_text_es text,
+  home_text_en text,
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- Registro de actividad ----------
+create table if not exists activity_log (
+  id bigserial primary key,
+  actor_id uuid references profiles(id) on delete set null,
+  action text not null,
+  table_name text not null,
+  row_id text,
+  details jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists activity_log_created_idx on activity_log (created_at desc);
+
+-- =====================================================================
+-- Funciones de ayuda para los permisos
+-- =====================================================================
+create or replace function public.my_role() returns app_role
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role from profiles where id = auth.uid()), 'usuario'::app_role)
+$$;
+
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and my_role() in ('equipo', 'admin')
+$$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and my_role() = 'admin'
+$$;
+
+-- Crear el perfil automáticamente al registrarse.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  muni text := meta->>'municipality_id';
+begin
+  if muni is not null and not exists (select 1 from municipalities where id = muni) then
+    muni := null;
+  end if;
+  insert into profiles (id, public_name, kind, municipality_id)
+  values (
+    new.id,
+    coalesce(nullif(trim(meta->>'public_name'), ''), split_part(new.email, '@', 1)),
+    case when meta->>'kind' = 'entidad' then 'entidad'::profile_kind else 'persona'::profile_kind end,
+    muni
+  );
+  insert into profiles_private (id, email, age_confirmed, privacy_accepted_at)
+  values (
+    new.id,
+    new.email,
+    coalesce((meta->>'age_confirmed')::boolean, false),
+    case when (meta->>'privacy_accepted')::boolean then now() end
+  );
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Nadie puede subirse de rol ni marcarse como socio a sí mismo.
+create or replace function public.protect_profile_fields() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- auth.uid() vacío = editor SQL de Supabase o clave de servicio: se permite.
+  if auth.uid() is not null and new.role is distinct from old.role and not is_admin() then
+    raise exception 'Solo un admin puede cambiar roles';
+  end if;
+  if auth.uid() is not null and new.member_status is distinct from old.member_status and not is_staff() then
+    raise exception 'Solo el equipo puede cambiar el estado de socio';
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists protect_profile_fields on profiles;
+create trigger protect_profile_fields
+  before update on profiles
+  for each row execute function public.protect_profile_fields();
+
+-- Límite de publicaciones por día (anti-spam). Valor inicial: 5.
+create or replace function public.limit_daily_listings() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not is_staff() and (
+    select count(*) from listings
+    where author_id = new.author_id and created_at > now() - interval '1 day'
+  ) >= 5 then
+    raise exception 'Has llegado al límite de anuncios por hoy';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists limit_daily_listings on listings;
+create trigger limit_daily_listings
+  before insert on listings
+  for each row execute function public.limit_daily_listings();
+
+-- Registro de actividad automático: quién cambió qué y cuándo.
+create or replace function public.log_activity() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  rid text;
+  diff jsonb;
+begin
+  if tg_op = 'DELETE' then
+    rid := (to_jsonb(old)->>'id');
+    diff := to_jsonb(old);
+  elsif tg_op = 'INSERT' then
+    rid := (to_jsonb(new)->>'id');
+    diff := to_jsonb(new);
+  else
+    rid := (to_jsonb(new)->>'id');
+    select jsonb_object_agg(n.key, n.value) into diff
+    from jsonb_each(to_jsonb(new)) n
+    join jsonb_each(to_jsonb(old)) o using (key)
+    where n.value is distinct from o.value and n.key not in ('updated_at');
+  end if;
+  insert into activity_log (actor_id, action, table_name, row_id, details)
+  values (auth.uid(), lower(tg_op), tg_table_name, rid, diff);
+  return coalesce(new, old);
+end $$;
+
+-- En perfiles solo se registran los cambios que hace el equipo (rol, socio).
+create or replace function public.log_profile_staff_changes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.role is distinct from old.role or new.member_status is distinct from old.member_status then
+    insert into activity_log (actor_id, action, table_name, row_id, details)
+    values (auth.uid(), 'update', 'profiles', new.id::text,
+      jsonb_build_object('role', new.role, 'member_status', new.member_status, 'public_name', new.public_name));
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists log_profiles on profiles;
+create trigger log_profiles after update on profiles
+  for each row execute function public.log_profile_staff_changes();
+
+do $$
+declare t text;
+begin
+  foreach t in array array['categories', 'subcategories', 'app_settings', 'municipalities'] loop
+    execute format('drop trigger if exists log_%1$s on %1$s', t);
+    execute format('create trigger log_%1$s after insert or update or delete on %1$s
+      for each row execute function public.log_activity()', t);
+  end loop;
+end $$;
+
+create or replace function public.log_badges() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r profile_badges;
+begin
+  r := coalesce(new, old);
+  insert into activity_log (actor_id, action, table_name, row_id, details)
+  values (auth.uid(), lower(tg_op), 'profile_badges', r.profile_id::text, jsonb_build_object('badge', r.badge));
+  return r;
+end $$;
+drop trigger if exists log_profile_badges on profile_badges;
+create trigger log_profile_badges after insert or delete on profile_badges
+  for each row execute function public.log_badges();
+
+-- Cuando el equipo oculta o borra el anuncio de otra persona, queda registrado.
+create or replace function public.log_listing_moderation() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r listings;
+begin
+  r := coalesce(new, old);
+  if auth.uid() is distinct from r.author_id then
+    insert into activity_log (actor_id, action, table_name, row_id, details)
+    values (auth.uid(), lower(tg_op), 'listings', r.id::text,
+      jsonb_build_object('title', r.title, 'status', r.status));
+  end if;
+  return r;
+end $$;
+drop trigger if exists log_listings on listings;
+create trigger log_listings after update or delete on listings
+  for each row execute function public.log_listing_moderation();
+
+-- RGPD: borrar mi cuenta (y en cascada mi perfil y mis anuncios).
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth, storage as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  delete from storage.objects where bucket_id = 'listing-photos' and owner = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- =====================================================================
+-- Row Level Security
+-- =====================================================================
+alter table municipalities enable row level security;
+alter table categories enable row level security;
+alter table subcategories enable row level security;
+alter table profiles enable row level security;
+alter table profiles_private enable row level security;
+alter table profile_badges enable row level security;
+alter table listings enable row level security;
+alter table app_settings enable row level security;
+alter table activity_log enable row level security;
+
+-- Catálogos: los lee cualquiera; los cambia el admin.
+drop policy if exists "leer municipios" on municipalities;
+create policy "leer municipios" on municipalities for select using (true);
+drop policy if exists "admin municipios" on municipalities;
+create policy "admin municipios" on municipalities for all using (is_admin()) with check (is_admin());
+
+drop policy if exists "leer categorias" on categories;
+create policy "leer categorias" on categories for select using (true);
+drop policy if exists "admin categorias" on categories;
+create policy "admin categorias" on categories for all using (is_admin()) with check (is_admin());
+
+drop policy if exists "leer subcategorias" on subcategories;
+create policy "leer subcategorias" on subcategories for select using (true);
+drop policy if exists "admin subcategorias" on subcategories;
+create policy "admin subcategorias" on subcategories for all using (is_admin()) with check (is_admin());
+
+-- Perfiles públicos: los lee cualquiera; cada cual edita el suyo; el equipo, todos.
+drop policy if exists "leer perfiles" on profiles;
+create policy "leer perfiles" on profiles for select using (true);
+drop policy if exists "editar mi perfil" on profiles;
+create policy "editar mi perfil" on profiles for update using (id = auth.uid()) with check (id = auth.uid());
+drop policy if exists "equipo edita perfiles" on profiles;
+create policy "equipo edita perfiles" on profiles for update using (is_staff()) with check (is_staff());
+
+-- Datos privados: la propia persona y el equipo.
+drop policy if exists "leer mis datos privados" on profiles_private;
+create policy "leer mis datos privados" on profiles_private for select using (id = auth.uid() or is_staff());
+
+-- Distintivos: los ve cualquiera; solo el equipo los da o quita.
+drop policy if exists "leer distintivos" on profile_badges;
+create policy "leer distintivos" on profile_badges for select using (true);
+drop policy if exists "equipo distintivos" on profile_badges;
+create policy "equipo distintivos" on profile_badges for all using (is_staff()) with check (is_staff());
+
+-- Anuncios: públicos si están activos y sin caducar; el autor y el equipo ven los suyos/todos.
+drop policy if exists "leer anuncios" on listings;
+create policy "leer anuncios" on listings for select
+  using ((status = 'activo' and expires_at > now()) or author_id = auth.uid() or is_staff());
+drop policy if exists "publicar anuncio" on listings;
+create policy "publicar anuncio" on listings for insert to authenticated
+  with check (author_id = auth.uid() and status = 'activo');
+drop policy if exists "editar mi anuncio" on listings;
+create policy "editar mi anuncio" on listings for update
+  using (author_id = auth.uid() or is_staff()) with check (author_id = auth.uid() or is_staff());
+drop policy if exists "borrar mi anuncio" on listings;
+create policy "borrar mi anuncio" on listings for delete using (author_id = auth.uid() or is_staff());
+
+-- Configuración: la lee cualquiera; la cambia el admin.
+drop policy if exists "leer configuracion" on app_settings;
+create policy "leer configuracion" on app_settings for select using (true);
+drop policy if exists "admin configuracion" on app_settings;
+create policy "admin configuracion" on app_settings for update using (is_admin()) with check (is_admin());
+
+-- Registro de actividad: solo lo lee el equipo. Nadie escribe a mano (lo hacen los disparadores).
+drop policy if exists "equipo lee actividad" on activity_log;
+create policy "equipo lee actividad" on activity_log for select using (is_staff());
+
+-- =====================================================================
+-- Fotos de anuncios (almacenamiento)
+-- Públicas para leer; cada persona sube y borra solo en su carpeta.
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('listing-photos', 'listing-photos', true, 2097152, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do nothing;
+
+drop policy if exists "subir mis fotos" on storage.objects;
+create policy "subir mis fotos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "borrar mis fotos" on storage.objects;
+create policy "borrar mis fotos" on storage.objects for delete to authenticated
+  using (bucket_id = 'listing-photos' and ((storage.foldername(name))[1] = auth.uid()::text or is_staff()));
+-- Datos de ejemplo de Alvelapp (FICTICIOS). Generado por scripts/generate-seed.ts: no editar a mano.
+begin;
+
+-- Municipios (lista provisional, pendiente de revisar)
+insert into municipalities (id,name,comarca,province) values ('huescar','Huéscar','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('castillejar','Castilléjar','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('castril','Castril','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('galera','Galera','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('orce','Orce','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('puebla-de-don-fadrique','Puebla de Don Fadrique','Huéscar','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('baza','Baza','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('benamaurel','Benamaurel','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('caniles','Caniles','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('cortes-de-baza','Cortes de Baza','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('cuevas-del-campo','Cuevas del Campo','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('cullar','Cúllar','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('freila','Freila','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('zujar','Zújar','Baza','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('guadix','Guadix','Guadix','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('gor','Gor','Guadix','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('gorafe','Gorafe','Guadix','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('pedro-martinez','Pedro Martínez','Guadix','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('dehesas-de-guadix','Dehesas de Guadix','Guadix','Granada') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('velez-blanco','Vélez-Blanco','Los Vélez','Almería') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('velez-rubio','Vélez-Rubio','Los Vélez','Almería') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('maria','María','Los Vélez','Almería') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('chirivel','Chirivel','Los Vélez','Almería') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('caravaca-de-la-cruz','Caravaca de la Cruz','Noroeste','Murcia') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('cehegin','Cehegín','Noroeste','Murcia') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('moratalla','Moratalla','Noroeste','Murcia') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('bullas','Bullas','Noroeste','Murcia') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+insert into municipalities (id,name,comarca,province) values ('calasparra','Calasparra','Noroeste','Murcia') on conflict (id) do update set name=excluded.name, comarca=excluded.comarca, province=excluded.province;
+
+-- Categorías y subcategorías del tablón
+insert into categories (id,slug,name_es,name_en,position) values ('producto','producto','Producto','Product',0) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('alimentacion','producto','alimentacion','Alimentación','Food',0) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('plantas-semillas','producto','plantas-semillas','Plantas y semillas','Plants and seeds',1) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('ganado','producto','ganado','Ganado','Livestock',2) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('maquinaria-aperos','producto','maquinaria-aperos','Maquinaria y aperos','Machinery and tools',3) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('insumos','producto','insumos','Insumos','Farm inputs',4) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('artesania','producto','artesania','Artesanía','Crafts',5) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('otros-producto','producto','otros-producto','Otros','Other',6) on conflict (id) do nothing;
+insert into categories (id,slug,name_es,name_en,position) values ('servicio','servicio','Servicio','Service',1) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('trabajos-agricolas','servicio','trabajos-agricolas','Trabajos agrícolas','Farm work',0) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('asesoramiento','servicio','asesoramiento','Asesoramiento','Advice',1) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('formacion','servicio','formacion','Formación','Training',2) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('turismo','servicio','turismo','Turismo','Tourism',3) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('transporte','servicio','transporte','Transporte','Transport',4) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('construccion-oficios','servicio','construccion-oficios','Construcción y oficios','Building and trades',5) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('otros-servicio','servicio','otros-servicio','Otros','Other',6) on conflict (id) do nothing;
+insert into categories (id,slug,name_es,name_en,position) values ('empleo','empleo','Empleo','Jobs',2) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('trabajo-finca','empleo','trabajo-finca','Trabajo en finca','Farm jobs',0) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('transformacion','empleo','transformacion','Transformación y almacén','Processing and warehouse',1) on conflict (id) do nothing;
+insert into subcategories (id,category_id,slug,name_es,name_en,position) values ('otros-empleo','empleo','otros-empleo','Otros','Other',2) on conflict (id) do nothing;
+insert into categories (id,slug,name_es,name_en,position) values ('otros','otros','Otros','Other',3) on conflict (id) do nothing;
+
+-- Configuración inicial (editable desde el panel)
+insert into app_settings (id,join_url,donate_url,member_portal_url,home_text_es,home_text_en) values (1,'https://www.alvelal.es','https://www.alvelal.es','https://alvelal.landscape.computer','Personas, fincas y empresas regenerando el altiplano.','People, farms and businesses regenerating the highlands.') on conflict (id) do nothing;
+
+-- Personas y entidades ficticias (no pueden iniciar sesión: no tienen contraseña)
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('988ca351-8bf7-5dc5-aaee-34e0ed80d0e9','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-chaparral@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Finca El Chaparral','kind','entidad','municipality_id','velez-blanco'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='988ca351-8bf7-5dc5-aaee-34e0ed80d0e9';
+insert into profile_badges (profile_id,badge) values ('988ca351-8bf7-5dc5-aaee-34e0ed80d0e9','socio') on conflict do nothing;
+insert into profile_badges (profile_id,badge) values ('988ca351-8bf7-5dc5-aaee-34e0ed80d0e9','empresa_4r') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('440a62c1-95f6-57f3-a31a-db774e2967aa','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-javi@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Javi R.','kind','persona','municipality_id','orce'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='pendiente' where id='440a62c1-95f6-57f3-a31a-db774e2967aa';
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('ab83ec03-b26a-57e8-a19d-215d6d78ab65','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-almazara@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Almazara Sierra de María','kind','entidad','municipality_id','maria'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='ab83ec03-b26a-57e8-a19d-215d6d78ab65';
+insert into profile_badges (profile_id,badge) values ('ab83ec03-b26a-57e8-a19d-215d6d78ab65','socio') on conflict do nothing;
+insert into profile_badges (profile_id,badge) values ('ab83ec03-b26a-57e8-a19d-215d6d78ab65','eco_regenerativa') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('33efa073-ab10-5fcb-a265-db4e22c3ca3a','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-paco@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Paco el del tractor','kind','persona','municipality_id','baza'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='no_socio' where id='33efa073-ab10-5fcb-a265-db4e22c3ca3a';
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('20cca063-75a6-5c35-ae31-ad7754bd079e','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-lucia@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Lucía M.','kind','persona','municipality_id','huescar'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='20cca063-75a6-5c35-ae31-ad7754bd079e';
+insert into profile_badges (profile_id,badge) values ('20cca063-75a6-5c35-ae31-ad7754bd079e','socio') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('8813ae43-1e7a-53a6-abb0-29c8a0d6b916','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-rosa@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Rosa Aromáticas','kind','entidad','municipality_id','galera'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='8813ae43-1e7a-53a6-abb0-29c8a0d6b916';
+insert into profile_badges (profile_id,badge) values ('8813ae43-1e7a-53a6-abb0-29c8a0d6b916','socio') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('d1818edf-699b-50f0-ab08-eb8f5b03a70a','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-marta@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Marta (pastora)','kind','persona','municipality_id','puebla-de-don-fadrique'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='d1818edf-699b-50f0-ab08-eb8f5b03a70a';
+insert into profile_badges (profile_id,badge) values ('d1818edf-699b-50f0-ab08-eb8f5b03a70a','socio') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-coop@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Coop. Altiplano Vivo','kind','entidad','municipality_id','cullar'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='4d0d0bf3-7e5b-590c-a4dc-20ace8904d34';
+insert into profile_badges (profile_id,badge) values ('4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','socio') on conflict do nothing;
+insert into profile_badges (profile_id,badge) values ('4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','empresa_4r') on conflict do nothing;
+insert into profile_badges (profile_id,badge) values ('4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','eco_regenerativa') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('fe76d9c6-b85e-5120-a4fc-2a0544290c81','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-vivero@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Vivero La Encina','kind','entidad','municipality_id','caravaca-de-la-cruz'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='no_socio' where id='fe76d9c6-b85e-5120-a4fc-2a0544290c81';
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('02a895df-d7fa-5f88-afb9-50783871d7fd','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-ana@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Ana B.','kind','persona','municipality_id','chirivel'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='no_socio' where id='02a895df-d7fa-5f88-afb9-50783871d7fd';
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('84a352cc-9d2c-597e-acaf-a5b3573a62c8','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-casa@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Cortijo Los Almendros','kind','entidad','municipality_id','benamaurel'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='84a352cc-9d2c-597e-acaf-a5b3573a62c8';
+insert into profile_badges (profile_id,badge) values ('84a352cc-9d2c-597e-acaf-a5b3573a62c8','socio') on conflict do nothing;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at) values ('779041cf-5fea-5d6b-a5ff-270fcb9c581a','00000000-0000-0000-0000-000000000000','authenticated','authenticated','u-bodega@ejemplo.alvelapp.invalid',jsonb_build_object('public_name','Bodega Noroeste','kind','entidad','municipality_id','bullas'),'{"provider":"email","providers":["email"]}'::jsonb, now(), now()) on conflict (id) do nothing;
+update profiles set member_status='verificado' where id='779041cf-5fea-5d6b-a5ff-270fcb9c581a';
+insert into profile_badges (profile_id,badge) values ('779041cf-5fea-5d6b-a5ff-270fcb9c581a','socio') on conflict do nothing;
+insert into profile_badges (profile_id,badge) values ('779041cf-5fea-5d6b-a5ff-270fcb9c581a','empresa_4r') on conflict do nothing;
+
+-- Anuncios ficticios del tablón
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('b92ba5f2-f61d-5a7f-a36e-231c007a03bc','988ca351-8bf7-5dc5-aaee-34e0ed80d0e9','ofrezco','producto','alimentacion','Almendra ecológica en cáscara','Almendra Guara de secano, cultivada con cubierta vegetal y pastoreo de ovejas. Seca, limpia y en sacos de 25 kg. Se puede visitar la finca antes de cerrar el trato.','velez-blanco','A convenir','4.000 kg',array['ecologico','regenerativo']::text[],'600000001', now() - interval '24 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('904813b8-118c-5515-ab31-4263b26ae5df','440a62c1-95f6-57f3-a31a-db774e2967aa','busco','servicio','trabajos-agricolas','Busco poda de almendros en enero','Tengo 6 ha de almendros jóvenes en Orce. Busco a alguien con experiencia en poda de formación para dos semanas de enero.','orce',null,null,array[]::text[],null, now() - interval '1 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('b2c0f6fc-25b3-5ee8-a662-33536c542904','ab83ec03-b26a-57e8-a19d-215d6d78ab65','ofrezco','producto','alimentacion','Aceite de oliva virgen extra, cosecha temprana','Picual y lechín de olivos centenarios. Garrafas de 5 L y botellas de 750 ml. Recogida en la almazara o envío por la comarca.','maria','9 €/L','Garrafas de 5 L',array['ecologico']::text[],null, now() - interval '50 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('feb89872-4fa5-529b-a5bd-070b8904c525','33efa073-ab10-5fcb-a265-db4e22c3ca3a','ofrezco','servicio','trabajos-agricolas','Tractor con desbrozadora para cubiertas','Desbrozo cubiertas vegetales en almendro y olivar sin voltear la tierra. Zona de Baza, Caniles y Zújar.','baza','Por hora, a convenir',null,array[]::text[],'600000002', now() - interval '75 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('3f21f345-ea4a-59a5-a1b2-08cc9948efde','20cca063-75a6-5c35-ae31-ad7754bd079e','busco','producto','plantas-semillas','Semilla de esparceta y veza para cubierta','Necesito unos 200 kg de mezcla de leguminosas para sembrar cubierta en otoño. Mejor si es semilla local.','huescar',null,'200 kg',array['variedad-local']::text[],null, now() - interval '100 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('63bd9ac0-1238-5977-ab24-bf1f86431b15','8813ae43-1e7a-53a6-abb0-29c8a0d6b916','ofrezco','producto','alimentacion','Lavanda y romero secos a granel','Flor de lavanda y hoja de romero secadas a la sombra. Ideal para infusiones, cosmética natural o saquitos.','galera','18 €/kg','50 kg',array['ecologico']::text[],null, now() - interval '125 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('30c02df0-ec8a-59ee-aab8-404f72f8fd18','d1818edf-699b-50f0-ab08-eb8f5b03a70a','ofrezco','producto','ganado','Corderos segureños criados en pastoreo','Corderos de raza segureña, pastoreo extensivo en la Sierra de la Sagra. Disponibles para enero.','puebla-de-don-fadrique',null,'20 cabezas',array['regenerativo']::text[],'600000003', now() - interval '54 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('3a687113-7d65-5853-aa46-b550ce177c60','4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','busco','empleo','trabajo-finca','Buscamos persona para la campaña de almendra','Contrato de septiembre a noviembre para recolección y mantenimiento. Se valora carné de tractor.','cullar',null,null,array[]::text[],null, now() - interval '151 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('6d4c6a09-3cce-514e-ab34-531eb2b77f42','4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','ofrezco','servicio','formacion','Taller de compost y biofertilizantes','Taller práctico de un día: compost en montón, té de compost y bocashi. Plazas limitadas.','velez-rubio','Gratis para socios',null,array[]::text[],null, now() - interval '32 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('b0fe7016-e3e6-5312-abb9-14880a046901','fe76d9c6-b85e-5120-a4fc-2a0544290c81','ofrezco','producto','plantas-semillas','Plantones de encina y coscoja de vivero','Planta forestal autóctona en alveolo, de semilla recogida en la comarca. Para setos y restauración.','caravaca-de-la-cruz','1,20 €/ud','3.000 plantones',array['variedad-local']::text[],null, now() - interval '177 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('9fcd5f62-4565-500c-aac1-418d6e2177ee','02a895df-d7fa-5f88-afb9-50783871d7fd','busco','producto','maquinaria-aperos','Busco subsolador de segunda mano','Para descompactar sin voltear. Que esté en buen estado. Zona Los Vélez o alrededores.','chirivel',null,null,array[]::text[],null, now() - interval '202 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('6990d1ec-7f84-5282-a564-3b8e47688264','84a352cc-9d2c-597e-acaf-a5b3573a62c8','ofrezco','servicio','turismo','Estancias en cortijo entre almendros','Casa rural de 4 habitaciones en finca regenerativa. Rutas a pie, observación de aves y visita a la finca.','benamaurel','Desde 80 €/noche',null,array[]::text[],null, now() - interval '83 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('ea912ff6-6f06-5f14-a405-e43e5858f2f4','779041cf-5fea-5d6b-a5ff-270fcb9c581a','ofrezco','producto','alimentacion','Vino tinto monastrell de secano','Vino de viñas viejas en vaso, vendimia a mano. Cajas de 6 botellas.','bullas','60 €/caja',null,array['ecologico']::text[],null, now() - interval '228 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('c6dbf720-638c-5ce6-a95c-4cd9beba785a','440a62c1-95f6-57f3-a31a-db774e2967aa','busco','servicio','asesoramiento','Asesoramiento para pasar a ecológico','Tengo 12 ha de cereal y quiero empezar la conversión. Busco alguien que me guíe con el papeleo y el plan de rotaciones.','castillejar',null,null,array[]::text[],null, now() - interval '253 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('d73e742c-3ec6-54cd-aeb6-1fbfdb216d81','d1818edf-699b-50f0-ab08-eb8f5b03a70a','ofrezco','producto','insumos','Estiércol de oveja compostado','Estiércol compostado durante un año. Lo cargo con pala en el remolque.','maria','A convenir','30 toneladas',array[]::text[],null, now() - interval '110 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('dc962c35-c1d4-5157-a993-d2e4cb7596e5','20cca063-75a6-5c35-ae31-ad7754bd079e','ofrezco','producto','artesania','Cestas de esparto hechas a mano','Cestas, serones y capazos de esparto tradicional. Se hacen por encargo.','cortes-de-baza','Desde 25 €',null,array[]::text[],null, now() - interval '279 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('4a40184a-9891-5726-af4f-c43f565c4723','988ca351-8bf7-5dc5-aaee-34e0ed80d0e9','busco','servicio','transporte','Transporte de 3 palés a Murcia','Necesito llevar 3 palés de almendra a Murcia capital a mediados de diciembre.','velez-rubio',null,null,array[]::text[],null, now() - interval '16 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('149fe548-0869-58ab-a319-315af62ea678','ab83ec03-b26a-57e8-a19d-215d6d78ab65','ofrezco','empleo','transformacion','Puesto en almazara: campaña de invierno','Buscamos dos personas para la campaña de aceituna, de diciembre a febrero.','maria',null,null,array[]::text[],null, now() - interval '137 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('f0f088c7-c79c-5f10-afe6-ec8f794b845f','02a895df-d7fa-5f88-afb9-50783871d7fd','busco','producto','alimentacion','Pistacho para tienda local','Tienda de productos de la comarca busca pistacho tostado de productor cercano.','guadix',null,'100 kg al mes',array[]::text[],null, now() - interval '306 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('684cf11c-1156-5f08-a749-38e023cf2e51','33efa073-ab10-5fcb-a265-db4e22c3ca3a','ofrezco','servicio','construccion-oficios','Construcción de balsas y aljibes','Restauro aljibes antiguos y hago pequeñas balsas para recoger agua de lluvia.','cehegin',null,null,array[]::text[],null, now() - interval '331 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('34044a22-a2ff-557d-a695-1e8b0ed958f2','8813ae43-1e7a-53a6-abb0-29c8a0d6b916','ofrezco','producto','alimentacion','Miel de romero de colmenas trashumantes','Miel cruda sin pasteurizar. Botes de 500 g y 1 kg.','moratalla','8 €/kg',null,array['ecologico']::text[],null, now() - interval '164 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('e7d16f40-894b-572f-a0b3-aee7b616a685','20cca063-75a6-5c35-ae31-ad7754bd079e','busco','producto','ganado','Busco rebaño para pastar en mi finca','Ofrezco pasto en 20 ha de almendro a cambio de pastoreo controlado durante el invierno.','zujar',null,null,array['regenerativo']::text[],null, now() - interval '69 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('f758aed3-4aff-56bb-ae47-1f16c02e2188','4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','ofrezco','servicio','formacion','Curso de poda de olivo (2 días)','Curso teórico-práctico con prácticas en finca. Incluye comida.','caniles','40 €',null,array[]::text[],null, now() - interval '358 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('e74fca93-862d-58c9-a20c-c8319fd6b575','02a895df-d7fa-5f88-afb9-50783871d7fd','ofrezco','otros',null,'Préstamo de libros sobre agricultura regenerativa','Tengo una pequeña biblioteca y la presto entre vecinos. Pídeme el listado.','gor',null,null,array[]::text[],null, now() - interval '383 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('b75a29e0-cc28-5ca6-ab44-56cc93b0ccf5','440a62c1-95f6-57f3-a31a-db774e2967aa','busco','empleo','otros-empleo','Busco trabajo de pastor o ayudante','Tengo experiencia con ovino y cabras. Disponible desde enero en cualquier comarca.','gorafe',null,null,array[]::text[],null, now() - interval '48 hours', now() + interval '60 days') on conflict (id) do nothing;
+insert into listings (id,author_id,type,category_id,subcategory_id,title,description,municipality_id,price_text,quantity_text,practices,whatsapp,created_at,expires_at) values ('82abb1cd-2a71-585a-a0f0-cd63c5357b0c','4d0d0bf3-7e5b-590c-a4dc-20ace8904d34','ofrezco','producto','alimentacion','Harina de trigo antiguo molida a piedra','Trigo de variedad local (rubial) molido en molino de piedra. Sacos de 5 y 25 kg.','huescar','2,50 €/kg',null,array['ecologico','variedad-local']::text[],null, now() - interval '97 hours', now() + interval '60 days') on conflict (id) do nothing;
+
+-- Los datos de ejemplo no cuentan como actividad del equipo.
+delete from activity_log where actor_id is null;
+
+commit;

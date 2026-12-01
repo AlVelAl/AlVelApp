@@ -1,0 +1,337 @@
+{
+  "meta": {
+    "description": "The app of the AlVelAl regenerative community: offers and requests board, services, living map and regenerative products."
+  },
+  "common": {
+    "switchLanguage": "Switch language to Spanish",
+    "backToHub": "Back to main menu",
+    "demoMode": "Test version with sample data"
+  },
+  "loading": {
+    "loading": "Loading Alvelapp",
+    "ready": "Alvelapp is ready. Tap to enter.",
+    "tagline": "Regenerating the highlands",
+    "tapToSkip": "Tap to enter"
+  },
+  "sections": {
+    "navLabel": "Sections",
+    "tablon": { "short": "Board", "long": "Board" },
+    "alvelal": { "short": "AlVelAl", "long": "AlVelAl: services and projects" },
+    "mapa": { "short": "Map", "long": "Living map" },
+    "productos": { "short": "Products", "long": "Regenerative products" },
+    "miespacio": { "short": "My space", "long": "My space" }
+  },
+  "hub": {
+    "greeting": "Hello, neighbour!",
+    "dragHint": "Drag the bubbles to spin them and tap one to enter."
+  },
+  "cta": {
+    "mySpace": "My space",
+    "createAccount": "Create account",
+    "join": "Become a member",
+    "donate": "Support / Donate"
+  },
+  "comingSoon": {
+    "title": "Coming soon!",
+    "alvelal": {
+      "subtitle": "Calls, services and projects of the association",
+      "phase": "This section arrives in Phase 3. It will include:",
+      "items": [
+        "Open calls (Esencias, Semilla, Seto funds…) with countdown and a «Notify me» button",
+        "Services: shared machinery bank, advice, training, 4 Returns certification…",
+        "Projects by the 4 Returns, on a map or as a list"
+      ]
+    },
+    "mapa": {
+      "subtitle": "The AlVelAl territory in pixel art",
+      "phase": "The living map arrives in Phases 4 and 5. It will include:",
+      "items": [
+        "Pixel art illustration of districts, mountains and villages",
+        "Layers by the 4 Returns and territory goal bars",
+        "The shared village, which levels up with each milestone",
+        "Your avatar strolling near your municipality (never your exact location)"
+      ]
+    },
+    "productos": {
+      "subtitle": "The showcase of regenerative businesses",
+      "phase": "This directory arrives in Phase 3. It will include:",
+      "items": [
+        "Profiles of member, 4R-approved and certified businesses",
+        "A link to each business's online shop",
+        "Their active listings on the board",
+        "Highlights: product of the month, campaigns…"
+      ]
+    }
+  },
+  "badges": {
+    "socio": "Member",
+    "empresa_4r": "4R approved",
+    "eco_regenerativa": "Eco-regenerative"
+  },
+  "tablon": {
+    "subtitle": "What people seek and offer in the territory",
+    "publishCta": {
+      "title": "Got a harvest or need something?",
+      "text": "Post your listing in a minute"
+    },
+    "latest": "Latest listings",
+    "count": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
+    "empty": "No listings match these filters.",
+    "beFirst": "Be the first to post",
+    "type": { "busco": "Seeking", "ofrezco": "Offering" },
+    "practices": {
+      "ecologico": "Organic",
+      "regenerativo": "Regenerative",
+      "variedad-local": "Local variety"
+    },
+    "filters": {
+      "search": "Search the board",
+      "searchPlaceholder": "Almonds, pruning, lamb…",
+      "go": "Search",
+      "type": "Listing type",
+      "all": "All",
+      "allCategories": "All",
+      "moreFilters": "More filters",
+      "lessFilters": "Fewer filters",
+      "clear": "Clear filters",
+      "subcategory": "Subcategory",
+      "pickCategoryFirst": "Pick a category first",
+      "comarca": "District",
+      "municipality": "Municipality"
+    },
+    "detail": {
+      "back": "Back to the board",
+      "photoAlt": "Listing photo {n}",
+      "price": "Price",
+      "quantity": "Quantity",
+      "practices": "Practices",
+      "expires": "Available until {date}",
+      "kind": { "persona": "Person", "entidad": "Organisation or business" },
+      "contactEmail": "Contact by email",
+      "contactSoon": "Email contact, without showing your address, arrives in the next phase.",
+      "whatsapp": "Message on WhatsApp",
+      "whatsappText": "Hi, I'm writing about your Alvelapp listing: {title}",
+      "loginToContact": "Sign in to contact"
+    },
+    "publish": {
+      "heading": "Post a listing",
+      "subtitle": "Only the essentials; the rest is optional",
+      "demoTitle": "Posting is not available yet",
+      "demoText": "This is the test version with sample data. You'll be able to post as soon as the database is connected.",
+      "whatDoYouWant": "What do you want to do?",
+      "hint": { "ofrezco": "I sell, lend or give something", "busco": "I need something" },
+      "category": "Category",
+      "subcategory": "Subcategory",
+      "title": "Title",
+      "titlePlaceholder": "E.g. Organic almonds in shell",
+      "description": "Description",
+      "descriptionPlaceholder": "Tell the important bits: what, how, when…",
+      "municipality": "Municipality",
+      "pickMunicipality": "Choose your municipality",
+      "optional": "More details (optional)",
+      "price": "Price",
+      "pricePlaceholder": "E.g. €9/kg or «Negotiable»",
+      "quantity": "Quantity",
+      "quantityPlaceholder": "E.g. 4,000 kg",
+      "practices": "Practices",
+      "whatsapp": "WhatsApp (optional)",
+      "whatsappHelp": "If you add it, signed-in users can message you on WhatsApp.",
+      "photos": "Photos (up to {max})",
+      "addPhotos": "Add photos",
+      "photosHelp": "They are resized automatically so they load fast",
+      "duration": "How long should it stay up?",
+      "days": "{n} days",
+      "error": "We couldn't publish it. Check the details or try again later.",
+      "sending": "Publishing…",
+      "submit": { "ofrezco": "Post offer", "busco": "Post request" }
+    }
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInSubtitle": "Access your Alvelapp account",
+    "signUpTitle": "Create account",
+    "signUpSubtitle": "Free. To post, get in touch and have your own space.",
+    "demoTitle": "Accounts are coming soon",
+    "demoText": "This is the test version with sample data. You'll be able to create an account as soon as the database is connected.",
+    "mode": { "password": "With password", "magic": "With email link" },
+    "email": "Email",
+    "password": "Password",
+    "passwordHelp": "At least 8 characters.",
+    "wait": "One moment…",
+    "signIn": "Sign in",
+    "sendMagicLink": "Send me the link",
+    "magicLinkHelp": "We'll email you a link to sign in without a password.",
+    "magicLinkSent": "Done! Check your email and tap the link to sign in.",
+    "noAccount": "Don't have an account yet?",
+    "haveAccount": "Already have an account?",
+    "createAccount": "Create account",
+    "checkEmail": "Account created! We've sent you an email to confirm it.",
+    "kind": {
+      "label": "Who are you?",
+      "persona": "Person",
+      "personaHint": "As an individual",
+      "entidad": "Organisation or business",
+      "entidadHint": "Farm, company, association…"
+    },
+    "publicName": "Public name",
+    "entityName": "Organisation name",
+    "publicNameHelp": "This is what others will see. It can be a nickname.",
+    "municipality": "Municipality",
+    "pickMunicipality": "Choose your municipality",
+    "municipalityHelp": "We only store your municipality, never your exact location.",
+    "ageCheck": "I am 14 or older.",
+    "privacyCheck": "I have read the <privacy>privacy policy</privacy> and accept the <terms>terms of use</terms>.",
+    "errors": {
+      "demo": "Accounts are not active in this test version yet.",
+      "link": "The link is invalid or has expired. Ask for a new one.",
+      "invalidCredentials": "Wrong email or password.",
+      "magicLinkFailed": "We couldn't send the link. Does that email have an account?",
+      "ageRequired": "You must be at least 14 to create an account.",
+      "privacyRequired": "You need to accept the privacy policy and terms.",
+      "nameRequired": "Enter a name of at least 2 letters.",
+      "municipalityRequired": "Choose your municipality.",
+      "weakPassword": "The password is too short or too simple.",
+      "alreadyRegistered": "There's already an account with that email. Try signing in.",
+      "signUpFailed": "We couldn't create the account. Please try again."
+    }
+  },
+  "miespacio": {
+    "guestSubtitle": "Your profile, your listings and your member area",
+    "guestTitle": "Sign in or create your account",
+    "guestText": "With a free account you can post on the board, contact other people and, if you are a member, access your private area.",
+    "createAccount": "Create account",
+    "signIn": "I already have an account",
+    "memberPortal": "Go to the current member portal",
+    "hello": "Hi, {name}",
+    "kind": { "persona": "Personal account", "entidad": "Organisation or business account" },
+    "member": { "no_socio": "Not a member", "pendiente": "Membership pending", "verificado": "Verified member" },
+    "role": { "equipo": "AlVelAl team", "admin": "Administrator" },
+    "adminPanel": "Management panel",
+    "memberArea": {
+      "title": "Member area",
+      "text": "Here you'll find your documents, notices and member benefits. In the meantime, everything is in the current member portal."
+    },
+    "join": {
+      "title": "Become a member",
+      "text": "Join AlVelAl and get access to member services, benefits and documents.",
+      "pending": "Your membership is pending: the team will confirm it as soon as they receive it.",
+      "button": "I want to become a member"
+    },
+    "myListings": "My listings",
+    "expires": "Expires on {date}",
+    "delete": "Delete",
+    "noListings": "You haven't posted anything yet.",
+    "publish": "Post a listing",
+    "profile": {
+      "title": "My profile",
+      "help": "Anyone can see your public name, municipality and description. Not your email.",
+      "email": "Account email (private): {email}",
+      "publicName": "Public name",
+      "municipality": "Municipality",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "What you do, what you grow, what drives you…",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Saved!",
+      "error": "Couldn't save."
+    },
+    "privacy": {
+      "title": "My data",
+      "export": "Download my data",
+      "deleteTitle": "Delete my account",
+      "deleteText": "Your account, profile, listings and photos will be deleted forever. This can't be undone.",
+      "deleteConfirmLabel": "Type BORRAR to confirm",
+      "deleteButton": "Delete my account forever",
+      "errors": {
+        "confirmWord": "Type the word BORRAR to confirm.",
+        "deleteFailed": "We couldn't delete the account. Write to us and we'll do it.",
+        "demo": "Not available in the test version."
+      }
+    },
+    "signOut": "Sign out"
+  },
+  "admin": {
+    "title": "Management panel",
+    "roleNote": { "equipo": "You're signed in as AlVelAl team", "admin": "You're signed in as administrator" },
+    "demoTitle": "Panel not available",
+    "demoText": "The panel will work as soon as the database is connected.",
+    "forbiddenTitle": "Team only",
+    "forbiddenText": "This area is only for the AlVelAl team.",
+    "backToMySpace": "Back to My space",
+    "tabs": {
+      "label": "Panel sections",
+      "users": "People",
+      "listings": "Listings",
+      "settings": "Links and home",
+      "categories": "Categories",
+      "activity": "Activity"
+    },
+    "users": {
+      "search": "Search by name",
+      "memberStatus": "Membership status",
+      "allStatuses": "All statuses",
+      "status": { "no_socio": "Not a member", "pendiente": "Pending", "verificado": "Verified member" },
+      "filter": "Filter",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "kind": { "persona": "Person", "entidad": "Organisation" },
+      "save": "Save",
+      "role": "Role",
+      "roles": { "usuario": "User", "equipo": "Team", "admin": "Admin" },
+      "badges": "Badges"
+    },
+    "listings": {
+      "help": "You can hide a listing that breaks the terms. Full moderation (reports, blocking) arrives in Phase 2.",
+      "show": "Show",
+      "hide": "Hide"
+    },
+    "settings": {
+      "join_url": "«Become a member» link",
+      "donate_url": "«Support / Donate» link",
+      "member_portal_url": "Current member portal link",
+      "home_text_es": "Home text (Spanish)",
+      "home_text_en": "Home text (English)",
+      "save": "Save",
+      "saved": "Saved! It's live in the app.",
+      "error": "Couldn't save."
+    },
+    "categories": {
+      "help": "Rename, deactivate unused ones or add new ones. Changes show up on the board right away.",
+      "nameEs": "Spanish name",
+      "nameEn": "English name",
+      "active": "Active",
+      "save": "Save",
+      "newEs": "New subcategory (Spanish)",
+      "newEn": "In English (optional)",
+      "add": "Add"
+    },
+    "activity": {
+      "help": "Who changed what and when in the panel.",
+      "empty": "No activity yet.",
+      "system": "System",
+      "actions": { "insert": "created", "update": "changed", "delete": "deleted" },
+      "tables": {
+        "categories": "a category",
+        "subcategories": "a subcategory",
+        "app_settings": "the settings",
+        "municipalities": "a municipality",
+        "profiles": "a person (role or membership)",
+        "profile_badges": "a badge",
+        "listings": "a listing"
+      }
+    }
+  },
+  "legal": {
+    "pendingReview": "PENDING LEGAL REVIEW. Provisional template.",
+    "links": {
+      "aviso-legal": "Legal notice",
+      "privacidad": "Privacy",
+      "cookies": "Cookies",
+      "condiciones": "Board terms"
+    }
+  },
+  "notFound": {
+    "title": "Nothing here",
+    "text": "This page doesn't exist or the listing is no longer available.",
+    "back": "Back to home"
+  }
+}

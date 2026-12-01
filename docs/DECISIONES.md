@@ -1,0 +1,31 @@
+# Decisiones de Alvelapp
+
+Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel están en [PENDIENTE.md](PENDIENTE.md).
+
+## Tomadas
+
+| Fecha | Decisión | Motivo | Quién |
+|---|---|---|---|
+| 2026-12-01 | El brief (`docs/VISION.md`) sustituye al alcance anterior, que solo cubría el tablón. | Lo pidió Miguel. | Miguel |
+| 2026-12-01 | Alvelapp será una web instalable (PWA), primero para móvil, sin App Store ni Google Play en esta fase. | Una sola versión, se comparte con un enlace, sin revisiones de las tiendas. | Brief |
+| 2026-12-01 | Sin pagos dentro de la app: donaciones y compras por enlaces externos. | Brief. | Brief |
+| 2026-12-01 | El piloto usa solo datos ficticios. | Hasta que AlVelAl lo apruebe. | Brief |
+| 2026-12-01 | Alvelapp sustituirá con el tiempo al portal alvelal.landscape.computer; mientras tanto, Mi espacio enlaza a él. | Brief, sección 7. | Brief |
+| 2026-12-01 | Tecnología: Next.js + TypeScript + Tailwind, Supabase, Vercel y GitHub. Phaser o PixiJS solo desde la Fase 4. | No hay tecnología previa que conservar; es la propuesta del brief, muy extendida y bien documentada. | Miguel |
+| 2026-12-01 | No existe organización de GitHub de AlVelAl: Miguel crea una gratuita para el piloto; la propiedad se podrá dar a AlVelAl más adelante. | Brief: el código no debe vivir en una cuenta personal. | Miguel |
+| 2026-12-01 | Las cuentas (GitHub, Supabase, Vercel, Resend) se crean con el correo de AlVelAl de Miguel. | Que no dependan de un correo personal. | Miguel |
+| 2026-12-01 | Correos de la app: se pedirá a AlVelAl un subdominio (tipo app.alvelal.org). Mientras tanto, acceso con contraseña. | Sin dominio propio los correos solo llegan a Miguel. | Miguel |
+| 2026-12-01 | En los anuncios, el precio y todos los datos extra (cantidad, variedad, prácticas...) son opcionales. | Publicar debe ser rápido. | Miguel |
+| 2026-12-01 | Barra inferior con las 5 secciones (Tablón, AlVelAl, Mapa, Productos, Mi espacio); tocar el logo vuelve al hub. | Coincide con el brief. | Miguel |
+| 2026-12-01 | Logo "alvelapp": el logo de AlVelAl con la última L cambiada por dos P, redibujado en pixel art. | Variante reconocible del logo de AlVelAl. | Miguel |
+| 2026-12-01 | Fuentes: Pixelify Sans para títulos y una fuente muy legible (Atkinson Hyperlegible o DM Sans) para el texto. | Brief: fuente pixel solo para títulos. | Miguel |
+| 2026-12-01 | El prototipo "Alvelopedia" se toma como referencia de diseño, no como código base. No se borra. | Es un boceto en el lienzo de diseño de Claude: no guarda datos ni se puede publicar como app. Su estilo, burbujas e iconos sí se reaprovechan. | Claude (análisis) |
+
+## Propuestas, a la espera del visto bueno de Miguel
+
+| Decisión propuesta | Motivo |
+|---|---|
+| Las 5 burbujas del hub reaprovechan las burbujas pixel art del prototipo. | Ya están hechas y encajan con la estética. |
+| Las categorías del prototipo (Almendra, Aceite, Vino...) pasan a ser subcategorías de Producto. | El brief fija Producto / Servicio / Empleo / Otros como primer nivel. |
+| Se quitan el Chat, la pestaña Mensajes y la distancia en km del prototipo. | El brief no quiere chat interno ni ubicaciones exactas. |
+| Contacto, moderación, caducidad y distintivos del tablón quedan para la Fase 2. | Así lo ordena el brief; la Fase 1 adapta el tablón a la nueva estructura. |

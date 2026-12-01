@@ -1,0 +1,34 @@
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { SectionHeader } from "@/components/SectionHeader";
+import { Notice } from "@/components/ui/Notice";
+import { AdminTabs } from "@/components/admin/AdminTabs";
+import { getSessionUser } from "@/lib/data";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const t = await getTranslations("admin");
+  const user = await getSessionUser();
+  const role = user?.profile?.role;
+  const allowed = role === "equipo" || role === "admin";
+  return (
+    <>
+      <SectionHeader title={t("title")} subtitle={allowed ? t(`roleNote.${role}`) : undefined} />
+      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-5">
+        {!isSupabaseConfigured ? (
+          <Notice title={t("demoTitle")}>{t("demoText")}</Notice>
+        ) : !allowed ? (
+          <Notice title={t("forbiddenTitle")} tone="warn">
+            {t("forbiddenText")}{" "}
+            <Link href="/mi-espacio" className="font-bold underline">{t("backToMySpace")}</Link>
+          </Notice>
+        ) : (
+          <>
+            <AdminTabs isAdmin={role === "admin"} />
+            {children}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
