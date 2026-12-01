@@ -32,7 +32,7 @@ export default async function AdminUsers({
 
   let query = sb
     .from("profiles")
-    .select("*, profiles_private(email), profile_badges(badge)")
+    .select("*, profiles_private(email), profile_badges!profile_badges_profile_id_fkey(badge)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (sp.q) query = query.ilike("public_name", `%${sp.q.replace(/[%,()]/g, " ")}%`);
