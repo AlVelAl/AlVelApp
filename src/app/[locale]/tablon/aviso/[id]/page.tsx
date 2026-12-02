@@ -17,7 +17,7 @@ export default async function AvisoPage({ params }: { params: Promise<{ locale: 
   const external = a.url && /^https?:/.test(a.url);
   return (
     <>
-      <SectionHeader title={ts("tablon.long")} />
+      <SectionHeader bubble="tablon" title={ts("tablon.long")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-5">
         <Link href="/tablon" className="flex items-center gap-2 font-bold text-oliva">
           <PixelIcon name="back" px={2} color="#3E5C2F" />

@@ -6,6 +6,7 @@ import { Filters } from "@/components/tablon/Filters";
 import { ListingCard } from "@/components/tablon/ListingCard";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { AnnouncementCard } from "@/components/avisos/AnnouncementCard";
+import { ANNOUNCEMENT_KINDS } from "@/lib/types";
 import { getAnnouncements, getCategories, getListings, getMunicipalities, isFeatured, type ListingFilters } from "@/lib/data";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -24,24 +25,35 @@ export default async function TablonPage({
   setRequestLocale(locale);
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const filters: ListingFilters = {
-    tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q: one("q"), verif: one("verif"),
-  };
-  const filtered = Object.values(filters).some(Boolean);
-  const [t, ts, tn, categories, municipalities, listings, news] = await Promise.all([
+  const de = one("de"); // "" = todo, "gente", "alvelal"
+  const q = one("q");
+  const clase = ANNOUNCEMENT_KINDS.find((k) => k === one("clase"));
+  // En "todo" solo se busca por texto; los demás filtros son de los anuncios de la gente
+  const filters: ListingFilters =
+    de === "gente"
+      ? { tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q, verif: one("verif") }
+      : { q };
+  const [t, ts, categories, municipalities, listings, avisos] = await Promise.all([
     getTranslations("tablon"),
     getTranslations("sections"),
-    getTranslations("alvelalNews"),
     getCategories(),
     getMunicipalities(),
-    getListings(filters),
-    // Los avisos de AlVelAl salen arriba cuando no se está filtrando
-    filtered ? Promise.resolve([]) : getAnnouncements({ limit: 3, sinceDays: 60 }),
+    de === "alvelal" ? Promise.resolve([]) : getListings(filters),
+    de === "gente" ? Promise.resolve([]) : getAnnouncements({ limit: 50, kind: de === "alvelal" ? clase : undefined }),
   ]);
+  const needle = q?.toLowerCase();
+  const news = needle ? avisos.filter((a) => `${a.title} ${a.body ?? ""}`.toLowerCase().includes(needle)) : avisos;
+  // Todo junto, de lo más nuevo a lo más viejo
+  const feed = [
+    ...news.map((a) => ({ at: a.created_at, aviso: a, listing: null })),
+    ...listings.map((l) => ({ at: l.created_at, aviso: null, listing: l })),
+  ].sort((x, y) => (x.at < y.at ? 1 : -1));
+  const heading = de === "alvelal" ? t("latestAlvelal") : de === "gente" ? t("latest") : t("latestAll");
+  const count = de === "alvelal" ? t("countAlvelal", { count: feed.length }) : de === "gente" ? t("count", { count: feed.length }) : t("countAll", { count: feed.length });
 
   return (
     <>
-      <SectionHeader title={ts("tablon.long")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="tablon" title={ts("tablon.long")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-5">
         <Link
           href="/tablon/publicar"
@@ -60,24 +72,22 @@ export default async function TablonPage({
           <Filters categories={categories} municipalities={municipalities} />
         </Suspense>
 
-        {news.length ? (
-          <section aria-labelledby="alvelal-news" className="flex flex-col gap-3">
-            <h2 id="alvelal-news" className="font-pixel text-[17px]">{tn("title")}</h2>
-            {news.map((a) => (
-              <AnnouncementCard key={a.id} a={a} />
-            ))}
-          </section>
-        ) : null}
-
         <section aria-labelledby="results" className="flex flex-col gap-3.5">
           <h2 id="results" className="flex items-baseline justify-between">
-            <span className="font-pixel text-[17px]">{t("latest")}</span>
-            <span className="text-[14px] text-gris">{t("count", { count: listings.length })}</span>
+            <span className="font-pixel text-[17px]">{heading}</span>
+            <span className="text-[14px] text-gris">{count}</span>
           </h2>
-          {listings.map((l) => (
-            <ListingCard key={l.id} listing={l} categories={categories} municipalities={municipalities} featured={Boolean(filters.cat) && isFeatured(l)} />
-          ))}
-          {!listings.length ? (
+          {feed.map((f) =>
+            f.aviso ? (
+              <AnnouncementCard key={`a-${f.aviso.id}`} a={f.aviso} />
+            ) : (
+              <ListingCard key={f.listing.id} listing={f.listing} categories={categories} municipalities={municipalities} featured={Boolean(filters.cat) && isFeatured(f.listing)} />
+            ),
+          )}
+          {!feed.length && de === "alvelal" ? (
+            <p className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel px-5 py-8 text-center text-[16px] text-gris">{t("emptyAlvelal")}</p>
+          ) : null}
+          {!feed.length && de !== "alvelal" ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-linea bg-papel px-5 py-8 text-center text-[16px] text-gris">
               <span>{t("empty")}</span>
               <Link href="/tablon/publicar" className="font-bold text-oliva underline underline-offset-4">

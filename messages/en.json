@@ -127,7 +127,18 @@
       "pickCategoryFirst": "Pick a category first",
       "comarca": "District",
       "municipality": "Municipality",
-      "verifiedOnly": "Only members and verified businesses"
+      "verifiedOnly": "Only members and verified businesses",
+      "from": "Which posts to show",
+      "fromAll": "Everything",
+      "fromPeople": "From people",
+      "fromAlvelal": "From AlVelAl",
+      "kind": "Kind of notice",
+      "allKinds": "All",
+      "kindsPlural": {
+        "aviso": "General",
+        "jornada": "Events",
+        "convocatoria": "Calls"
+      }
     },
     "detail": {
       "back": "Back to the board",
@@ -238,7 +249,12 @@
         "reasonRequired": "Pick a reason.",
         "reportFailed": "It couldn't be sent. Please try again in a while."
       }
-    }
+    },
+    "latestAll": "Latest on the board",
+    "latestAlvelal": "AlVelAl notices",
+    "countAll": "{count, plural, =0 {Nothing yet} one {# post} other {# posts}}",
+    "countAlvelal": "{count, plural, =0 {No notices} one {# notice} other {# notices}}",
+    "emptyAlvelal": "No notices of this kind for now."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -529,7 +545,7 @@
       },
       "kindLabel": "Type",
       "kinds": {
-        "aviso": "Notice",
+        "aviso": "General",
         "convocatoria": "Call",
         "jornada": "Event"
       },
@@ -766,7 +782,7 @@
   "alvelalNews": {
     "title": "AlVelAl news",
     "kinds": {
-      "aviso": "Notice",
+      "aviso": "General",
       "convocatoria": "Call",
       "jornada": "Event"
     },

@@ -12,12 +12,11 @@ export async function ComingSoon({ section, withCta = false }: { section: Sectio
   const items = tc.raw(`${section}.items`) as string[];
   return (
     <>
-      <SectionHeader title={t(`${section}.long`)} subtitle={tc(`${section}.subtitle`)} />
+      <SectionHeader bubble={section} title={t(`${section}.long`)} subtitle={tc(`${section}.subtitle`)} />
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-6">
         <section className="pixel-box flex flex-col items-center gap-4 bg-papel px-5 py-8 text-center">
-          <span className="flex h-24 w-24 items-center justify-center" style={{ background: sec.palette.light }}>
-            <PixelIcon name={sec.icon} px={6} color="#26261F" highlight="#FFFFFF" shade={sec.palette.shade} />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/art/burbuja-${sec.id}.png`} alt="" width={114} height={114} className="pixelated" />
           <h2 className="font-pixel text-xl">{tc("title")}</h2>
           <p className="max-w-md text-[16px] text-gris">{tc(`${section}.phase`)}</p>
           <ul className="flex w-full max-w-md flex-col gap-2 text-left text-[16px]">

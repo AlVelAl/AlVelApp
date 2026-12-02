@@ -11,7 +11,7 @@ export default async function SignUpPage({ params }: { params: Promise<{ locale:
   const [t, municipalities] = await Promise.all([getTranslations("auth"), getMunicipalities()]);
   return (
     <>
-      <SectionHeader title={t("signUpTitle")} subtitle={t("signUpSubtitle")} />
+      <SectionHeader bubble="miespacio" title={t("signUpTitle")} subtitle={t("signUpSubtitle")} />
       <main className="mx-auto max-w-md px-4 pt-6">
         {isSupabaseConfigured ? (
           <SignUpForm municipalities={municipalities} />

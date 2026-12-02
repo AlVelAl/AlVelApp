@@ -10,7 +10,7 @@ export default async function ColaboraPage({ params }: { params: Promise<{ local
   const card = "pixel-box flex items-start gap-4 p-5 transition-transform hover:-translate-y-0.5";
   return (
     <>
-      <SectionHeader title={ts("colabora.long")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="colabora" title={ts("colabora.long")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-6">
         <p className="text-[17px] leading-snug">{t("intro")}</p>
         <a href={settings.join_url} target="_blank" rel="noopener noreferrer" className={`${card} bg-oliva text-crema`}>

@@ -15,7 +15,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ lo
   if (!isSupabaseConfigured) {
     return (
       <>
-        <SectionHeader title={t("editHeading")} />
+        <SectionHeader bubble="tablon" title={t("editHeading")} />
         <main className="mx-auto max-w-3xl px-4 pt-6">
           <Notice title={t("demoTitle")}>{t("demoText")}</Notice>
         </main>
@@ -56,7 +56,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ lo
 
   return (
     <>
-      <SectionHeader title={t("editHeading")} subtitle={listing.title} />
+      <SectionHeader bubble="tablon" title={t("editHeading")} subtitle={listing.title} />
       <main className="mx-auto max-w-3xl px-4 pt-6">
         <PublishForm
           categories={categories}

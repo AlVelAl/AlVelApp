@@ -14,7 +14,7 @@ export default async function ServiciosPage({ params }: { params: Promise<{ loca
   const [t, ts] = await Promise.all([getTranslations("servicios"), getTranslations("sections")]);
   return (
     <>
-      <SectionHeader title={ts("servicios.long")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="servicios" title={ts("servicios.long")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-5">
         <p className="text-[17px] leading-snug">{t("intro")}</p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

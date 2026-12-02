@@ -43,6 +43,7 @@ export default async function ServicioPage({
   return (
     <>
       <SectionHeader
+        bubble={s.id}
         title={t(`${s.id}.title`)}
         subtitle={ts("servicios.long")}
       />

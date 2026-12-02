@@ -17,7 +17,7 @@ export default async function LoginPage({
   const t = await getTranslations("auth");
   return (
     <>
-      <SectionHeader title={t("signInTitle")} subtitle={t("signInSubtitle")} />
+      <SectionHeader bubble="miespacio" title={t("signInTitle")} subtitle={t("signInSubtitle")} />
       <main className="mx-auto max-w-md px-4 pt-6">
         {isSupabaseConfigured ? (
           <LoginForms next={sp.next ?? "/mi-espacio"} linkError={sp.error === "link"} />

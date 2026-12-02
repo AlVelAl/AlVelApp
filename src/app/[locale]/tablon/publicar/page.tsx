@@ -14,7 +14,7 @@ export default async function PublishPage({ params }: { params: Promise<{ locale
   if (!isSupabaseConfigured) {
     return (
       <>
-        <SectionHeader title={t("heading")} />
+        <SectionHeader bubble="tablon" title={t("heading")} />
         <main className="mx-auto max-w-3xl px-4 pt-6">
           <Notice title={t("demoTitle")}>{t("demoText")}</Notice>
         </main>
@@ -28,7 +28,7 @@ export default async function PublishPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      <SectionHeader title={t("heading")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="tablon" title={t("heading")} subtitle={t("subtitle")} />
       <main className="mx-auto max-w-3xl px-4 pt-6">
         <PublishForm
           categories={categories}

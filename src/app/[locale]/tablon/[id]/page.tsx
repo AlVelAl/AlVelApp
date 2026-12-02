@@ -41,7 +41,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      <SectionHeader title={ts("tablon.long")} />
+      <SectionHeader bubble="tablon" title={ts("tablon.long")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-4">
         <Link href="/tablon" className="flex h-11 items-center gap-2 self-start text-[15px] font-bold text-oliva">
           <PixelIcon name="back" px={2} color="#3E5C2F" />

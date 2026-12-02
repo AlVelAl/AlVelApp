@@ -26,7 +26,7 @@ export default async function AjustesPage({ params }: { params: Promise<{ locale
   if (!isSupabaseConfigured) {
     return (
       <>
-        <SectionHeader title={t("title")} />
+        <SectionHeader bubble="miespacio" title={t("title")} />
         <main className="mx-auto max-w-3xl px-4 pt-6">
           <Notice title={t("demoTitle")}>{t("demoText")}</Notice>
         </main>
@@ -39,7 +39,7 @@ export default async function AjustesPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      <SectionHeader title={t("title")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="miespacio" title={t("title")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6">
         <Link href="/mi-espacio" className="text-[15px] font-bold text-oliva underline underline-offset-4">{t("back")}</Link>
 

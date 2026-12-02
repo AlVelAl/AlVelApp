@@ -35,7 +35,7 @@ export default async function AsociacionPage({ params }: { params: Promise<{ loc
 
   return (
     <>
-      <SectionHeader title={ts("alvelal.long")} subtitle={t("subtitle")} />
+      <SectionHeader bubble="alvelal" title={ts("alvelal.long")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-5">
         <section className="flex flex-col items-center gap-2 rounded-2xl bg-oliva px-5 py-6 text-center text-crema">
           <Image src="/brand/alvelal-blanco.webp" alt="AlVelAl" width={900} height={349} className="h-auto w-[min(70%,260px)]" />

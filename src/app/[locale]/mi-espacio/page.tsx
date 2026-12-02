@@ -36,7 +36,7 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
   if (!user || !user.profile) {
     return (
       <>
-        <SectionHeader title={ts("miespacio.long")} subtitle={t("guestSubtitle")} />
+        <SectionHeader bubble="miespacio" title={ts("miespacio.long")} subtitle={t("guestSubtitle")} />
         <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
           <Notice title={t("guestTitle")}>{t("guestText")}</Notice>
           <Link href="/registro" className={`${primaryBtn} flex items-center justify-center`}>{t("createAccount")}</Link>
@@ -55,7 +55,7 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
 
   return (
     <>
-      <SectionHeader title={t("hello", { name: p.public_name })} subtitle={t(`kind.${p.kind}`)} />
+      <SectionHeader bubble="miespacio" title={t("hello", { name: p.public_name })} subtitle={t(`kind.${p.kind}`)} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6">
         <div className="flex flex-wrap gap-2 text-[14px]">
           <span className="rounded-lg border-[1.5px] border-linea bg-papel px-2 py-1 font-bold">{t(`member.${p.member_status}`)}</span>
