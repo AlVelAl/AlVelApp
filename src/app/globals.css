@@ -38,7 +38,6 @@ html {
 }
 
 body {
-  background: var(--color-crema);
   color: var(--color-tinta);
   font-family: var(--font-sans);
 }
@@ -62,34 +61,55 @@ body {
   border-width: 2px;
 }
 /* Botones de color: con canto más oscuro debajo, como las etiquetas del inicio */
-:is(a, button).bg-oliva { box-shadow: 0 3px 0 0 #24371B; }
-:is(a, button).bg-tinta { box-shadow: 0 3px 0 0 #000; }
-:is(a, button).bg-tierra { box-shadow: 0 3px 0 0 #5E2615; }
-:is(a, button).bg-ocre { box-shadow: 0 3px 0 0 #9A6F22; }
 :is(a, button):is(.bg-oliva, .bg-tinta, .bg-tierra, .bg-ocre):active { transform: translateY(2px); box-shadow: 0 1px 0 0 rgb(0 0 0 / 0.35); }
 
 /* Pestañas grandes (tablón): papel con borde de madera; la elegida, verde y hundida */
 .pixel-tab {
-  background: var(--color-papel);
+  background: var(--color-papel) url("/art/textura-papel.png");
   color: var(--color-tinta);
   border: 2px solid var(--color-linea);
   border-radius: 5px;
   box-shadow: 0 3px 0 0 rgb(122 86 52 / 0.35);
 }
 .pixel-tab-on {
-  background: var(--color-oliva);
+  background: linear-gradient(#4C6F3B 0 14%, #456838 14% 34%, #3E5C2F 34% 72%, #37532A 72% 100%);
   color: var(--color-crema);
   border-color: #24371B;
   box-shadow: 0 1px 0 0 #24371B;
   transform: translateY(2px);
 }
 
-/* Cabecera de las secciones: el paisaje del inicio con el horizonte abajo */
-.cabecera-paisaje {
-  background-image: url("/art/paisaje-ancho.png");
-  background-repeat: no-repeat;
-  background-size: max(100%, 640px) auto;
-  background-position: center bottom calc(max(100vw, 640px) * -0.135);
+/* Cabecera de las secciones: verde de AlVelAl en franjas tramadas (textures.py) */
+.cabecera-verde {
+  background: #4C6F3B url("/art/textura-cabecera.png") repeat-x center top;
+}
+
+/* Texturas de grano de pixel art: fondo de las páginas y papel de las tarjetas */
+body {
+  background: var(--color-crema) url("/art/textura-fondo.png") repeat;
+}
+.bg-papel {
+  background-image: url("/art/textura-papel.png");
+}
+/* Colores de AlVelAl en degradado por escalones (sin tramas para que se lean los textos) */
+.bg-oliva {
+  background-image: linear-gradient(#4C6F3B 0 14%, #456838 14% 34%, #3E5C2F 34% 72%, #37532A 72% 100%);
+}
+.bg-ocre {
+  background-image: linear-gradient(#E6B65A 0 14%, #DEAC4C 14% 34%, #D9A441 34% 72%, #CB963A 72% 100%);
+}
+.bg-tierra {
+  background-image: linear-gradient(#AC4C2C 0 14%, #A44628 14% 34%, #9A4124 34% 72%, #8A3A20 72% 100%);
+}
+.bg-ocre-suave {
+  background-image: linear-gradient(#F8ECCF 0 20%, #F4E6C4 20% 75%, #EEDDB6 75% 100%);
+}
+.bg-oliva-suave {
+  background-image: linear-gradient(#EAF0DF 0 20%, #E3EAD6 20% 75%, #D9E2C9 75% 100%);
+}
+/* Botones de color con bisel de pixel art: brillo arriba, sombra abajo */
+:is(a, button):is(.bg-oliva, .bg-tinta, .bg-tierra, .bg-ocre) {
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18), inset 0 -2px 0 rgb(0 0 0 / 0.18), 0 3px 0 0 rgb(40 30 15 / 0.45);
 }
 
 /* La fuente de títulos (VT323) es pequeña de por sí: se agranda un poco. */
