@@ -106,7 +106,12 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
     }
     const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
     const start = performance.now();
+    // Solo una vez: si la página carga antes del tiempo máximo, el aviso de "load" y el
+    // temporizador de reserva llamarían los dos a open() y la intro se repetiría a medias.
+    let opened = false;
     const open = () => {
+      if (opened) return;
+      opened = true;
       const wait = Math.max(0, MIN_COVER_MS - (performance.now() - start));
       at(wait, () => {
         setPhase("abriendo");
