@@ -30,7 +30,7 @@
   --radius-2xl: 6px;
 
   --font-pixel: var(--font-titulos), ui-monospace, monospace;
-  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-sans: var(--font-lato), system-ui, sans-serif;
 }
 
 html {

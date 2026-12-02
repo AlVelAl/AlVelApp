@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, VT323 } from "next/font/google";
+import { Lato, VT323 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -17,10 +17,10 @@ const titulos = VT323({
   variable: "--font-titulos",
   display: "swap",
 });
-const atkinson = Atkinson_Hyperlegible({
+const lato = Lato({
   subsets: ["latin"],
   weight: ["400", "700"],
-  variable: "--font-atkinson",
+  variable: "--font-lato",
   display: "swap",
 });
 
@@ -60,7 +60,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${titulos.variable} ${atkinson.variable}`}>
+    <html lang={locale} className={`${titulos.variable} ${lato.variable}`}>
       <head>
         {/* Si ya se vio la pantalla de carga en esta visita, ocultarla antes de pintar. */}
         <script
