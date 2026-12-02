@@ -30,10 +30,6 @@ export function AnnouncementForm() {
         {t("urlLabel")}
         <input className={inputCls} name="url" type="text" inputMode="url" placeholder="https://alvelal.es/…" />
       </label>
-      <label className="flex items-center gap-3 text-[16px] font-bold">
-        <input type="checkbox" name="featured" defaultChecked className="h-5 w-5 accent-oliva" />
-        {t("featuredLabel")}
-      </label>
       <p className="text-[14px] text-gris">{t("help")}</p>
       {state?.ok ? <p role="status" className="font-bold text-oliva">{t("sent")}</p> : null}
       {state?.error ? <p role="alert" className="font-bold text-tierra">{t(`errors.${state.error}`)}</p> : null}

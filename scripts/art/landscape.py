@@ -92,8 +92,9 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
         d = (y - hz) / (H - hz)  # 0 lejos, 1 cerca
         for x in range(W):
             if x >= x0 and y >= prof[x]:
-                # pie de la sierra: se funde con los campos
-                if y < prof[x] + 2:
+                # pie de la sierra: se funde con los campos (donde la falda queda por debajo
+                # del horizonte no se deja borde, que salía como una raya gris)
+                if y < prof[x] + 2 and prof[x] < hz - 2:
                     continue
             if d < 0.22:
                 band = (np.sin(y * 1.7 + fn[y, x] * 6) + 1) / 2
@@ -115,6 +116,32 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
             g = (gn[y, x] - 0.58) * 4
             if g > BAYER4[y % 4, x % 4]:
                 img[y, x, :3] = img[y, x, :3] * 0.45 + grass * 0.55
+
+    # ---- Pueblo blanco en la falda de la sierra: casitas encaladas que suben un poco ----
+    rng3 = np.random.default_rng(seed + 31)
+    falda = [x for x in range(x0, W) if np.isfinite(prof[x]) and hz - 30 < prof[x] < hz - 12]
+    if falda:
+        cx = falda[len(falda) // 2]
+        WALL, SHADE, ROOF = hex2rgb("#EEE9DD"), hex2rgb("#CFC8B8"), hex2rgb("#B87452")
+        casas = []
+        for _ in range(34):
+            x = int(cx + rng3.normal(0, 7))
+            if x < x0 or x >= W - 3 or not np.isfinite(prof[x]):
+                continue
+            # más casas abajo, algunas subiendo por la ladera
+            up = max(0.0, min(abs(rng3.normal(0, 6)), hz - prof[x] - 12))
+            y = int(hz + 1 - up)
+            casas.append((y, x))
+        for y, x in sorted(casas):
+            w = 2 + (rng3.random() < 0.4)
+            img[y - 1 : y + 1, x : x + w, :3] = WALL
+            img[y - 1 : y + 1, x + w - 1, :3] = SHADE
+            if rng3.random() < 0.3:
+                img[y - 2, x : x + w, :3] = ROOF
+        # torre de la iglesia
+        tx = cx + 1
+        img[hz - 4 : hz + 1, tx, :3] = WALL
+        img[hz - 5, tx, :3] = ROOF
 
     # ---- Colina con encinar a la izquierda: el campo de almendros termina en el bosque ----
     xh = W * hill_x

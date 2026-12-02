@@ -8,24 +8,29 @@ export type TickerItem = { key: string; href: string; title: string; kindLabel: 
 const EVERY_MS = 6000;
 
 /**
- * Rectángulo de destacados: un marco de madera en pixel art donde los avisos de AlVelAl
- * y anuncios destacados van saliendo uno detrás de otro, en bucle. Se para al pasar el ratón o
+ * Rectángulo de «Últimas noticias»: un marco de madera en pixel art donde las noticias de
+ * AlVelAl van saliendo una detrás de otra, en bucle. Se para al pasar el ratón o
  * al tocarlo; los puntos de abajo permiten ir a uno concreto.
  */
 export function HubTicker({
   items,
   title,
   seeAll,
+  seeAllHref = "/noticias",
   goTo,
   prev,
   next,
+  id = "hub-board",
 }: {
   items: TickerItem[];
   title: string;
   seeAll: string;
+  seeAllHref?: string;
   goTo: string;
   prev: string;
   next: string;
+  /** id del título, por si hay más de un recuadro en la página */
+  id?: string;
 }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -39,7 +44,7 @@ export function HubTicker({
 
   return (
     <section
-      aria-labelledby="hub-board"
+      aria-labelledby={id}
       aria-roledescription="carrusel"
       className="mx-auto flex w-full max-w-[440px] flex-col items-center sm:max-w-[560px]"
       onMouseEnter={() => setPaused(true)}
@@ -48,7 +53,7 @@ export function HubTicker({
       onBlur={() => setPaused(false)}
     >
       <h2
-        id="hub-board"
+        id={id}
         className="relative z-10 -mb-2 rounded-md bg-[#74502F] px-4 py-1 font-pixel text-[19px] leading-tight text-crema shadow-[0_3px_0_#5E3F25,0_6px_12px_-4px_rgb(40_30_10/0.5)]"
       >
         {title}
@@ -123,7 +128,7 @@ export function HubTicker({
             ))}
           </div>
         ) : null}
-        <Link href="/tablon" className="rounded-full bg-papel/90 px-3 py-1 text-[13px] font-bold text-oliva backdrop-blur-sm">
+        <Link href={seeAllHref} className="rounded-full bg-papel/90 px-3 py-1 text-[13px] font-bold text-oliva backdrop-blur-sm">
           {seeAll}
         </Link>
       </div>

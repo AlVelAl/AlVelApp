@@ -5,7 +5,8 @@
   "common": {
     "switchLanguage": "Switch language to Spanish",
     "backToHub": "Back to main menu",
-    "demoMode": "Test version with sample data"
+    "demoMode": "Test version with sample data",
+    "home": "Home"
   },
   "loading": {
     "loading": "Loading Alvelapp",
@@ -127,18 +128,7 @@
       "pickCategoryFirst": "Pick a category first",
       "comarca": "District",
       "municipality": "Municipality",
-      "verifiedOnly": "Only members and verified businesses",
-      "from": "Which posts to show",
-      "fromAll": "Everything",
-      "fromPeople": "From people",
-      "fromAlvelal": "From AlVelAl",
-      "kind": "Kind of notice",
-      "allKinds": "All",
-      "kindsPlural": {
-        "aviso": "General",
-        "jornada": "Events",
-        "convocatoria": "Calls"
-      }
+      "verifiedOnly": "Only members and verified businesses"
     },
     "detail": {
       "back": "Back to the board",
@@ -249,12 +239,7 @@
         "reasonRequired": "Pick a reason.",
         "reportFailed": "It couldn't be sent. Please try again in a while."
       }
-    },
-    "latestAll": "Latest on the board",
-    "latestAlvelal": "AlVelAl notices",
-    "countAll": "{count, plural, =0 {Nothing yet} one {# post} other {# posts}}",
-    "countAlvelal": "{count, plural, =0 {No notices} one {# notice} other {# notices}}",
-    "emptyAlvelal": "No notices of this kind for now."
+    }
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -786,14 +771,25 @@
       "convocatoria": "Call",
       "jornada": "Event"
     },
-    "back": "Back to the board",
+    "back": "Back to news",
     "more": "More information",
     "empty": "No news yet.",
-    "seeBoard": "See the whole board",
+    "seeBoard": "See all news",
     "goTo": "Go to notice",
-    "featuredTitle": "Featured",
+    "featuredTitle": "Latest news",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "allTitle": "AlVelAl news",
+    "allSubtitle": "Everything the association has shared",
+    "backAssoc": "Back to the association",
+    "filter": "Kind of news",
+    "all": "All",
+    "kindsPlural": {
+      "aviso": "General",
+      "jornada": "Events",
+      "convocatoria": "Calls"
+    },
+    "emptyKind": "No news of this kind for now."
   },
   "asociacion": {
     "subtitle": "What AlVelAl is, website, social media and contact",

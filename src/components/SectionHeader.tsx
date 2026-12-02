@@ -1,29 +1,16 @@
-import Image from "next/image";
 import { Suspense } from "react";
-import { Link } from "@/i18n/navigation";
-import { getTranslations } from "next-intl/server";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationBell } from "./avisos/NotificationBell";
 
 /**
  * Cabecera de las secciones: el verde de AlVelAl en degradado por escalones (pixel art),
- * logo (vuelve al hub), burbuja de la sección, título e idioma. Todo quieto.
+ * burbuja de la sección, título, avisos e idioma. Al inicio se vuelve con el botón central
+ * de la barra de abajo.
  */
-export async function SectionHeader({ title, subtitle, bubble }: { title: string; subtitle?: string; bubble?: string }) {
-  const t = await getTranslations("common");
+export function SectionHeader({ title, subtitle, bubble }: { title: string; subtitle?: string; bubble?: string }) {
   return (
     <header className="cabecera-verde text-crema">
-      <div className="relative mx-auto flex max-w-3xl items-center justify-between px-4 pt-3">
-        <Link href="/" aria-label={t("backToHub")} className="flex h-11 items-center">
-          <Image
-            src="/brand/logo-pixel-crema.png"
-            alt="Alvelapp"
-            width={159 * 0.75}
-            height={50 * 0.75}
-            className="pixelated"
-            priority
-          />
-        </Link>
+      <div className="relative mx-auto flex max-w-3xl items-center justify-end px-4 pt-3">
         <div className="flex items-center gap-1">
           <NotificationBell />
           <Suspense>

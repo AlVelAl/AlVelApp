@@ -14,7 +14,7 @@ export async function AnnouncementCard({ a }: { a: Announcement }) {
   const [t, locale] = await Promise.all([getTranslations("alvelalNews"), getLocale()]);
   return (
     <Link
-      href={`/tablon/aviso/${a.id}`}
+      href={`/noticias/${a.id}`}
       className="pixel-box relative flex flex-col gap-1.5 overflow-hidden bg-papel py-3 pl-5 pr-3 text-tinta"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: KIND_COLOR[a.kind] }} />

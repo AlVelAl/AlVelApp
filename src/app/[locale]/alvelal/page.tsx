@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PixelIcon, type LineIconName } from "@/components/pixel/PixelIcon";
 import { getSettings } from "@/lib/data";
+import { HubBoard } from "@/components/hub/HubBoard";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -42,6 +43,11 @@ export default async function AsociacionPage({ params }: { params: Promise<{ loc
           <p className="font-pixel text-[20px] leading-tight">{th("motto")}</p>
           {settings.home_text[lang] ? <p className="max-w-md text-[16px] opacity-90">{settings.home_text[lang]}</p> : null}
         </section>
+
+        {/* Últimas noticias, en el mismo marco que en el inicio */}
+        <div className="pt-2">
+          <HubBoard id="asociacion-noticias" />
+        </div>
 
         <section className="flex flex-col gap-2">
           <h2 className="font-pixel text-[22px]">{t("whoTitle")}</h2>

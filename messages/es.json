@@ -5,7 +5,8 @@
   "common": {
     "switchLanguage": "Cambiar idioma a inglés",
     "backToHub": "Volver al menú principal",
-    "demoMode": "Versión de prueba con datos ficticios"
+    "demoMode": "Versión de prueba con datos ficticios",
+    "home": "Inicio"
   },
   "loading": {
     "loading": "Cargando Alvelapp",
@@ -127,18 +128,7 @@
       "pickCategoryFirst": "Elige antes una categoría",
       "comarca": "Comarca",
       "municipality": "Municipio",
-      "verifiedOnly": "Solo socios y empresas verificadas",
-      "from": "Qué anuncios ver",
-      "fromAll": "Todo",
-      "fromPeople": "De la gente",
-      "fromAlvelal": "De AlVelAl",
-      "kind": "Tipo de aviso",
-      "allKinds": "Todos",
-      "kindsPlural": {
-        "aviso": "General",
-        "jornada": "Eventos",
-        "convocatoria": "Convocatorias"
-      }
+      "verifiedOnly": "Solo socios y empresas verificadas"
     },
     "detail": {
       "back": "Volver al tablón",
@@ -249,12 +239,7 @@
         "reasonRequired": "Elige un motivo.",
         "reportFailed": "No se ha podido enviar. Inténtalo dentro de un rato."
       }
-    },
-    "latestAll": "Lo último en el tablón",
-    "latestAlvelal": "Avisos de AlVelAl",
-    "countAll": "{count, plural, =0 {Nada todavía} one {# publicación} other {# publicaciones}}",
-    "countAlvelal": "{count, plural, =0 {Ningún aviso} one {# aviso} other {# avisos}}",
-    "emptyAlvelal": "No hay avisos de este tipo por ahora."
+    }
   },
   "auth": {
     "signInTitle": "Entrar",
@@ -786,14 +771,25 @@
       "convocatoria": "Convocatoria",
       "jornada": "Evento"
     },
-    "back": "Volver al tablón",
+    "back": "Volver a las noticias",
     "more": "Más información",
     "empty": "Todavía no hay avisos.",
-    "seeBoard": "Ver todo el tablón",
+    "seeBoard": "Ver todas las noticias",
     "goTo": "Ir al aviso",
-    "featuredTitle": "Destacados",
+    "featuredTitle": "Últimas noticias",
     "prev": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "allTitle": "Noticias de AlVelAl",
+    "allSubtitle": "Todo lo que ha contado la asociación",
+    "backAssoc": "Volver a La asociación",
+    "filter": "Tipo de noticia",
+    "all": "Todas",
+    "kindsPlural": {
+      "aviso": "General",
+      "jornada": "Eventos",
+      "convocatoria": "Convocatorias"
+    },
+    "emptyKind": "No hay noticias de este tipo por ahora."
   },
   "asociacion": {
     "subtitle": "Qué es AlVelAl, web, redes y contacto",
