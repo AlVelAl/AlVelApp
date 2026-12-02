@@ -47,29 +47,46 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
   const t = useTranslations("hub");
   const [phase, setPhase] = useState<Phase>("cubierto");
   // Recorrido del logo y del lema desde el centro de la pantalla hasta su sitio en el menú
-  const [fly, setFly] = useState({ lx: 0, ly: 0, ls: 1, mx: 0, my: 0, ms: 1 });
+  const [fly, setFly] = useState({ mx: 0, my: 0, ms: 1 });
   const centerRef = useRef<HTMLDivElement>(null);
   const motto = useRef<HTMLParagraphElement>(null);
-  const introLogo = useRef<HTMLDivElement>(null);
+  const introLogo = useRef<HTMLDivElement>(null); // hueco del logo grande en el centro de la pantalla
+  const logoRef = useRef<HTMLSpanElement>(null); // el logo de verdad, dentro de la burbuja
   const introMotto = useRef<HTMLParagraphElement>(null);
   const timers = useRef<number[]>([]);
 
-  // Justo antes de bajar, se mide dónde están el logo y el lema de la intro (fijos en el
-  // centro de la pantalla) y dónde tienen que acabar. Así nada depende de lo que tarde en
-  // cargar el resto de la página.
+  // El logo es una sola pieza: el que está dentro de la burbuja. Mientras dura la intro se
+  // agranda y se coloca en el centro de la pantalla (encima del hueco reservado), midiendo en
+  // cada fotograma para que no se mueva aunque la página termine de cargar. Al bajar, solo
+  // vuelve a su tamaño normal dentro de la burbuja: no hay cambio de pieza ni saltos.
+  useLayoutEffect(() => {
+    if (phase !== "cubierto" && phase !== "abriendo" && phase !== "logo") return;
+    let raf = 0;
+    const place = () => {
+      const c = centerRef.current?.getBoundingClientRect();
+      const il = introLogo.current?.getBoundingClientRect();
+      const node = logoRef.current;
+      if (c && il && node && c.width) {
+        const dx = il.left + il.width / 2 - (c.left + c.width / 2);
+        const dy = il.top + il.height / 2 - (c.top + c.height / 2);
+        const s = il.width / (c.width * LOGO_IN_SPHERE);
+        node.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [phase]);
+
+  // Justo antes de bajar, se mide dónde está el lema de la intro y dónde tiene que acabar.
   useLayoutEffect(() => {
     if (phase !== "bajando") return;
-    const c = centerRef.current?.getBoundingClientRect();
     const m = motto.current?.getBoundingClientRect();
-    const il = introLogo.current?.getBoundingClientRect();
     const im = introMotto.current?.getBoundingClientRect();
-    if (!c || !m || !il || !im) return;
+    if (!m || !im) return;
     const cx = (r: DOMRect) => r.left + r.width / 2;
     const cy = (r: DOMRect) => r.top + r.height / 2;
     setFly({
-      lx: cx(c) - cx(il),
-      ly: cy(c) - cy(il),
-      ls: (c.width * LOGO_IN_SPHERE) / il.width,
       mx: cx(m) - cx(im),
       my: cy(m) - cy(im),
       ms: m.height / im.height,
@@ -131,7 +148,17 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
   const inPlace = { opacity: intro ? 0 : 1 };
 
   const logo = (
-    <span data-intro-hero className="pointer-events-none absolute inset-0 flex items-center justify-center" style={inPlace}>
+    <span
+      ref={logoRef}
+      data-intro-hero
+      className="pointer-events-none absolute inset-0 z-[45] flex items-center justify-center"
+      style={{
+        opacity: phase === "cubierto" ? 0 : 1,
+        transformOrigin: "center",
+        ...(down || !intro ? { transform: "none" } : {}),
+        transition: down ? `transform ${DOWN_MS}ms ${ease}` : intro ? "opacity 1000ms ease-out 600ms" : "none",
+      }}
+    >
       <Image
         src="/brand/alvelal-blanco.webp"
         alt="AlVelAl"
@@ -188,17 +215,8 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
 
           {/* Logo y lema de la intro: fijos en el centro de la pantalla, luego vuelan a su sitio */}
           <div data-loading-screen aria-hidden className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 pb-[60px]">
-            <div
-              ref={introLogo}
-              className="w-[min(78vw,380px)]"
-              style={{
-                opacity: shown ? 1 : 0,
-                transform: down ? `translate(${fly.lx}px, ${fly.ly}px) scale(${fly.ls})` : "none",
-                transition: down ? `transform ${DOWN_MS}ms ${ease}` : `opacity 1000ms ease-out 600ms`,
-              }}
-            >
-              <Image src="/brand/alvelal-blanco.webp" alt="" width={900} height={349} priority className="h-auto w-full drop-shadow-[0_2px_10px_rgb(25_55_100/0.45)]" />
-            </div>
+            {/* Hueco del logo grande: el logo de la burbuja se coloca encima */}
+            <div ref={introLogo} className="aspect-[900/349] w-[min(78vw,380px)]" />
             <p
               ref={introMotto}
               className="w-full max-w-3xl px-4 text-center font-pixel text-[21px] leading-tight text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.75)] sm:text-[24px]"
@@ -220,7 +238,7 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
         </div>
 
         <div className="flex flex-col items-center gap-5">
-          <div data-intro-menu className="w-full" style={{ opacity: intro && !down ? 0 : 1, transition: "opacity 900ms ease-out 300ms" }}>
+          <div className="w-full">
             <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
           {/* El lema, bajo las burbujas */}
