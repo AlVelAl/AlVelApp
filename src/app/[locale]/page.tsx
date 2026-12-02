@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { HubScene } from "@/components/hub/HubScene";
 import { Paisaje } from "@/components/hub/Paisaje";
-import { CallsToAction } from "@/components/CallsToAction";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NotificationBell } from "@/components/avisos/NotificationBell";
 import { getSettings } from "@/lib/data";
@@ -31,10 +30,9 @@ export default async function HubPage({ params }: { params: Promise<{ locale: st
           </div>
         }
         panel={
-          <section className="flex flex-col gap-3 rounded-2xl border border-white/60 bg-crema/90 p-4 shadow-[0_10px_30px_-12px_rgb(40_40_20/0.45)] backdrop-blur-md">
-            <p className="text-center text-[17px] leading-snug text-tinta">{settings.home_text[lang]}</p>
-            <p className="text-center text-[13px] text-gris">{t("dragHint")}</p>
-            <CallsToAction />
+          <section className="flex flex-col gap-1 rounded-2xl border border-white/60 bg-crema/90 px-4 py-3 sm:gap-1.5 sm:p-4 shadow-[0_10px_30px_-12px_rgb(40_40_20/0.45)] backdrop-blur-md">
+            <p className="text-center text-[16px] leading-snug text-tinta sm:text-[17px]">{settings.home_text[lang]}</p>
+            <p className="text-center text-[12.5px] leading-snug text-gris sm:text-[13px]">{t("dragHint")}</p>
           </section>
         }
       />

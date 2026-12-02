@@ -34,11 +34,15 @@
     "miespacio": {
       "short": "My space",
       "long": "My space"
+    },
+    "colabora": {
+      "short": "Support",
+      "long": "Support AlVelAl"
     }
   },
   "hub": {
     "greeting": "Hello, neighbour!",
-    "dragHint": "Drag the bubbles to spin them and tap one to enter.",
+    "dragHint": "Drag the bubbles to spin them and tap one to go in. The one in the middle is AlVelAl.",
     "motto": "Regenerating land, rooting people",
     "skip": "Skip the intro",
     "loading": "Loading Alvelapp"
@@ -651,5 +655,14 @@
       "title": "My data",
       "export": "Download my data"
     }
+  },
+  "colabora": {
+    "subtitle": "Join the regeneration of the highlands",
+    "intro": "AlVelAl keeps going thanks to the people who support it. You can become a member or make a one-off contribution.",
+    "joinTitle": "Become a member",
+    "joinText": "Be part of the association, take part in its decisions and access the members' area.",
+    "donateTitle": "Support / Donate",
+    "donateText": "A contribution, big or small, helps sustain the projects on the ground.",
+    "opens": "Opens in a new page"
   }
 }

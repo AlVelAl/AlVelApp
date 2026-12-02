@@ -14,7 +14,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border-t border-linea bg-papel/95 shadow-[0_-6px_20px_-12px_rgb(60_50_30/0.35)] backdrop-blur pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-3xl grid-cols-5">
-        {SECTIONS.map((s) => {
+        {SECTIONS.filter((s) => s.nav).map((s) => {
           const active = pathname === s.href || pathname.startsWith(`${s.href}/`);
           return (
             <li key={s.id}>

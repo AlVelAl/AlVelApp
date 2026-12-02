@@ -75,3 +75,7 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Apertura: las nubes (todas distintas) se abren, aparecen el logo de AlVelAl y el lema, y sobre el mismo paisaje salen las burbujas. Solo en el inicio y una vez por visita; se salta con un toque. | Lo pidió Miguel. | Miguel |
 | Fuente de títulos: VT323 (licencia libre, de Google Fonts), muy parecida a VCR OSD Mono. | No descargamos VCR OSD Mono sin permiso ni con su licencia sin revisar; si Miguel prefiere la original, puede mandar el archivo. | Claude |
 | El arte se genera con los programas de scripts/art, así se puede retocar y volver a generar. | Mantenimiento. | Claude |
+| Inicio: la burbuja de AlVelAl va en el centro (sale la de Alvelapp); alrededor giran Tablón, Mapa, Productos, Mi espacio y Colabora, un poco más despacio. | Lo pidió Miguel: la del centro no hacía nada. | Miguel |
+| Se quitan los botones del recuadro del inicio (Mi espacio / Crear cuenta, Hazte socio, Apoya/Dona). La burbuja «Colabora» lleva a una página con Hazte socio y Apoya/Dona. La barra de abajo sigue igual. | Una sola forma de entrar (las burbujas), sin repetir opciones. | Miguel |
+| Mi espacio se dibuja como la silueta de una persona. | Lo pidió Miguel. | Miguel |
+| En el paisaje del inicio, un tractor va y viene despacio entre los almendros y de vez en cuando cruza una bandada de pájaros. Con «reducir movimiento» no se mueven. | Lo pidió Miguel. | Miguel |

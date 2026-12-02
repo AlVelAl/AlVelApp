@@ -1,6 +1,9 @@
+import { VidaPaisaje } from "./VidaPaisaje";
+
 /**
  * Fondo del inicio: el paisaje del altiplano en pixel art (vertical en móvil,
- * horizontal en pantallas anchas) y unas nubes que pasan despacio.
+ * horizontal en pantallas anchas), unas nubes que pasan despacio, y el tractor
+ * y los pájaros de VidaPaisaje.
  */
 const DERIVA = [
   { n: 1, top: "6%", w: "clamp(150px, 34vw, 300px)", dur: 140, delay: -20 },
@@ -26,6 +29,7 @@ export function Paisaje() {
           style={{ top: c.top, width: c.w, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }}
         />
       ))}
+      <VidaPaisaje />
     </div>
   );
 }

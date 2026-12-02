@@ -34,11 +34,15 @@
     "miespacio": {
       "short": "Mi espacio",
       "long": "Mi espacio"
+    },
+    "colabora": {
+      "short": "Colabora",
+      "long": "Colabora con AlVelAl"
     }
   },
   "hub": {
     "greeting": "¡Hola, vecina, vecino!",
-    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar.",
+    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar. La del centro es AlVelAl.",
     "motto": "Regenerando Tierra, enraizando gente",
     "skip": "Saltar la introducción",
     "loading": "Cargando Alvelapp"
@@ -651,5 +655,14 @@
       "title": "Mis datos",
       "export": "Descargar mis datos"
     }
+  },
+  "colabora": {
+    "subtitle": "Súmate a la regeneración del altiplano",
+    "intro": "AlVelAl sale adelante gracias a la gente que la apoya. Puedes hacerte socio o socia, o hacer una aportación puntual.",
+    "joinTitle": "Hazte socio",
+    "joinText": "Forma parte de la asociación, participa en sus decisiones y accede a la zona de socios.",
+    "donateTitle": "Apoya / Dona",
+    "donateText": "Una aportación, grande o pequeña, ayuda a sostener los proyectos en el territorio.",
+    "opens": "Se abre en una página nueva"
   }
 }

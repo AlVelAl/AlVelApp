@@ -1,18 +1,21 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SECTIONS } from "@/lib/sections";
 
-const AUTO_DEG_PER_SEC = 3; // una vuelta cada 2 minutos: "muy despacio"
+// AlVelAl va en el centro; el resto, girando alrededor.
+const CENTRO = SECTIONS.find((s) => s.id === "alvelal")!;
+const ORBITA = SECTIONS.filter((s) => s.id !== "alvelal");
+
+const AUTO_DEG_PER_SEC = 2.2; // una vuelta cada casi 3 minutos: "muy despacio"
 const TAP_THRESHOLD_PX = 10; // por debajo es un toque; por encima, un arrastre
 const FRICTION = 0.94; // inercia: cuánto tarda en frenar tras soltar
 const RADIUS = 0.36; // radio de la órbita, en proporción al tamaño del hub
 const SPHERE = 0.27; // diámetro de cada burbuja, en proporción
 
 /**
- * Menú principal: el logo en el centro y 5 burbujas girando despacio.
+ * Menú principal: la burbuja de AlVelAl en el centro y 5 burbujas girando despacio.
  * Se pueden arrastrar para girarlas (con inercia). Un toque abre la sección.
  */
 export function HubOrbit() {
@@ -53,7 +56,7 @@ export function HubOrbit() {
       const d = size * SPHERE;
       items.current.forEach((li, i) => {
         if (!li) return;
-        const a = ((s.angle + i * (360 / SECTIONS.length)) * Math.PI) / 180;
+        const a = ((s.angle + i * (360 / ORBITA.length)) * Math.PI) / 180;
         const x = size / 2 + r * Math.cos(a) - d / 2;
         const y = size / 2 + r * Math.sin(a) - d / 2;
         li.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
@@ -155,19 +158,26 @@ export function HubOrbit() {
         style={{ inset: `${(0.5 - RADIUS) * 100}%` }}
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="flex aspect-square w-[34%] items-center justify-center rounded-full border border-white/70 bg-crema/85 shadow-[0_8px_24px_-8px_rgb(20_50_90/0.45)] backdrop-blur-sm">
-          <Image
-            src="/brand/logo-pixel-oliva.png"
-            alt="Alvelapp"
-            width={159}
-            height={50}
-            priority
-            className="pixelated h-auto w-[86%]"
+        <Link
+          href={CENTRO.href}
+          draggable={false}
+          className="group pointer-events-auto relative block aspect-square w-[31%] rounded-full"
+          aria-label={t(`${CENTRO.id}.long`)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/art/burbuja-${CENTRO.id}.png`}
+            alt=""
+            draggable={false}
+            className="pixelated absolute inset-0 h-full w-full drop-shadow-[0_8px_12px_rgb(20_50_90/0.4)] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-95"
           />
-        </div>
+          <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-oliva px-3 py-0.5 font-pixel text-[17px] leading-tight text-crema shadow-[0_3px_10px_-4px_rgb(20_50_90/0.5)]">
+            {t(`${CENTRO.id}.short`)}
+          </span>
+        </Link>
       </div>
       <ul aria-label={t("navLabel")}>
-        {SECTIONS.map((sec, i) => (
+        {ORBITA.map((sec, i) => (
           <li
             key={sec.id}
             ref={(el) => {

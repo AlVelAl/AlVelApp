@@ -104,6 +104,7 @@ STEEL = ["#2E3540", "#4A5360", "#66707E", "#8790A0", "#AAB3C2"]
 TRACTOR = ["#2F5A22", "#3F7A2C", "#559A38", "#71B54A", "#94CC69"]
 BRIEF = ["#4E2E1C", "#6F4127", "#8E5632", "#AE7042", "#C98F5B"]
 BOX = ["#7A5A2E", "#B48B4D", "#C9A060", "#DBB677", "#EACB93"]
+PLUM = ["#3E2C5E", "#57427F", "#6E58A0", "#8A75BC", "#A996D4"]
 PINK = ["#B5667A", "#F2B8C6", "#FAD3DC", "#FFFFFF"]
 
 
@@ -170,14 +171,23 @@ def icon_productos():
 
 
 def icon_miespacio():
+    """Silueta de una persona (busto)."""
     img = canvas()
-    shadow(img, 12, 22, 9, 1.4)
-    paint(img, rect(15, 4, 18, 10), TERRA)
-    paint(img, rect(5, 11, 19, 21.5), CREAM)
-    paint(img, poly([(2.5, 12.5), (12, 3.5), (21.5, 12.5), (19.5, 13), (12, 6), (4.5, 13)]) | poly([(4.5, 13), (12, 6), (19.5, 13)]), TERRA, lift=0.05)
-    paint(img, rect(10, 15, 14, 21.5), WOOD)
-    paint(img, rect(15, 14, 18, 17), SKYG)
-    paint(img, rect(6, 14, 9, 17), SKYG)
+    shadow(img, 12, 22.2, 8.5, 1.3)
+    body = ellipse(12, 22.5, 8.2, 8.6) & rect(0, 13.5, 24, 22)
+    paint(img, body, PLUM)
+    paint(img, rect(10.5, 11, 13.5, 14.5), PLUM, outline=False, lift=-0.1)
+    ball(img, 12, 8, 4.8, PLUM)
+    return img
+
+
+def icon_colabora():
+    """Corazón: hazte socio o apoya a AlVelAl."""
+    img = canvas()
+    shadow(img, 12, 22, 8, 1.4)
+    heart = ellipse(8.3, 9.6, 4.4, 4.4) | ellipse(15.7, 9.6, 4.4, 4.4) | poly([(4.1, 11), (19.9, 11), (12, 20.8)])
+    paint(img, heart, RED)
+    paint(img, ellipse(8, 8, 1.6, 1.1), ["#F09A7E", "#F9C3B0", "#FFE3D8", "#FFFFFF"], outline=False)
     return img
 
 
@@ -277,6 +287,7 @@ SECTIONS = {
     "mapa": (("#7FC3F0", "#C8E7FB", "#4E9BCF"), icon_mapa),
     "productos": (("#E59A72", "#F5C9B0", "#BF6E46"), icon_productos),
     "miespacio": (("#B9A8DC", "#E0D7F3", "#8F7BC2"), icon_miespacio),
+    "colabora": (("#EE9AAE", "#FAD3DC", "#C9667E"), icon_colabora),
 }
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
 
