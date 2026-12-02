@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { saveSettings } from "@/lib/actions/admin";
-import type { AppSettings } from "@/lib/types";
+import { CONTACT_FIELDS, type AppSettings } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
 
 export function SettingsForm({ settings }: { settings: AppSettings }) {
@@ -24,6 +24,21 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         {t("home_text_en")}
         <textarea name="home_text_en" rows={2} defaultValue={settings.home_text.en} className="rounded-xl border-[1.5px] border-linea p-3 font-normal" />
       </label>
+      <fieldset className="flex flex-col gap-3 border-t-2 border-dashed border-borde pt-4">
+        <legend className="font-pixel text-lg">{t("contactTitle")}</legend>
+        <p className="text-[14px] text-gris">{t("contactHelp")}</p>
+        {CONTACT_FIELDS.map((k) => (
+          <label key={k} className={labelCls}>
+            {t(k)}
+            <input
+              className={inputCls}
+              type={k === "contact_email" ? "email" : k === "contact_phone" ? "tel" : "url"}
+              name={k}
+              defaultValue={settings[k]}
+            />
+          </label>
+        ))}
+      </fieldset>
       <fieldset className="flex flex-col gap-3 border-t-2 border-dashed border-borde pt-4">
         <legend className="font-pixel text-lg">{t("limitsTitle")}</legend>
         <p className="text-[14px] text-gris">{t("limitsHelp")}</p>

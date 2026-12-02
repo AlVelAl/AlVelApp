@@ -4,7 +4,7 @@ import { demoCategories } from "./demo/categories";
 import { demoMunicipalities } from "./demo/municipalities";
 import { buildDemoListings } from "./demo/listings";
 import { demoSettings } from "./data-defaults";
-import { DEFAULT_USER_SETTINGS, type AppNotification, type AppSettings, type Badge, type Category, type Listing, type Municipality, type Profile, type UserSettings } from "./types";
+import { DEFAULT_USER_SETTINGS, type Announcement, type AnnouncementKind, type AppNotification, type AppSettings, type Badge, type Category, type Listing, type Municipality, type Profile, type UserSettings } from "./types";
 
 /**
  * Punto único de acceso a los datos. Si Supabase está configurado lee de la
@@ -21,6 +21,12 @@ export async function getSettings(): Promise<AppSettings> {
     join_url: data.join_url ?? "",
     donate_url: data.donate_url ?? "",
     member_portal_url: data.member_portal_url ?? "",
+    web_url: data.web_url ?? demoSettings.web_url,
+    contact_email: data.contact_email ?? "",
+    contact_phone: data.contact_phone ?? "",
+    instagram_url: data.instagram_url ?? "",
+    facebook_url: data.facebook_url ?? "",
+    youtube_url: data.youtube_url ?? "",
     home_text: { es: data.home_text_es ?? "", en: data.home_text_en ?? "" },
     max_listings_per_day: data.max_listings_per_day ?? demoSettings.max_listings_per_day,
     max_messages_per_day: data.max_messages_per_day ?? demoSettings.max_messages_per_day,
@@ -212,6 +218,45 @@ export async function getUserSettings(uid: string): Promise<UserSettings> {
   if (!sb) return DEFAULT_USER_SETTINGS;
   const { data } = await sb.from("user_settings").select("*").eq("profile_id", uid).maybeSingle();
   return data ? { ...DEFAULT_USER_SETTINGS, ...data } : DEFAULT_USER_SETTINGS;
+}
+
+// Los mismos avisos de ejemplo que mete la migración 0004 (para la versión sin base de datos)
+const DEMO_ANNOUNCEMENTS: Announcement[] = [
+  { id: 1, kind: "convocatoria", title: "Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad", body: "Aviso de prueba. Ayudas para plantar setos, islas de biodiversidad y charcas en fincas del territorio. Plazo hasta el 31 de enero.", url: "/servicios/convocatorias", created_at: new Date(Date.now() - 864e5).toISOString() },
+  { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+  { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una sembradora directa libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios.", url: "/servicios/maquinaria", created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
+];
+
+/** Avisos de AlVelAl (los publica el equipo desde el panel). Públicos. */
+export async function getAnnouncements(opts: { limit?: number; kind?: AnnouncementKind; sinceDays?: number } = {}): Promise<Announcement[]> {
+  const sb = await createClient();
+  if (!sb) {
+    const l = DEMO_ANNOUNCEMENTS.filter((a) => !opts.kind || a.kind === opts.kind);
+    return l.slice(0, opts.limit ?? 20);
+  }
+  // "*" para que funcione también antes de añadir la columna kind (migración 0004)
+  let q = sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(opts.limit ?? 20);
+  if (opts.kind) q = q.eq("kind", opts.kind);
+  if (opts.sinceDays) q = q.gte("created_at", new Date(Date.now() - opts.sinceDays * 864e5).toISOString());
+  const { data } = await q;
+  return ((data ?? []) as Partial<Announcement>[]).map((a) => ({
+    id: a.id!,
+    title: a.title!,
+    body: a.body ?? null,
+    url: a.url ?? null,
+    kind: (a.kind as AnnouncementKind) ?? "aviso",
+    created_at: a.created_at!,
+  }));
+}
+
+export async function getAnnouncement(id: number): Promise<Announcement | null> {
+  const sb = await createClient();
+  if (!Number.isFinite(id)) return null;
+  if (!sb) return DEMO_ANNOUNCEMENTS.find((a) => a.id === id) ?? null;
+  const { data } = await sb.from("announcements").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  const a = data as Partial<Announcement>;
+  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", created_at: a.created_at! };
 }
 
 export async function getNotifications(limit = 60): Promise<AppNotification[]> {

@@ -30,7 +30,7 @@ export function BottomNav() {
                 >
                   <PixelIcon name={s.icon} px={2} className={active ? "" : "opacity-80 saturate-[0.85]"} />
                 </span>
-                <span className="w-full truncate px-0.5 text-center">{t(`${s.id}.short`)}</span>
+                <span className="w-full truncate px-0.5 text-center">{t.has(`${s.id}.nav`) ? t(`${s.id}.nav` as "tablon.short") : t(`${s.id}.short`)}</span>
               </Link>
             </li>
           );

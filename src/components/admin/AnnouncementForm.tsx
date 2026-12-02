@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createAnnouncement } from "@/lib/actions/settings";
+import { ANNOUNCEMENT_KINDS } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
 
 export function AnnouncementForm() {
@@ -9,6 +10,14 @@ export function AnnouncementForm() {
   const [state, action, pending] = useActionState(createAnnouncement, undefined);
   return (
     <form action={action} className="pixel-box flex flex-col gap-4 bg-papel p-4" key={state?.ok ? Date.now() : "form"}>
+      <label className={labelCls}>
+        {t("kindLabel")}
+        <select name="kind" className={inputCls} defaultValue="aviso">
+          {ANNOUNCEMENT_KINDS.map((k) => (
+            <option key={k} value={k}>{t(`kinds.${k}`)}</option>
+          ))}
+        </select>
+      </label>
       <label className={labelCls}>
         {t("titleLabel")}
         <input className={inputCls} name="title" required minLength={3} maxLength={120} placeholder={t("titlePlaceholder")} />

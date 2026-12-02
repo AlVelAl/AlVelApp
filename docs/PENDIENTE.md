@@ -39,10 +39,11 @@ Sin subdominio propio, Resend solo entrega correos al correo con el que se creó
 
 Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supabase/pegar-ajustes-avisos.sql`, lo ejecutó Claude). Falta que Miguel lo pruebe y dé el visto bueno. Los avisos al móvil (push) quedan para más adelante.
 
-## Rediseño visual: hecho, falta el visto bueno de Miguel
+## Servicios y avisos de AlVelAl en el inicio: hecho, falta activarlo
 
-- Mirar la apertura y el inicio en el móvil y en el ordenador.
-- Decir si vale la fuente VT323 o si prefiere la VCR OSD Mono original (en ese caso, mandar el archivo).
+- Ejecutar en Supabase `supabase/pegar-avisos-alvelal.sql` (tipos de aviso, datos de contacto y 3 avisos de ejemplo que no se mandan a la campanita). Hasta entonces la app funciona, pero los avisos salen todos como «Aviso» y no se pueden guardar la web, redes y contacto.
+- Rellenar en el panel (Configuración) el correo, teléfono y redes de la asociación.
+- Mandar el logo oficial de la certificación ecorregenerativa si se quiere usar en su burbuja.
 
 ## Dudas para más adelante
 

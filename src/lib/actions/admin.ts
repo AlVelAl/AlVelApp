@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { CONTACT_FIELDS } from "@/lib/types";
 import type { FormState } from "./auth";
 
 // Todas estas acciones pasan por los permisos de la base de datos:
@@ -33,18 +34,19 @@ export async function toggleBadge(fd: FormData) {
 export async function saveSettings(_: FormState, fd: FormData): Promise<FormState> {
   const sb = await createClient();
   if (!sb) return { error: "demo" };
-  const { error } = await sb
-    .from("app_settings")
-    .update({
-      join_url: str(fd, "join_url") || null,
-      donate_url: str(fd, "donate_url") || null,
-      member_portal_url: str(fd, "member_portal_url") || null,
-      home_text_es: str(fd, "home_text_es") || null,
-      home_text_en: str(fd, "home_text_en") || null,
-      ...limits(fd),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", 1);
+  const base = {
+    join_url: str(fd, "join_url") || null,
+    donate_url: str(fd, "donate_url") || null,
+    member_portal_url: str(fd, "member_portal_url") || null,
+    home_text_es: str(fd, "home_text_es") || null,
+    home_text_en: str(fd, "home_text_en") || null,
+    ...limits(fd),
+    updated_at: new Date().toISOString(),
+  };
+  const contact = Object.fromEntries(CONTACT_FIELDS.map((k) => [k, str(fd, k) || null]));
+  let { error } = await sb.from("app_settings").update({ ...base, ...contact }).eq("id", 1);
+  // Antes de aplicar la migración 0004 no existen las columnas de contacto: se guarda el resto.
+  if (error && /column/.test(error.message)) ({ error } = await sb.from("app_settings").update(base).eq("id", 1));
   if (error) return { error: "saveFailed" };
   revalidatePath("/", "layout");
   return { ok: "saved" };

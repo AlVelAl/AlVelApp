@@ -80,6 +80,7 @@ const sep = "\n\n";
 const m1 = readFileSync("supabase/migrations/0001_base.sql", "utf8");
 const m2 = readFileSync("supabase/migrations/0002_fase2.sql", "utf8");
 const m3 = readFileSync("supabase/migrations/0003_ajustes_avisos.sql", "utf8");
+const m4 = readFileSync("supabase/migrations/0004_avisos_alvelal.sql", "utf8");
 const seed = out.join("\n");
 const header = (what: string) =>
   [
@@ -92,7 +93,7 @@ const header = (what: string) =>
   ].join("\n");
 writeFileSync(
   "supabase/pegar-en-supabase.sql",
-  [header("todo: estructura (0001 + 0002 + 0003) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, seed].join(sep),
+  [header("todo: estructura (0001 a 0004) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, seed].join(sep),
 );
 writeFileSync(
   "supabase/pegar-fase2.sql",
@@ -101,5 +102,9 @@ writeFileSync(
 writeFileSync(
   "supabase/pegar-ajustes-avisos.sql",
   [header("los ajustes y avisos (0003). Para el proyecto que ya tiene la Fase 2"), m3].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-avisos-alvelal.sql",
+  [header("los tipos de aviso de AlVelAl (0004). Para el proyecto que ya tiene los ajustes y avisos"), m4].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

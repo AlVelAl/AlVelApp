@@ -19,10 +19,15 @@ export const LINE_ICONS = {
   search: "M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.3 15.3L20 20",
   star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z",
   user: "M12 4a4 4 0 100 8 4 4 0 000-8zM4.5 20a7.5 7.5 0 0115 0",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  camera: "M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM17 6.8v.4",
+  facebook: "M14 8h2V4.5h-2.5A3.5 3.5 0 0010 8v2.5H8V14h2v6h3.5v-6H16l.5-3.5h-3V8.5a.5.5 0 01.5-.5z",
+  play: "M4 7a3 3 0 013-3h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3zM10 9l5 3-5 3z",
 } as const;
 
 export const ART_ICONS = [
-  "tablon", "alvelal", "mapa", "productos", "miespacio", "colabora",
+  "tablon", "alvelal", "mapa", "productos", "miespacio", "colabora", "servicios",
+  "convocatorias", "asesoramiento", "maquinaria", "certificacion",
   "producto", "servicio", "empleo", "otros",
 ] as const;
 

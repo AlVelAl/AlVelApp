@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { ListingsMode } from "@/lib/types";
+import { ANNOUNCEMENT_KINDS, type ListingsMode } from "@/lib/types";
 import type { FormState } from "./auth";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -83,12 +83,16 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
   const url = str(fd, "url");
   if (title.length < 3) return { error: "titleShort" };
   if (url && !/^(https?:\/\/|\/)/.test(url)) return { error: "badUrl" };
-  const { error } = await ctx.sb.from("announcements").insert({
+  const kind = (ANNOUNCEMENT_KINDS as string[]).includes(str(fd, "kind")) ? str(fd, "kind") : "aviso";
+  const row = {
     title: title.slice(0, 120),
     body: str(fd, "body").slice(0, 1000) || null,
     url: url || null,
     created_by: ctx.user.id,
-  });
+  };
+  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind });
+  // Si todavía no se ha aplicado la migración 0004 (sin columna kind), se envía sin tipo.
+  if (error && /kind/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert(row));
   if (error) return { error: "saveFailed" };
   revalidatePath("/", "layout");
   return { ok: "sent" };

@@ -9,11 +9,11 @@ export default async function AdminAnnouncements({ params }: { params: Promise<{
   if (!sb) return null;
   const { data } = await sb
     .from("announcements")
-    .select("id, title, body, url, created_at, author:profiles(public_name)")
+    .select("*, author:profiles(public_name)")
     .order("created_at", { ascending: false })
     .limit(30);
   const rows = (data ?? []) as unknown as {
-    id: number; title: string; body: string | null; url: string | null; created_at: string; author: { public_name: string } | null;
+    id: number; title: string; body: string | null; url: string | null; kind?: string; created_at: string; author: { public_name: string } | null;
   }[];
   const fmt = new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" });
   return (
@@ -26,13 +26,13 @@ export default async function AdminAnnouncements({ params }: { params: Promise<{
         {rows.map((r) => (
           <li key={r.id} className="flex items-start gap-3 rounded-lg border-[1.5px] border-linea bg-papel p-2 text-[14px]">
             <div className="min-w-0 flex-1">
-              <p className="font-bold">{r.title}</p>
+              <p className="font-bold">{t(`kinds.${(r.kind ?? "aviso") as "aviso"}`)} · {r.title}</p>
               {r.body ? <p className="whitespace-pre-line">{r.body}</p> : null}
               <p className="text-gris">{r.author?.public_name ?? "—"} · {fmt.format(new Date(r.created_at))}</p>
             </div>
             <form action={deleteAnnouncement}>
               <input type="hidden" name="id" value={r.id} />
-              <button className="h-10 border-2 border-tierra px-3 font-bold text-tierra">{t("delete")}</button>
+              <button className="h-10 rounded-lg border-[1.5px] border-tierra px-3 font-bold text-tierra">{t("delete")}</button>
             </form>
           </li>
         ))}

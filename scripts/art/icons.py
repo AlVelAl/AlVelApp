@@ -243,6 +243,84 @@ def icon_otros():
     return img
 
 
+def icon_servicios():
+    """Caja de herramientas con una llave y un brote."""
+    img = canvas()
+    shadow(img, 12, 22, 10, 1.4)
+    handle = rect(8, 4, 16, 9) & ~rect(10, 6, 14, 9)
+    paint(img, handle, STEEL)
+    paint(img, rect(14.5, 2.5, 16.5, 9), LEAF, outline=False)
+    paint(img, ellipse(18, 3.5, 2.2, 1.3), LEAF)
+    paint(img, rect(2.5, 8.5, 21.5, 20.5), RED)
+    paint(img, rect(2.5, 12.5, 21.5, 14), ["#5E1A12", "#7A2318", "#8E2B1F", "#A1342A"], outline=False)
+    paint(img, rect(10, 11.5, 14, 15), GOLD)
+    return img
+
+
+def icon_convocatorias():
+    """Documento con sello y monedas: convocatorias de ayudas."""
+    img = canvas()
+    shadow(img, 12, 22, 10, 1.4)
+    paint(img, rect(3.5, 2.5, 16.5, 20), PAPER, lift=0.1)
+    for y in (6, 9, 12):
+        img[y, 6:14, :3] = hex2rgb("#9C9578")
+    ball(img, 7.5, 16, 2.6, RED, outline=False)
+    for i, y in enumerate((20, 18, 16, 14)):
+        paint(img, ellipse(17, y, 4.6, 1.9), GOLD, lift=0.1 * i)
+    img[13:15, 16:18, :3] = hex2rgb("#F7DF86")
+    return img
+
+
+def icon_asesoramiento():
+    """Dos bocadillos de conversación."""
+    img = canvas()
+    shadow(img, 12, 22.2, 9, 1.3)
+    big = ellipse(10, 9, 8, 6) | poly([(5, 12), (4, 18), (10, 14)])
+    paint(img, big, CREAM)
+    for x in (6, 10, 14):
+        img[9, x:x + 2, :3] = hex2rgb("#8E7E62")
+    small = ellipse(16, 15.5, 5.6, 4.2) | poly([(18, 18), (21, 21.5), (14.5, 19)])
+    paint(img, small, LEAF, lift=0.15)
+    return img
+
+
+def icon_maquinaria():
+    return icon_servicio()
+
+
+def icon_certificacion():
+    """Árbol con órbitas de átomo, como el sello de la certificación ecorregenerativa."""
+    img = canvas()
+    xs, ys = grid()
+    orbits = []
+    for ang in (0.62, -0.62):
+        c, s_ = np.cos(ang), np.sin(ang)
+        u = (xs - 12) * c + (ys - 12.5) * s_
+        v = -(xs - 12) * s_ + (ys - 12.5) * c
+        r = np.sqrt((u / 10.6) ** 2 + (v / 4.0) ** 2)
+        orbits.append(np.abs(r - 1) < 0.13)
+    orbit = orbits[0] | orbits[1]
+    img[orbit, :3] = hex2rgb("#245873")
+    img[orbit, 3] = 255
+    paint(img, poly([(11.2, 20.5), (12.8, 20.5), (12.6, 14), (11.4, 14)]), WOOD, outline=False)
+    crown = canvas()
+    for cx, cy, r in ((9.4, 11.2, 3.2), (12, 8.8, 3.9), (14.6, 11.2, 3.2)):
+        ball(crown, cx, cy, r, LEAF, outline=False)
+    m = crown[..., 3] > 0
+    img[m] = crown[m]
+    front = orbit & (ys > 12.5) & ~m
+    front |= orbit & (ys > 12.5)
+    img[front, :3] = hex2rgb("#245873")
+    img[front, 3] = 255
+    ball(img, 20.6, 7.6, 1.5, GOLD, outline=False)
+    ball(img, 3.6, 17.4, 1.5, GOLD, outline=False)
+    return img
+
+
+def icon_vacio():
+    return canvas()
+
+
 def sphere(palette, icon, n=38):
     """Burbuja del inicio con su icono dentro."""
     base, light, shade = palette
@@ -288,6 +366,12 @@ SECTIONS = {
     "productos": (("#E59A72", "#F5C9B0", "#BF6E46"), icon_productos),
     "miespacio": (("#B9A8DC", "#E0D7F3", "#8F7BC2"), icon_miespacio),
     "colabora": (("#EE9AAE", "#FAD3DC", "#C9667E"), icon_colabora),
+    "servicios": (("#9AB0D8", "#D6E0F2", "#6A82B4"), icon_servicios),
+    "asociacion": (("#5A9A4C", "#A8D08E", "#3A7234"), icon_vacio),
+    "convocatorias": (("#F0C46C", "#FAE6B4", "#C2933A"), icon_convocatorias),
+    "asesoramiento": (("#8FC7B8", "#D2ECE4", "#5E9E8C"), icon_asesoramiento),
+    "maquinaria": (("#A9C97A", "#DCEBC4", "#7A9E4E"), icon_maquinaria),
+    "certificacion": (("#8EC3D9", "#D3EAF3", "#5A97B3"), icon_certificacion),
 }
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
 

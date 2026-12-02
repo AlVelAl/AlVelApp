@@ -5,7 +5,8 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { Filters } from "@/components/tablon/Filters";
 import { ListingCard } from "@/components/tablon/ListingCard";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { getCategories, getListings, getMunicipalities, isFeatured, type ListingFilters } from "@/lib/data";
+import { AnnouncementCard } from "@/components/avisos/AnnouncementCard";
+import { getAnnouncements, getCategories, getListings, getMunicipalities, isFeatured, type ListingFilters } from "@/lib/data";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "sections" });
@@ -26,12 +27,16 @@ export default async function TablonPage({
   const filters: ListingFilters = {
     tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q: one("q"), verif: one("verif"),
   };
-  const [t, ts, categories, municipalities, listings] = await Promise.all([
+  const filtered = Object.values(filters).some(Boolean);
+  const [t, ts, tn, categories, municipalities, listings, news] = await Promise.all([
     getTranslations("tablon"),
     getTranslations("sections"),
+    getTranslations("alvelalNews"),
     getCategories(),
     getMunicipalities(),
     getListings(filters),
+    // Los avisos de AlVelAl salen arriba cuando no se está filtrando
+    filtered ? Promise.resolve([]) : getAnnouncements({ limit: 3, sinceDays: 60 }),
   ]);
 
   return (
@@ -54,6 +59,15 @@ export default async function TablonPage({
         <Suspense>
           <Filters categories={categories} municipalities={municipalities} />
         </Suspense>
+
+        {news.length ? (
+          <section aria-labelledby="alvelal-news" className="flex flex-col gap-3">
+            <h2 id="alvelal-news" className="font-pixel text-[17px]">{tn("title")}</h2>
+            {news.map((a) => (
+              <AnnouncementCard key={a.id} a={a} />
+            ))}
+          </section>
+        ) : null}
 
         <section aria-labelledby="results" className="flex flex-col gap-3.5">
           <h2 id="results" className="flex items-baseline justify-between">

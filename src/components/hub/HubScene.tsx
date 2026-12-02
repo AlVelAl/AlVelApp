@@ -9,8 +9,9 @@ export const SEEN_KEY = "alvelapp-carga-vista";
 /**
  * Inicio de Alvelapp.
  * Primera visita de la sesión: el cielo está cubierto de nubes; se abren hacia
- * los lados y aparecen el logo de AlVelAl y el lema. Después el logo sube y,
- * sobre el mismo paisaje, salen las burbujas y las opciones de siempre.
+ * los lados y aparecen el logo de AlVelAl y el lema. Después el logo se encoge
+ * hasta quedar dentro de la burbuja del centro («La asociación»), el lema baja
+ * bajo las burbujas y salen las demás burbujas y el tablón de avisos.
  * Se puede saltar con un toque. Con "reducir movimiento", va directo al menú.
  */
 type Phase = "cubierto" | "abriendo" | "logo" | "menu";
@@ -19,6 +20,7 @@ const MIN_COVER_MS = 900;
 const MAX_WAIT_MS = 3000;
 const OPEN_MS = 1900;
 const LOGO_MS = 1300;
+const LOGO_IN_SPHERE = 0.8; // ancho del logo dentro de la burbuja del centro
 
 // Nubes que tapan el cielo: 8 filas x 5. Posiciones fijas (iguales en servidor y navegador).
 const NUBES = Array.from({ length: 40 }, (_, i) => {
@@ -39,20 +41,30 @@ const NUBES = Array.from({ length: 40 }, (_, i) => {
   };
 });
 
-export function HubScene({ top, panel }: { top: React.ReactNode; panel: React.ReactNode }) {
+export function HubScene({ top, board }: { top: React.ReactNode; board: React.ReactNode }) {
   const t = useTranslations("hub");
   const [phase, setPhase] = useState<Phase>("cubierto");
-  const [heroShift, setHeroShift] = useState(0);
-  const hero = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState({ lx: 0, ly: 0, ls: 2.5, my: 0 });
+  const centerRef = useRef<HTMLDivElement>(null);
+  const mottoBox = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
 
-  // Cuánto hay que bajar el logo para que quede en el centro de la pantalla durante la intro.
+  // Dónde tienen que estar el logo y el lema durante la intro (en el centro de la pantalla).
   useLayoutEffect(() => {
     const measure = () => {
-      const el = hero.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      setHeroShift(window.innerHeight / 2 - (r.top + window.scrollY + r.height / 2));
+      const c = centerRef.current?.getBoundingClientRect();
+      const m = mottoBox.current?.getBoundingClientRect();
+      if (!c || !m || !c.width) return;
+      const vw = window.innerWidth;
+      const cy = window.innerHeight / 2 - 30;
+      const introW = Math.min(vw * 0.78, 380);
+      const introH = (introW * 349) / 900;
+      setShift({
+        lx: vw / 2 - (c.left + c.width / 2),
+        ly: cy - (c.top + window.scrollY + c.height / 2),
+        ls: introW / (c.width * LOGO_IN_SPHERE),
+        my: cy + introH / 2 + 18 - (m.top + window.scrollY),
+      });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -104,6 +116,29 @@ export function HubScene({ top, panel }: { top: React.ReactNode; panel: React.Re
   const intro = phase !== "menu";
   const cloudsGone = phase === "logo" || phase === "menu";
   const ease = "cubic-bezier(.62,.04,.28,1)";
+  const heroFade = `opacity 900ms ease-out ${phase === "abriendo" ? "500ms" : "0ms"}`;
+
+  const logo = (
+    <span
+      data-intro-hero
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      style={{
+        transform: intro ? `translate(${shift.lx}px, ${shift.ly}px) scale(${shift.ls})` : "none",
+        opacity: phase === "cubierto" ? 0 : 1,
+        transition: `transform 1200ms ${ease}, ${heroFade}`,
+      }}
+    >
+      <Image
+        src="/brand/alvelal-blanco.webp"
+        alt="AlVelAl"
+        width={900}
+        height={349}
+        priority
+        className="h-auto drop-shadow-[0_1px_3px_rgb(20_60_20/0.55)]"
+        style={{ width: `${LOGO_IN_SPHERE * 100}%` }}
+      />
+    </span>
+  );
 
   return (
     <>
@@ -147,50 +182,40 @@ export function HubScene({ top, panel }: { top: React.ReactNode; panel: React.Re
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-2" onClick={intro ? skip : undefined}>
-        <div
-          data-intro-menu
-          className="transition-[opacity,transform] duration-700"
-          style={{ opacity: intro ? 0 : 1 }}
-        >
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 overflow-x-clip px-4 pt-2 lg:max-w-6xl" onClick={intro ? skip : undefined}>
+        <div data-intro-menu className="mx-auto w-full max-w-3xl transition-opacity duration-700" style={{ opacity: intro ? 0 : 1 }}>
           {top}
         </div>
 
-        {/* Logo de AlVelAl y lema: centrados durante la intro, arriba en el menú */}
-        <div
-          ref={hero}
-          data-intro-hero
-          className="flex flex-col items-center gap-1 text-center"
-          style={{
-            transform: intro ? `translateY(${heroShift}px) scale(1.45)` : "none",
-            opacity: phase === "cubierto" ? 0 : 1,
-            transition: `transform 1100ms ${ease}, opacity 900ms ease-out ${phase === "abriendo" ? "500ms" : "0ms"}`,
-          }}
-        >
-          <Image
-            src="/brand/alvelal-blanco.webp"
-            alt="AlVelAl"
-            width={900}
-            height={349}
-            priority
-            className="h-auto w-[min(62vw,280px)] drop-shadow-[0_2px_10px_rgb(25_55_100/0.45)]"
-          />
-          <p className="font-pixel text-[19px] leading-tight text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.7)]">
-            {t("motto")}
-          </p>
-        </div>
-
-        <div
-          data-intro-menu
-          className="flex flex-col gap-4"
-          style={{
-            opacity: intro ? 0 : 1,
-            transform: intro ? "translateY(24px)" : "none",
-            transition: `opacity 800ms ease-out 250ms, transform 900ms ${ease} 250ms`,
-          }}
-        >
-          <HubOrbit />
-          {panel}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)_minmax(0,1fr)] lg:gap-8">
+          <div className="hidden lg:block" />
+          <div className="flex flex-col items-center gap-5">
+            <HubOrbit intro={intro} logo={logo} centerRef={centerRef} />
+            {/* El lema: en el centro con el logo durante la intro; luego, bajo las burbujas */}
+            <div ref={mottoBox} className="w-full">
+              <p
+                data-intro-hero
+                className="text-center font-pixel text-[21px] leading-tight lg:whitespace-nowrap lg:text-[24px] text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.75)]"
+                style={{
+                  transform: intro ? `translateY(${shift.my}px) scale(1.12)` : "none",
+                  opacity: phase === "cubierto" ? 0 : 1,
+                  transition: `transform 1200ms ${ease}, ${heroFade}`,
+                }}
+              >
+                {t("motto")}
+              </p>
+            </div>
+          </div>
+          <div
+            data-intro-menu
+            className="lg:mt-4"
+            style={{
+              opacity: intro ? 0 : 1,
+              transition: "opacity 800ms ease-out 450ms",
+            }}
+          >
+            {board}
+          </div>
         </div>
       </div>
     </>

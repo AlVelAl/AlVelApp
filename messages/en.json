@@ -20,16 +20,17 @@
       "long": "Board"
     },
     "alvelal": {
-      "short": "AlVelAl",
-      "long": "AlVelAl: services and projects"
+      "short": "The association",
+      "long": "The association",
+      "nav": "Association"
     },
     "mapa": {
       "short": "Map",
       "long": "Living map"
     },
     "productos": {
-      "short": "Products",
-      "long": "Regenerative products"
+      "short": "4R businesses",
+      "long": "4R businesses"
     },
     "miespacio": {
       "short": "My space",
@@ -38,11 +39,14 @@
     "colabora": {
       "short": "Support",
       "long": "Support AlVelAl"
+    },
+    "servicios": {
+      "short": "Services",
+      "long": "AlVelAl services"
     }
   },
   "hub": {
     "greeting": "Hello, neighbour!",
-    "dragHint": "Drag the bubbles to spin them and tap one to go in. The one in the middle is AlVelAl.",
     "motto": "Regenerating land, rooting people",
     "skip": "Skip the intro",
     "loading": "Loading Alvelapp"
@@ -435,8 +439,8 @@
       "join_url": "«Become a member» link",
       "donate_url": "«Support / Donate» link",
       "member_portal_url": "Current member portal link",
-      "home_text_es": "Home text (Spanish)",
-      "home_text_en": "Home text (English)",
+      "home_text_es": "Introduction, on «The association» (Spanish)",
+      "home_text_en": "Introduction, on «The association» (English)",
       "save": "Save",
       "saved": "Saved! It's live in the app.",
       "error": "Couldn't save.",
@@ -445,7 +449,15 @@
       "max_listings_per_day": "Listings per person per day",
       "max_messages_per_day": "Messages per person per day",
       "reports_to_hide": "Reports that hide a listing",
-      "expiry_notice_days": "Days of notice before expiry"
+      "expiry_notice_days": "Days of notice before expiry",
+      "contactTitle": "The association: website, social media and contact",
+      "contactHelp": "Shown on «The association» page. Leave blank what you don't want to show.",
+      "web_url": "Website",
+      "contact_email": "Contact email",
+      "contact_phone": "Contact phone",
+      "instagram_url": "Instagram (link)",
+      "facebook_url": "Facebook (link)",
+      "youtube_url": "YouTube (link)"
     },
     "categories": {
       "help": "Rename, deactivate unused ones or add new ones. Changes show up on the board right away.",
@@ -512,6 +524,12 @@
         "badUrl": "The link must start with https://",
         "saveFailed": "Couldn't send it.",
         "notLoggedIn": "Sign in first."
+      },
+      "kindLabel": "Type",
+      "kinds": {
+        "aviso": "Notice",
+        "convocatoria": "Call",
+        "jornada": "Event"
       }
     }
   },
@@ -664,5 +682,103 @@
     "donateTitle": "Support / Donate",
     "donateText": "A contribution, big or small, helps sustain the projects on the ground.",
     "opens": "Opens in a new page"
+  },
+  "servicios": {
+    "subtitle": "What AlVelAl offers members and farms",
+    "intro": "Pick a service to see what it is about. Soon you will be able to request it right here.",
+    "close": "Close services",
+    "back": "All services",
+    "howTitle": "How do I request it?",
+    "howText": "Soon you will be able to request it in the app. Meanwhile, get in touch with the AlVelAl team.",
+    "contact": "Contact AlVelAl",
+    "convocatorias": {
+      "title": "Calls for funding",
+      "label": "Calls",
+      "short": "Funds and grants opened by AlVelAl",
+      "text": "AlVelAl opens calls for funding for regenerative projects on farms and in villages of the territory.",
+      "points": [
+        "Deadlines and requirements of each call",
+        "A bell notification when a new one opens",
+        "Later: apply from the app"
+      ],
+      "openTitle": "Published calls",
+      "none": "There are no published calls right now."
+    },
+    "asesoramiento": {
+      "title": "Advice",
+      "label": "Advice",
+      "short": "Technical support for your farm or business",
+      "text": "The technical team helps you move to regenerative practices: soil, water, cover crops, biodiversity and sales.",
+      "points": [
+        "Farm visits and assessment",
+        "Regenerative management plans",
+        "Training and workshops"
+      ]
+    },
+    "maquinaria": {
+      "title": "Machinery bank",
+      "label": "Machinery",
+      "short": "Shared machinery for members",
+      "text": "Shared machinery that members can book to work their farms without having to buy it.",
+      "points": [
+        "Seed drills, mowers and other tools",
+        "Booking by dates",
+        "Later: availability calendar in the app"
+      ]
+    },
+    "certificacion": {
+      "title": "Eco-regenerative certification",
+      "label": "Certification",
+      "short": "The label for regenerative farms and products",
+      "text": "The eco-regenerative certification recognises farms and businesses that regenerate soil, water and biodiversity.",
+      "points": [
+        "Requirements and steps to get it",
+        "Support throughout the process",
+        "Your business featured on the board and in 4R businesses"
+      ]
+    }
+  },
+  "alvelalNews": {
+    "title": "AlVelAl news",
+    "kinds": {
+      "aviso": "Notice",
+      "convocatoria": "Call",
+      "jornada": "Event"
+    },
+    "back": "Back to the board",
+    "more": "More information",
+    "empty": "No news yet.",
+    "seeBoard": "See the whole board"
+  },
+  "asociacion": {
+    "subtitle": "What AlVelAl is, website, social media and contact",
+    "whoTitle": "Who we are",
+    "who": "AlVelAl is a regenerative agriculture association in south-eastern Spain, in the Altiplano de Granada, Los Vélez, Alto Almanzora, North-west Murcia and Guadix. It brings together farmers, herders, businesses and neighbours who want to bring life back to the land and the villages.",
+    "returnsTitle": "The 4 Returns",
+    "returns": {
+      "natural": {
+        "title": "Natural",
+        "text": "Living soil, water and biodiversity."
+      },
+      "economico": {
+        "title": "Economic",
+        "text": "Farms and businesses that thrive."
+      },
+      "social": {
+        "title": "Social",
+        "text": "Jobs, community and lively villages."
+      },
+      "inspiracion": {
+        "title": "Inspiration",
+        "text": "Pride and the will to care for the land."
+      }
+    },
+    "contactTitle": "Website, social media and contact",
+    "links": {
+      "web": "AlVelAl website",
+      "services": "Services",
+      "colabora": "Support",
+      "members": "Members' area"
+    }
   }
 }

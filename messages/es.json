@@ -20,16 +20,17 @@
       "long": "Tablón"
     },
     "alvelal": {
-      "short": "AlVelAl",
-      "long": "AlVelAl: servicios y proyectos"
+      "short": "La asociación",
+      "long": "La asociación",
+      "nav": "Asociación"
     },
     "mapa": {
       "short": "Mapa",
       "long": "Mapa vivo"
     },
     "productos": {
-      "short": "Productos",
-      "long": "Productos regenerativos"
+      "short": "Empresas 4R",
+      "long": "Empresas 4R"
     },
     "miespacio": {
       "short": "Mi espacio",
@@ -38,11 +39,14 @@
     "colabora": {
       "short": "Colabora",
       "long": "Colabora con AlVelAl"
+    },
+    "servicios": {
+      "short": "Servicios",
+      "long": "Servicios de AlVelAl"
     }
   },
   "hub": {
     "greeting": "¡Hola, vecina, vecino!",
-    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar. La del centro es AlVelAl.",
     "motto": "Regenerando Tierra, enraizando gente",
     "skip": "Saltar la introducción",
     "loading": "Cargando Alvelapp"
@@ -435,8 +439,8 @@
       "join_url": "Enlace de «Hazte socio»",
       "donate_url": "Enlace de «Apoya / Dona»",
       "member_portal_url": "Enlace al portal de socios actual",
-      "home_text_es": "Texto de portada (español)",
-      "home_text_en": "Texto de portada (inglés)",
+      "home_text_es": "Texto de presentación, en «La asociación» (español)",
+      "home_text_en": "Texto de presentación, en «La asociación» (inglés)",
       "save": "Guardar",
       "saved": "¡Guardado! Ya se ve en la app.",
       "error": "No se ha podido guardar.",
@@ -445,7 +449,15 @@
       "max_listings_per_day": "Anuncios al día por persona",
       "max_messages_per_day": "Mensajes al día por persona",
       "reports_to_hide": "Denuncias que ocultan un anuncio",
-      "expiry_notice_days": "Días de aviso antes de caducar"
+      "expiry_notice_days": "Días de aviso antes de caducar",
+      "contactTitle": "La asociación: web, redes y contacto",
+      "contactHelp": "Salen en la página «La asociación». Deja en blanco lo que no quieras mostrar.",
+      "web_url": "Web",
+      "contact_email": "Correo de contacto",
+      "contact_phone": "Teléfono de contacto",
+      "instagram_url": "Instagram (enlace)",
+      "facebook_url": "Facebook (enlace)",
+      "youtube_url": "YouTube (enlace)"
     },
     "categories": {
       "help": "Cambia los nombres, desactiva las que no se usen o añade nuevas. Los cambios se ven al momento en el tablón.",
@@ -512,6 +524,12 @@
         "badUrl": "El enlace tiene que empezar por https://",
         "saveFailed": "No se ha podido enviar.",
         "notLoggedIn": "Entra en tu cuenta."
+      },
+      "kindLabel": "Tipo",
+      "kinds": {
+        "aviso": "Aviso",
+        "convocatoria": "Convocatoria",
+        "jornada": "Jornada"
       }
     }
   },
@@ -664,5 +682,103 @@
     "donateTitle": "Apoya / Dona",
     "donateText": "Una aportación, grande o pequeña, ayuda a sostener los proyectos en el territorio.",
     "opens": "Se abre en una página nueva"
+  },
+  "servicios": {
+    "subtitle": "Lo que AlVelAl ofrece a socios y fincas",
+    "intro": "Elige un servicio para ver en qué consiste. Más adelante podrás pedirlo directamente desde aquí.",
+    "close": "Cerrar servicios",
+    "back": "Todos los servicios",
+    "howTitle": "¿Cómo se pide?",
+    "howText": "Muy pronto podrás solicitarlo desde la app. Mientras tanto, ponte en contacto con el equipo de AlVelAl.",
+    "contact": "Contactar con AlVelAl",
+    "convocatorias": {
+      "title": "Convocatorias",
+      "label": "Convocatorias",
+      "short": "Fondos y ayudas que abre AlVelAl",
+      "text": "AlVelAl abre convocatorias de fondos para proyectos regenerativos en fincas y pueblos del territorio.",
+      "points": [
+        "Plazos y requisitos de cada convocatoria",
+        "Aviso en la campanita cuando se abre una nueva",
+        "Más adelante: presentar la solicitud desde la app"
+      ],
+      "openTitle": "Convocatorias publicadas",
+      "none": "Ahora mismo no hay convocatorias publicadas."
+    },
+    "asesoramiento": {
+      "title": "Asesoramiento",
+      "label": "Asesoramiento",
+      "short": "Apoyo técnico para tu finca o empresa",
+      "text": "El equipo técnico te acompaña para pasar a prácticas regenerativas: suelo, agua, cubiertas, biodiversidad y comercialización.",
+      "points": [
+        "Visitas y diagnóstico de la finca",
+        "Planes de manejo regenerativo",
+        "Formación y talleres"
+      ]
+    },
+    "maquinaria": {
+      "title": "Banco de maquinaria",
+      "label": "Maquinaria",
+      "short": "Maquinaria compartida para socios",
+      "text": "Maquinaria compartida que los socios pueden reservar para trabajar sus fincas sin tener que comprarla.",
+      "points": [
+        "Sembradoras, desbrozadoras y otros aperos",
+        "Reserva por fechas",
+        "Más adelante: calendario de disponibilidad en la app"
+      ]
+    },
+    "certificacion": {
+      "title": "Certificación ecorregenerativa",
+      "label": "Certificación",
+      "short": "El sello para fincas y productos regenerativos",
+      "text": "La certificación ecorregenerativa reconoce a las fincas y empresas que regeneran el suelo, el agua y la biodiversidad.",
+      "points": [
+        "Requisitos y pasos para conseguirla",
+        "Acompañamiento durante el proceso",
+        "Tu empresa destacada en el tablón y en Empresas 4R"
+      ]
+    }
+  },
+  "alvelalNews": {
+    "title": "Avisos de AlVelAl",
+    "kinds": {
+      "aviso": "Aviso",
+      "convocatoria": "Convocatoria",
+      "jornada": "Jornada"
+    },
+    "back": "Volver al tablón",
+    "more": "Más información",
+    "empty": "Todavía no hay avisos.",
+    "seeBoard": "Ver todo el tablón"
+  },
+  "asociacion": {
+    "subtitle": "Qué es AlVelAl, web, redes y contacto",
+    "whoTitle": "Quiénes somos",
+    "who": "AlVelAl es una asociación de agricultura regenerativa del sureste de España, en el Altiplano de Granada, Los Vélez, el Alto Almanzora, el Noroeste de Murcia y Guadix. Reúne a agricultores, ganaderos, empresas y vecinos que quieren devolver la vida a la tierra y a los pueblos.",
+    "returnsTitle": "Los 4 Retornos",
+    "returns": {
+      "natural": {
+        "title": "Natural",
+        "text": "Suelo vivo, agua y biodiversidad."
+      },
+      "economico": {
+        "title": "Económico",
+        "text": "Fincas y empresas que salen adelante."
+      },
+      "social": {
+        "title": "Social",
+        "text": "Empleo, comunidad y pueblos con vida."
+      },
+      "inspiracion": {
+        "title": "Inspiración",
+        "text": "Orgullo y ganas de cuidar el territorio."
+      }
+    },
+    "contactTitle": "Web, redes y contacto",
+    "links": {
+      "web": "Web de AlVelAl",
+      "services": "Servicios",
+      "colabora": "Colabora",
+      "members": "Zona de socios"
+    }
   }
 }

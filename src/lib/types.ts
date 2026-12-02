@@ -70,7 +70,10 @@ export type AppSettings = BoardLimits & {
   donate_url: string;
   member_portal_url: string;
   home_text: Localized;
-};
+} & AssociationContact;
+
+export const CONTACT_FIELDS = ["web_url", "contact_email", "contact_phone", "instagram_url", "facebook_url", "youtube_url"] as const;
+export type AssociationContact = Record<(typeof CONTACT_FIELDS)[number], string>;
 
 export type Profile = {
   id: string;
@@ -117,6 +120,17 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
 };
 
 export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio";
+
+export type AnnouncementKind = "aviso" | "convocatoria" | "jornada";
+export const ANNOUNCEMENT_KINDS: AnnouncementKind[] = ["aviso", "convocatoria", "jornada"];
+export type Announcement = {
+  id: number;
+  title: string;
+  body: string | null;
+  url: string | null;
+  kind: AnnouncementKind;
+  created_at: string;
+};
 
 export type AppNotification = {
   id: number;
