@@ -90,6 +90,29 @@ def chincheta():
     return img
 
 
+# Ovejas lejanas: pocas manchas de color, lana apagada (sin blanco puro) y sombra suave
+SHEEP = {"W": "#E2DCCB", "w": "#C8BFA8", "h": "#5A4F45", "l": "#7D7060", "S": (60, 50, 30, 60)}
+# 0: pastando (cabeza abajo)   1: con la cabeza levantada. Mira a la derecha.
+SHEEP_FRAMES = [
+    ["......", ".WWW..", "WWWWw.", "wwwwhh", ".l.lh.", ".SSSS."],
+    ["....hh", ".WWWh.", "WWWWw.", "wwww..", ".l.l..", ".SSSS."],
+]
+
+
+def sheep():
+    h, w = len(SHEEP_FRAMES[0]), len(SHEEP_FRAMES[0][0])
+    img = np.zeros((h, w * len(SHEEP_FRAMES), 4))
+    for f, fr in enumerate(SHEEP_FRAMES):
+        for y, row in enumerate(fr):
+            for x, ch in enumerate(row):
+                if ch == "S":
+                    img[y, f * w + x] = SHEEP["S"]
+                elif ch in SHEEP:
+                    img[y, f * w + x, :3] = hex2rgb(SHEEP[ch])
+                    img[y, f * w + x, 3] = 255
+    return img
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     save(birds(), f"{out}/pajaro.png")
@@ -97,4 +120,5 @@ if __name__ == "__main__":
     save(t, f"{out}/tractor.png")
     save(marco(), f"{out}/tablon-marco.png")
     save(chincheta(), f"{out}/chincheta.png")
+    save(sheep(), f"{out}/oveja.png")
     print("tractor", t.shape[1], t.shape[0])
