@@ -15,7 +15,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const admin = createAdminClient();
-  if (!admin || !emailConfigured()) return NextResponse.json({ skipped: "not_configured" });
+  if (!admin) return NextResponse.json({ skipped: "not_configured" });
+  const canEmail = emailConfigured();
 
   const { data: settings } = await admin.from("app_settings").select("expiry_notice_days").eq("id", 1).maybeSingle();
   const days = settings?.expiry_notice_days ?? 5;
@@ -36,8 +37,14 @@ export async function GET(req: Request) {
   const fmt = new Intl.DateTimeFormat("es", { dateStyle: "long", timeZone: "Europe/Madrid" });
   let sent = 0;
   for (const l of listings ?? []) {
+    // Aviso en la campanita (la base de datos respeta los ajustes de la persona).
+    await admin.rpc("notify_expiry", { lid: l.id });
+    const { data: prefs } = await admin.from("user_settings").select("email_expiry").eq("profile_id", l.author_id).maybeSingle();
     const { data: priv } = await admin.from("profiles_private").select("email").eq("id", l.author_id).maybeSingle();
-    if (!priv?.email) continue;
+    if (!canEmail || prefs?.email_expiry === false || !priv?.email) {
+      await admin.from("listings").update({ expiry_notified_at: new Date().toISOString() }).eq("id", l.id);
+      continue;
+    }
     const date = fmt.format(new Date(l.expires_at));
     const url = `${siteUrl()}/mi-espacio`;
     const res = await sendEmail({
@@ -50,9 +57,9 @@ export async function GET(req: Request) {
         { label: t("renew"), url },
       ),
     });
-    if (!res.ok) continue;
+    // Se marca como avisado aunque el correo falle, para no repetir el aviso de la campanita.
     await admin.from("listings").update({ expiry_notified_at: new Date().toISOString() }).eq("id", l.id);
-    sent++;
+    if (res.ok) sent++;
   }
   return NextResponse.json({ checked: listings?.length ?? 0, sent });
 }

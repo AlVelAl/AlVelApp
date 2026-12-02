@@ -333,7 +333,6 @@
     },
     "privacy": {
       "title": "Mis datos",
-      "export": "Descargar mis datos",
       "deleteTitle": "Borrar mi cuenta",
       "deleteText": "Se borrarán para siempre tu cuenta, tu perfil, tus anuncios y tus fotos. No se puede deshacer.",
       "deleteConfirmLabel": "Escribe BORRAR para confirmar",
@@ -363,6 +362,10 @@
       "title": "Tu cuenta está bloqueada",
       "text": "No puedes publicar ni contactar mientras el equipo de AlVelAl lo revisa, y tus anuncios no se ven. Si crees que es un error, escríbenos.",
       "reason": "Motivo: {reason}"
+    },
+    "settings": {
+      "title": "Ajustes",
+      "text": "Idioma, avisos, teléfono, contraseña y tus datos"
     }
   },
   "admin": {
@@ -384,7 +387,8 @@
       "categories": "Categorías",
       "activity": "Actividad",
       "reports": "Denuncias",
-      "pending": "{count} pendientes"
+      "pending": "{count} pendientes",
+      "announcements": "Avisos"
     },
     "users": {
       "search": "Buscar por nombre",
@@ -465,7 +469,8 @@
         "profiles": "una persona (rol, socio o bloqueo)",
         "profile_badges": "un distintivo",
         "listings": "un anuncio",
-        "reports": "una denuncia"
+        "reports": "una denuncia",
+        "announcements": "un aviso de AlVelAl"
       }
     },
     "reports": {
@@ -480,6 +485,27 @@
       "hide": "Ocultar anuncio",
       "blockReason": "Motivo del bloqueo (opcional)",
       "hideAndBlock": "Ocultar y bloquear a quien lo publicó"
+    },
+    "announcements": {
+      "intro": "Envía un aviso de AlVelAl: llegará a la campanita de todas las personas que no los hayan desactivado.",
+      "titleLabel": "Título",
+      "titlePlaceholder": "Ej. Jornada de poda el sábado en Vélez-Blanco",
+      "bodyLabel": "Texto (opcional)",
+      "urlLabel": "Enlace (opcional)",
+      "help": "Se envía al momento y no se puede editar. Escríbelo con calma.",
+      "send": "Enviar aviso a todos",
+      "sending": "Enviando…",
+      "sent": "¡Aviso enviado!",
+      "sentTitle": "Avisos enviados",
+      "none": "Todavía no se ha enviado ninguno.",
+      "delete": "Borrar",
+      "deleteNote": "Borrar un aviso de esta lista no lo quita de la campanita de quien ya lo recibió.",
+      "errors": {
+        "titleShort": "El título es demasiado corto.",
+        "badUrl": "El enlace tiene que empezar por https://",
+        "saveFailed": "No se ha podido enviar.",
+        "notLoggedIn": "Entra en tu cuenta."
+      }
     }
   },
   "legal": {
@@ -509,6 +535,118 @@
       "intro": "Tu anuncio «{title}» dejará de verse en el tablón el {date}.",
       "howTo": "Si quieres que siga publicado, entra en Mi espacio y pulsa Renovar.",
       "renew": "Ir a Mi espacio"
+    }
+  },
+  "avisos": {
+    "title": "Avisos",
+    "bell": "Avisos",
+    "bellUnread": "Avisos: {count} sin leer",
+    "unread": "{count, plural, one {# aviso nuevo} other {# avisos nuevos}}",
+    "allRead": "Estás al día",
+    "customize": "Elegir qué avisos recibo",
+    "empty": "Todavía no tienes avisos.",
+    "emptyCta": "Elige de qué quieres que te avisemos",
+    "new": "Nuevo",
+    "delete": "Borrar aviso",
+    "demoTitle": "Avisos no disponibles",
+    "demoText": "Los avisos funcionarán en cuanto conectemos la base de datos.",
+    "labels": {
+      "anuncio": "Tablón",
+      "alvelal": "AlVelAl",
+      "caducidad": "Mis anuncios",
+      "contacto": "Mensaje",
+      "socio": "Socio"
+    },
+    "kinds": {
+      "anuncio": {
+        "ofrezco": "Nuevo: ofrecen «{title}»",
+        "busco": "Nuevo: buscan «{title}»"
+      },
+      "contacto": {
+        "title": "Te han escrito por «{title}»",
+        "body": "Revisa tu correo para leer el mensaje y responder."
+      },
+      "caducidad": {
+        "title": "Tu anuncio «{title}» caduca pronto",
+        "body": "Deja de verse el {date}. Renuévalo desde Mi espacio si quieres que siga."
+      },
+      "socio": {
+        "title": "¡Ya eres socio de AlVelAl!",
+        "body": "El equipo ha confirmado tu alta. Tienes tu área de socio en Mi espacio."
+      }
+    }
+  },
+  "ajustes": {
+    "title": "Ajustes",
+    "subtitle": "Idioma, avisos y tu cuenta",
+    "back": "← Volver a Mi espacio",
+    "demoTitle": "Ajustes no disponibles",
+    "demoText": "Los ajustes funcionarán en cuanto conectemos la base de datos.",
+    "language": {
+      "title": "Idioma",
+      "es": "Español",
+      "en": "English"
+    },
+    "notifications": {
+      "title": "Avisos",
+      "listingsTitle": "Anuncios nuevos del tablón",
+      "listingsHelp": "Te avisamos en la campanita cuando alguien publique algo que te interese.",
+      "mode": {
+        "ninguno": "No avisarme",
+        "elegidos": "Solo de lo que elija",
+        "todos": "De todos los anuncios"
+      },
+      "pickTitle": "Categorías",
+      "pickHelp": "Marca una categoría entera o solo las subcategorías que te interesen.",
+      "wholeCategory": "{name} (todo)",
+      "typesTitle": "¿Qué tipo de anuncios?",
+      "types": {
+        "ofrezco": "Cuando alguien ofrece algo ({type})",
+        "busco": "Cuando alguien busca algo ({type})"
+      },
+      "otherTitle": "Otros avisos en la campanita",
+      "notify_alvelal": "Avisos y novedades de AlVelAl",
+      "notify_contact": "Cuando alguien me escribe por un anuncio",
+      "notify_expiry": "Cuando un anuncio mío está a punto de caducar",
+      "notify_member": "Cambios en mi alta de socio",
+      "emailTitle": "Por correo",
+      "email_expiry": "Avisarme también por correo antes de que caduque un anuncio",
+      "emailContactNote": "Los mensajes por tus anuncios siempre llegan a tu correo: es la forma de responder.",
+      "save": "Guardar avisos",
+      "saving": "Guardando…",
+      "saved": "¡Guardado!",
+      "error": "No se ha podido guardar. Inténtalo otra vez."
+    },
+    "phone": {
+      "title": "Mi teléfono",
+      "label": "Teléfono para mis anuncios (opcional)",
+      "help": "Si lo pones, saldrá ya escrito al publicar. Puedes quitarlo en cada anuncio.",
+      "save": "Guardar teléfono",
+      "saved": "¡Guardado!",
+      "errors": {
+        "phoneFormat": "Solo números, espacios y +.",
+        "saveFailed": "No se ha podido guardar.",
+        "notLoggedIn": "Entra en tu cuenta."
+      }
+    },
+    "password": {
+      "title": "Contraseña",
+      "help": "Cuenta: {email}",
+      "new": "Nueva contraseña (mínimo 8 caracteres)",
+      "repeat": "Repite la contraseña",
+      "save": "Cambiar contraseña",
+      "changed": "¡Contraseña cambiada!",
+      "errors": {
+        "passwordShort": "Tiene que tener al menos 8 caracteres.",
+        "passwordMismatch": "Las dos contraseñas no coinciden.",
+        "passwordSame": "Es igual que la que ya tenías.",
+        "saveFailed": "No se ha podido cambiar.",
+        "notLoggedIn": "Entra en tu cuenta."
+      }
+    },
+    "data": {
+      "title": "Mis datos",
+      "export": "Descargar mis datos"
     }
   }
 }

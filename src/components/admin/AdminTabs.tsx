@@ -9,6 +9,7 @@ export function AdminTabs({ isAdmin, pendingReports }: { isAdmin: boolean; pendi
     { href: "/admin", key: "users" },
     { href: "/admin/anuncios", key: "listings" },
     { href: "/admin/denuncias", key: "reports", count: pendingReports },
+    { href: "/admin/avisos", key: "announcements" },
     ...(isAdmin ? [{ href: "/admin/configuracion", key: "settings" }, { href: "/admin/categorias", key: "categories" }] : []),
     { href: "/admin/actividad", key: "activity" },
   ];

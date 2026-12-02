@@ -36,6 +36,7 @@ export function PublishForm({
   defaultMunicipality,
   userId,
   initial,
+  defaultPhone = null,
 }: {
   categories: Category[];
   municipalities: Municipality[];
@@ -43,6 +44,8 @@ export function PublishForm({
   userId: string;
   /** Si viene, el formulario edita ese anuncio en vez de crear uno nuevo. */
   initial?: EditInitial;
+  /** Teléfono guardado en Ajustes, para no tener que escribirlo cada vez. */
+  defaultPhone?: string | null;
 }) {
   const t = useTranslations("tablon.publish");
   const tt = useTranslations("tablon");
@@ -254,7 +257,7 @@ export function PublishForm({
                 inputMode="tel"
                 pattern="[0-9 +]{9,15}"
                 placeholder="600 000 000"
-                defaultValue={initial?.phone ?? ""}
+                defaultValue={initial ? (initial.phone ?? "") : (defaultPhone ?? "")}
               />
             </label>
             <label className="flex min-h-10 items-center gap-2 text-[15px]">

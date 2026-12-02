@@ -87,3 +87,44 @@ export type Profile = {
 
 export type ReportReason = "fraude" | "ofensivo" | "prohibido" | "spam" | "otro";
 export const REPORT_REASONS: ReportReason[] = ["fraude", "ofensivo", "prohibido", "spam", "otro"];
+
+export type ListingsMode = "ninguno" | "elegidos" | "todos";
+
+export type UserSettings = {
+  listings_mode: ListingsMode;
+  listing_categories: string[];
+  listing_subcategories: string[];
+  listing_types: ListingType[];
+  notify_alvelal: boolean;
+  notify_expiry: boolean;
+  notify_contact: boolean;
+  notify_member: boolean;
+  email_expiry: boolean;
+  phone_default: string | null;
+};
+
+export const DEFAULT_USER_SETTINGS: UserSettings = {
+  listings_mode: "ninguno",
+  listing_categories: [],
+  listing_subcategories: [],
+  listing_types: ["busco", "ofrezco"],
+  notify_alvelal: true,
+  notify_expiry: true,
+  notify_contact: true,
+  notify_member: true,
+  email_expiry: true,
+  phone_default: null,
+};
+
+export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio";
+
+export type AppNotification = {
+  id: number;
+  kind: NotificationKind;
+  title: string | null;
+  body: string | null;
+  data: { type?: ListingType; title?: string; municipality?: string; expires_at?: string };
+  url: string | null;
+  created_at: string;
+  read_at: string | null;
+};

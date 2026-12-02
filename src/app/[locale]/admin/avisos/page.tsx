@@ -1,0 +1,43 @@
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { AnnouncementForm } from "@/components/admin/AnnouncementForm";
+import { deleteAnnouncement } from "@/lib/actions/settings";
+
+export default async function AdminAnnouncements({ params }: { params: Promise<{ locale: string }> }) {
+  setRequestLocale((await params).locale);
+  const [t, sb, lang] = await Promise.all([getTranslations("admin.announcements"), createClient(), getLocale()]);
+  if (!sb) return null;
+  const { data } = await sb
+    .from("announcements")
+    .select("id, title, body, url, created_at, author:profiles(public_name)")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  const rows = (data ?? []) as unknown as {
+    id: number; title: string; body: string | null; url: string | null; created_at: string; author: { public_name: string } | null;
+  }[];
+  const fmt = new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" });
+  return (
+    <section className="flex flex-col gap-4">
+      <p className="text-[15px] text-gris">{t("intro")}</p>
+      <AnnouncementForm />
+      <h2 className="font-pixel text-lg">{t("sentTitle")}</h2>
+      {!rows.length ? <p className="text-gris">{t("none")}</p> : null}
+      <ul className="flex flex-col gap-2">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-start gap-3 border-2 border-tinta bg-papel p-2 text-[14px]">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{r.title}</p>
+              {r.body ? <p className="whitespace-pre-line">{r.body}</p> : null}
+              <p className="text-gris">{r.author?.public_name ?? "—"} · {fmt.format(new Date(r.created_at))}</p>
+            </div>
+            <form action={deleteAnnouncement}>
+              <input type="hidden" name="id" value={r.id} />
+              <button className="h-10 border-2 border-tierra px-3 font-bold text-tierra">{t("delete")}</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[13px] text-gris">{t("deleteNote")}</p>
+    </section>
+  );
+}

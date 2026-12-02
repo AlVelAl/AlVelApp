@@ -3,6 +3,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { HubOrbit } from "@/components/HubOrbit";
 import { CallsToAction } from "@/components/CallsToAction";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { NotificationBell } from "@/components/avisos/NotificationBell";
 import { getSettings } from "@/lib/data";
 import type { Locale } from "@/i18n/routing";
 
@@ -17,9 +18,12 @@ export default async function HubPage({ params }: { params: Promise<{ locale: st
       <div className="flex items-center justify-between">
         <h1 className="sr-only">Alvelapp</h1>
         <p className="font-pixel text-[15px] text-oliva">{t("greeting")}</p>
-        <Suspense>
-          <LanguageSwitch tone="light" />
-        </Suspense>
+        <div className="flex items-center gap-1">
+          <NotificationBell tone="light" />
+          <Suspense>
+            <LanguageSwitch tone="light" />
+          </Suspense>
+        </div>
       </div>
       <HubOrbit />
       <p className="text-center text-[17px] leading-snug text-tinta">{settings.home_text[lang]}</p>

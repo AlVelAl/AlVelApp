@@ -2,7 +2,6 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ProfileForm } from "@/components/miespacio/ProfileForm";
-import { DeleteAccount } from "@/components/miespacio/DeleteAccount";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Notice } from "@/components/ui/Notice";
 import { primaryBtn, secondaryBtn } from "@/components/ui/fields";
@@ -154,11 +153,13 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
           <p className="text-[14px] text-gris">{t("profile.email", { email: user.email ?? "" })}</p>
         </Card>
 
-        <Card title={t("privacy.title")}>
-          {/* Descarga de archivo, no navegación: por eso es un <a> normal. */}
-          <a href="/api/mis-datos" download className={`${secondaryBtn} flex items-center justify-center`}>{t("privacy.export")}</a>
-          <DeleteAccount />
-        </Card>
+        <Link href="/mi-espacio/ajustes" className="pixel-box flex items-center justify-between bg-papel px-4 py-3">
+          <span className="flex flex-col">
+            <span className="font-pixel text-[16px]">{t("settings.title")}</span>
+            <span className="text-[14px] text-gris">{t("settings.text")}</span>
+          </span>
+          <PixelIcon name="gear" px={3} color="#3E5C2F" />
+        </Link>
 
         <form action={signOut}>
           <button className={secondaryBtn}>{t("signOut")}</button>

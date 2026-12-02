@@ -173,6 +173,61 @@ insert into resultados select 'Equipo: puede descartar denuncias y volver a most
 update profiles set blocked_at = null where id = '00000000-0000-0000-0000-0000000000e5';
 insert into resultados select 'Equipo: puede desbloquear cuentas', (select blocked_at is null from profiles where id = '00000000-0000-0000-0000-0000000000e5');
 
+-- ===== Ajustes y avisos =====
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+insert into user_settings (profile_id, listings_mode, listing_categories) values ('00000000-0000-0000-0000-0000000000a1', 'elegidos', '{producto}');
+do $$ begin
+  insert into user_settings (profile_id, listings_mode) values ('00000000-0000-0000-0000-0000000000a7', 'todos');
+  insert into resultados values ('Usuaria: NO puede cambiar los ajustes de otra', false);
+exception when others then insert into resultados values ('Usuaria: NO puede cambiar los ajustes de otra', true); end $$;
+do $$ begin
+  insert into notifications (profile_id, kind, title) values ('00000000-0000-0000-0000-0000000000f6', 'alvelal', 'Aviso falso');
+  insert into resultados values ('Usuaria: NO puede crear avisos a otras', false);
+exception when others then insert into resultados values ('Usuaria: NO puede crear avisos a otras', true); end $$;
+do $$ begin
+  insert into announcements (title, created_by) values ('Aviso falso de AlVelAl', '00000000-0000-0000-0000-0000000000a1');
+  insert into resultados values ('Usuaria: NO puede publicar avisos de AlVelAl', false);
+exception when others then insert into resultados values ('Usuaria: NO puede publicar avisos de AlVelAl', true); end $$;
+do $$ begin
+  perform settings_for('00000000-0000-0000-0000-0000000000f6');
+  insert into resultados values ('Usuaria: NO puede leer ajustes ajenos (teléfono)', false);
+exception when others then insert into resultados values ('Usuaria: NO puede leer ajustes ajenos (teléfono)', true); end $$;
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000f6');
+insert into user_settings (profile_id, listings_mode, listing_types) values ('00000000-0000-0000-0000-0000000000f6', 'todos', '{busco}');
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000b2');
+insert into listings (author_id, type, category_id, title, description, municipality_id)
+values ('00000000-0000-0000-0000-0000000000b2', 'ofrezco', 'producto', 'Aceite nuevo', 'Para probar los avisos', 'orce');
+insert into listings (author_id, type, category_id, title, description, municipality_id)
+values ('00000000-0000-0000-0000-0000000000b2', 'busco', 'servicio', 'Busco tractorista', 'Para probar los avisos', 'orce');
+insert into resultados select 'Autora: no recibe aviso de su propio anuncio', (select count(*) = 0 from notifications where kind = 'anuncio');
+
+reset role;
+insert into resultados select 'Avisos: quien eligió Producto recibe solo el de Producto',
+  (select count(*) = 1 and bool_and(data->>'title' = 'Aceite nuevo') from notifications where profile_id = '00000000-0000-0000-0000-0000000000a1' and kind = 'anuncio');
+insert into resultados select 'Avisos: quien eligió todo pero solo «Busco» recibe solo ese',
+  (select count(*) = 1 and bool_and(data->>'title' = 'Busco tractorista') from notifications where profile_id = '00000000-0000-0000-0000-0000000000f6' and kind = 'anuncio');
+insert into resultados select 'Avisos: quien no pidió nada no recibe anuncios',
+  (select count(*) = 0 from notifications where profile_id = '00000000-0000-0000-0000-0000000000a7' and kind = 'anuncio');
+insert into resultados select 'Avisos: la autora recibe aviso de los mensajes',
+  (select count(*) >= 1 from notifications where profile_id = '00000000-0000-0000-0000-0000000000b2' and kind = 'contacto');
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000c3');
+insert into announcements (title, body, created_by) values ('Jornada de poda', 'Este sábado en Vélez-Blanco', '00000000-0000-0000-0000-0000000000c3');
+reset role;
+insert into resultados select 'Equipo: su aviso de AlVelAl llega a todo el mundo',
+  (select count(distinct profile_id) = (select count(*) from profiles) from notifications where kind = 'alvelal');
+
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+insert into resultados select 'Usuaria: solo ve sus propios avisos',
+  (select count(*) > 0 and bool_and(profile_id = '00000000-0000-0000-0000-0000000000a1') from notifications);
+update notifications set read_at = now() where profile_id = '00000000-0000-0000-0000-0000000000a1';
+insert into resultados select 'Usuaria: puede marcar sus avisos como leídos', (select bool_and(read_at is not null) from notifications);
+do $$ begin
+  update notifications set title = 'Cambiado' where profile_id = '00000000-0000-0000-0000-0000000000a1';
+  insert into resultados values ('Usuaria: NO puede cambiar el texto de un aviso', false);
+exception when others then insert into resultados values ('Usuaria: NO puede cambiar el texto de un aviso', true); end $$;
+
 -- Como admin
 reset role; select pg_temp.como('00000000-0000-0000-0000-0000000000d4');
 do $$ begin

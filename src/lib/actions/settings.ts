@@ -1,0 +1,102 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import type { ListingsMode } from "@/lib/types";
+import type { FormState } from "./auth";
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const on = (fd: FormData, k: string) => fd.get(k) === "on";
+
+async function me() {
+  const sb = await createClient();
+  if (!sb) return null;
+  const { data: { user } } = await sb.auth.getUser();
+  return user ? { sb, user } : null;
+}
+
+export async function saveNotificationSettings(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await me();
+  if (!ctx) return { error: "notLoggedIn" };
+  const mode = str(fd, "listings_mode") as ListingsMode;
+  const types = fd.getAll("listing_types").map(String).filter((t) => t === "busco" || t === "ofrezco");
+  const { error } = await ctx.sb.from("user_settings").upsert({
+    profile_id: ctx.user.id,
+    listings_mode: ["ninguno", "elegidos", "todos"].includes(mode) ? mode : "ninguno",
+    listing_categories: fd.getAll("listing_categories").map(String).slice(0, 50),
+    listing_subcategories: fd.getAll("listing_subcategories").map(String).slice(0, 200),
+    listing_types: types.length ? types : ["busco", "ofrezco"],
+    notify_alvelal: on(fd, "notify_alvelal"),
+    notify_expiry: on(fd, "notify_expiry"),
+    notify_contact: on(fd, "notify_contact"),
+    notify_member: on(fd, "notify_member"),
+    email_expiry: on(fd, "email_expiry"),
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return { error: "saveFailed" };
+  revalidatePath("/", "layout");
+  return { ok: "saved" };
+}
+
+export async function savePhoneDefault(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await me();
+  if (!ctx) return { error: "notLoggedIn" };
+  const phone = str(fd, "phone_default");
+  if (phone && !/^[0-9 +]{9,15}$/.test(phone)) return { error: "phoneFormat" };
+  const { error } = await ctx.sb
+    .from("user_settings")
+    .upsert({ profile_id: ctx.user.id, phone_default: phone || null, updated_at: new Date().toISOString() });
+  if (error) return { error: "saveFailed" };
+  revalidatePath("/", "layout");
+  return { ok: "saved" };
+}
+
+export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await me();
+  if (!ctx) return { error: "notLoggedIn" };
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 8) return { error: "passwordShort" };
+  if (password !== String(fd.get("password2") ?? "")) return { error: "passwordMismatch" };
+  const { error } = await ctx.sb.auth.updateUser({ password });
+  if (error) return { error: /different|same/i.test(error.message) ? "passwordSame" : "saveFailed" };
+  return { ok: "passwordChanged" };
+}
+
+export async function markAllNotificationsRead() {
+  const ctx = await me();
+  if (!ctx) return;
+  await ctx.sb.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+  revalidatePath("/", "layout");
+}
+
+export async function deleteNotification(fd: FormData) {
+  const ctx = await me();
+  if (!ctx) return;
+  await ctx.sb.from("notifications").delete().eq("id", Number(fd.get("id")));
+  revalidatePath("/", "layout");
+}
+
+/** Aviso de AlVelAl para todo el mundo (solo equipo; la base de datos lo comprueba). */
+export async function createAnnouncement(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await me();
+  if (!ctx) return { error: "notLoggedIn" };
+  const title = str(fd, "title");
+  const url = str(fd, "url");
+  if (title.length < 3) return { error: "titleShort" };
+  if (url && !/^(https?:\/\/|\/)/.test(url)) return { error: "badUrl" };
+  const { error } = await ctx.sb.from("announcements").insert({
+    title: title.slice(0, 120),
+    body: str(fd, "body").slice(0, 1000) || null,
+    url: url || null,
+    created_by: ctx.user.id,
+  });
+  if (error) return { error: "saveFailed" };
+  revalidatePath("/", "layout");
+  return { ok: "sent" };
+}
+
+export async function deleteAnnouncement(fd: FormData) {
+  const ctx = await me();
+  if (!ctx) return;
+  await ctx.sb.from("announcements").delete().eq("id", Number(fd.get("id")));
+  revalidatePath("/", "layout");
+}

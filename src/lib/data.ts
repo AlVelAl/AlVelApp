@@ -4,7 +4,7 @@ import { demoCategories } from "./demo/categories";
 import { demoMunicipalities } from "./demo/municipalities";
 import { buildDemoListings } from "./demo/listings";
 import { demoSettings } from "./data-defaults";
-import type { AppSettings, Badge, Category, Listing, Municipality, Profile } from "./types";
+import { DEFAULT_USER_SETTINGS, type AppNotification, type AppSettings, type Badge, type Category, type Listing, type Municipality, type Profile, type UserSettings } from "./types";
 
 /**
  * Punto único de acceso a los datos. Si Supabase está configurado lee de la
@@ -204,4 +204,30 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!user) return null;
   const { data: profile } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return { id: user.id, email: user.email ?? null, profile: (profile as Profile) ?? null };
+}
+
+/** Ajustes de la persona (con valores por defecto si aún no ha guardado nada). */
+export async function getUserSettings(uid: string): Promise<UserSettings> {
+  const sb = await createClient();
+  if (!sb) return DEFAULT_USER_SETTINGS;
+  const { data } = await sb.from("user_settings").select("*").eq("profile_id", uid).maybeSingle();
+  return data ? { ...DEFAULT_USER_SETTINGS, ...data } : DEFAULT_USER_SETTINGS;
+}
+
+export async function getNotifications(limit = 60): Promise<AppNotification[]> {
+  const sb = await createClient();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("notifications")
+    .select("id, kind, title, body, data, url, created_at, read_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as AppNotification[];
+}
+
+export async function countUnreadNotifications(): Promise<number> {
+  const sb = await createClient();
+  if (!sb) return 0;
+  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  return count ?? 0;
 }

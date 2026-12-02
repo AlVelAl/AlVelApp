@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { NotificationBell } from "./avisos/NotificationBell";
 
 /** Cabecera de las secciones: logo (vuelve al hub), título e idioma. */
 export async function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
@@ -20,9 +21,12 @@ export async function SectionHeader({ title, subtitle }: { title: string; subtit
             priority
           />
         </Link>
-        <Suspense>
-          <LanguageSwitch />
-        </Suspense>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <Suspense>
+            <LanguageSwitch />
+          </Suspense>
+        </div>
       </div>
       <div className="mx-auto max-w-3xl px-4 pb-5 pt-2">
         <h1 className="font-pixel text-2xl leading-tight">{title}</h1>

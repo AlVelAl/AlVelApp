@@ -3,7 +3,7 @@ import { redirect } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PublishForm } from "@/components/tablon/PublishForm";
 import { Notice } from "@/components/ui/Notice";
-import { getCategories, getMunicipalities, getSessionUser } from "@/lib/data";
+import { getCategories, getMunicipalities, getSessionUser, getUserSettings } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default async function PublishPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -24,7 +24,7 @@ export default async function PublishPage({ params }: { params: Promise<{ locale
 
   const user = await getSessionUser();
   if (!user) redirect({ href: "/entrar?next=/tablon/publicar", locale });
-  const [categories, municipalities] = await Promise.all([getCategories(), getMunicipalities()]);
+  const [categories, municipalities, settings] = await Promise.all([getCategories(), getMunicipalities(), getUserSettings(user!.id)]);
 
   return (
     <>
@@ -35,6 +35,7 @@ export default async function PublishPage({ params }: { params: Promise<{ locale
           municipalities={municipalities}
           defaultMunicipality={user!.profile?.municipality_id ?? null}
           userId={user!.id}
+          defaultPhone={settings.phone_default}
         />
       </main>
     </>

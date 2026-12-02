@@ -79,6 +79,7 @@ writeFileSync("supabase/seed.sql", out.join("\n"));
 const sep = "\n\n";
 const m1 = readFileSync("supabase/migrations/0001_base.sql", "utf8");
 const m2 = readFileSync("supabase/migrations/0002_fase2.sql", "utf8");
+const m3 = readFileSync("supabase/migrations/0003_ajustes_avisos.sql", "utf8");
 const seed = out.join("\n");
 const header = (what: string) =>
   [
@@ -91,10 +92,14 @@ const header = (what: string) =>
   ].join("\n");
 writeFileSync(
   "supabase/pegar-en-supabase.sql",
-  [header("todo: estructura (0001 + 0002) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, seed].join(sep),
+  [header("todo: estructura (0001 + 0002 + 0003) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, seed].join(sep),
 );
 writeFileSync(
   "supabase/pegar-fase2.sql",
   [header("los cambios de la Fase 2 (0002) y los datos de ejemplo nuevos. Para el proyecto que ya tiene la Fase 1"), m2, seed].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-ajustes-avisos.sql",
+  [header("los ajustes y avisos (0003). Para el proyecto que ya tiene la Fase 2"), m3].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

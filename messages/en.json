@@ -333,7 +333,6 @@
     },
     "privacy": {
       "title": "My data",
-      "export": "Download my data",
       "deleteTitle": "Delete my account",
       "deleteText": "Your account, profile, listings and photos will be deleted forever. This can't be undone.",
       "deleteConfirmLabel": "Type BORRAR to confirm",
@@ -363,6 +362,10 @@
       "title": "Your account is blocked",
       "text": "You can't post or contact anyone while the AlVelAl team reviews it, and your listings are not shown. If you think it's a mistake, write to us.",
       "reason": "Reason: {reason}"
+    },
+    "settings": {
+      "title": "Settings",
+      "text": "Language, notifications, phone, password and your data"
     }
   },
   "admin": {
@@ -384,7 +387,8 @@
       "categories": "Categories",
       "activity": "Activity",
       "reports": "Reports",
-      "pending": "{count} pending"
+      "pending": "{count} pending",
+      "announcements": "Notices"
     },
     "users": {
       "search": "Search by name",
@@ -465,7 +469,8 @@
         "profiles": "a person (role, membership or block)",
         "profile_badges": "a badge",
         "listings": "a listing",
-        "reports": "a report"
+        "reports": "a report",
+        "announcements": "an AlVelAl notice"
       }
     },
     "reports": {
@@ -480,6 +485,27 @@
       "hide": "Hide listing",
       "blockReason": "Reason for blocking (optional)",
       "hideAndBlock": "Hide and block the author"
+    },
+    "announcements": {
+      "intro": "Send an AlVelAl notice: it reaches the bell of everyone who hasn't switched them off.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "E.g. Pruning day on Saturday in Vélez-Blanco",
+      "bodyLabel": "Text (optional)",
+      "urlLabel": "Link (optional)",
+      "help": "It's sent straight away and can't be edited. Take your time.",
+      "send": "Send notice to everyone",
+      "sending": "Sending…",
+      "sent": "Notice sent!",
+      "sentTitle": "Notices sent",
+      "none": "None sent yet.",
+      "delete": "Delete",
+      "deleteNote": "Deleting a notice from this list doesn't remove it from the bell of people who already got it.",
+      "errors": {
+        "titleShort": "The title is too short.",
+        "badUrl": "The link must start with https://",
+        "saveFailed": "Couldn't send it.",
+        "notLoggedIn": "Sign in first."
+      }
     }
   },
   "legal": {
@@ -509,6 +535,118 @@
       "intro": "Your listing “{title}” will stop showing on the board on {date}.",
       "howTo": "If you want to keep it up, go to My space and tap Renew.",
       "renew": "Go to My space"
+    }
+  },
+  "avisos": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications: {count} unread",
+    "unread": "{count, plural, one {# new notification} other {# new notifications}}",
+    "allRead": "You're all caught up",
+    "customize": "Choose my notifications",
+    "empty": "You don't have any notifications yet.",
+    "emptyCta": "Choose what we should tell you about",
+    "new": "New",
+    "delete": "Delete notification",
+    "demoTitle": "Notifications not available",
+    "demoText": "Notifications will work as soon as the database is connected.",
+    "labels": {
+      "anuncio": "Board",
+      "alvelal": "AlVelAl",
+      "caducidad": "My listings",
+      "contacto": "Message",
+      "socio": "Membership"
+    },
+    "kinds": {
+      "anuncio": {
+        "ofrezco": "New: offering “{title}”",
+        "busco": "New: looking for “{title}”"
+      },
+      "contacto": {
+        "title": "Someone wrote about “{title}”",
+        "body": "Check your email to read the message and reply."
+      },
+      "caducidad": {
+        "title": "Your listing “{title}” expires soon",
+        "body": "It stops showing on {date}. Renew it from My space to keep it up."
+      },
+      "socio": {
+        "title": "You're now an AlVelAl member!",
+        "body": "The team has confirmed your membership. Your member area is in My space."
+      }
+    }
+  },
+  "ajustes": {
+    "title": "Settings",
+    "subtitle": "Language, notifications and your account",
+    "back": "← Back to My space",
+    "demoTitle": "Settings not available",
+    "demoText": "Settings will work as soon as the database is connected.",
+    "language": {
+      "title": "Language",
+      "es": "Español",
+      "en": "English"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "listingsTitle": "New board listings",
+      "listingsHelp": "We'll let you know in the bell when someone posts something you're interested in.",
+      "mode": {
+        "ninguno": "Don't notify me",
+        "elegidos": "Only what I choose",
+        "todos": "All listings"
+      },
+      "pickTitle": "Categories",
+      "pickHelp": "Tick a whole category or just the subcategories you care about.",
+      "wholeCategory": "{name} (all)",
+      "typesTitle": "Which kind of listings?",
+      "types": {
+        "ofrezco": "When someone offers something ({type})",
+        "busco": "When someone is looking for something ({type})"
+      },
+      "otherTitle": "Other notifications in the bell",
+      "notify_alvelal": "News and notices from AlVelAl",
+      "notify_contact": "When someone writes to me about a listing",
+      "notify_expiry": "When one of my listings is about to expire",
+      "notify_member": "Changes to my membership",
+      "emailTitle": "By email",
+      "email_expiry": "Also email me before a listing expires",
+      "emailContactNote": "Messages about your listings always reach your email: that's how you reply.",
+      "save": "Save notifications",
+      "saving": "Saving…",
+      "saved": "Saved!",
+      "error": "Couldn't save. Please try again."
+    },
+    "phone": {
+      "title": "My phone",
+      "label": "Phone for my listings (optional)",
+      "help": "If you add it, it will be filled in when you post. You can remove it on each listing.",
+      "save": "Save phone",
+      "saved": "Saved!",
+      "errors": {
+        "phoneFormat": "Numbers, spaces and + only.",
+        "saveFailed": "Couldn't save.",
+        "notLoggedIn": "Sign in first."
+      }
+    },
+    "password": {
+      "title": "Password",
+      "help": "Account: {email}",
+      "new": "New password (at least 8 characters)",
+      "repeat": "Repeat the password",
+      "save": "Change password",
+      "changed": "Password changed!",
+      "errors": {
+        "passwordShort": "It needs at least 8 characters.",
+        "passwordMismatch": "The two passwords don't match.",
+        "passwordSame": "It's the same as your current one.",
+        "saveFailed": "Couldn't change it.",
+        "notLoggedIn": "Sign in first."
+      }
+    },
+    "data": {
+      "title": "My data",
+      "export": "Download my data"
     }
   }
 }
