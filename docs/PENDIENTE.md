@@ -45,7 +45,7 @@ Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supa
 - Rellenar en el panel (Configuración) el correo, teléfono y redes de la asociación.
 - Mandar el logo oficial de la certificación ecorregenerativa si se quiere usar en su burbuja.
 - Contar qué es el CIAR y qué ofrece, para escribir su ficha.
-- Ejecutar en Supabase `supabase/pegar-avisos-destacados.sql` (0005: destacar avisos y anuncios en el inicio). Hasta entonces el rectángulo muestra los 3 últimos avisos y los botones de destacar del panel no hacen nada.
+- ✓ `supabase/pegar-avisos-destacados.sql` (0005) ejecutado en Supabase el 2-12-2026 (Claude, con permiso de Miguel).
 
 ## Dudas para más adelante
 
