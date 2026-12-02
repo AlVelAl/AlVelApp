@@ -11,12 +11,12 @@ export async function CallsToAction() {
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {user ? (
         <Link href="/mi-espacio" className={`${base} bg-papel text-tinta`}>
-          <PixelIcon name="miespacio" px={2} color="#26261F" />
+          <PixelIcon name="user" px={2} color="#26261F" />
           {t("mySpace")}
         </Link>
       ) : (
         <Link href="/registro" className={`${base} bg-papel text-tinta`}>
-          <PixelIcon name="miespacio" px={2} color="#26261F" />
+          <PixelIcon name="user" px={2} color="#26261F" />
           {t("createAccount")}
         </Link>
       )}

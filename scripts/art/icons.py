@@ -1,0 +1,291 @@
+"""Burbujas del inicio e iconos ilustrados (secciones y categorías) en pixel art suave.
+Cada forma se sombrea como si tuviera volumen: luz arriba a la izquierda,
+borde de un tono más oscuro del mismo color (nunca negro)."""
+import sys
+import numpy as np
+from common import ramp, save, blob_heightmap, shade_heightmap, hex2rgb
+
+S = 24  # tamaño de los iconos
+
+
+def canvas(n=S):
+    return np.zeros((n, n, 4))
+
+
+def grid(n=S):
+    ys, xs = np.mgrid[0:n, 0:n] + 0.5
+    return xs, ys
+
+
+def erode(m):
+    return m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+
+
+def paint(img, mask, colors, lift=0.0, outline=True, flat=False):
+    """Pinta una forma con relieve: bisel según la distancia al borde + luz diagonal."""
+    if not mask.any():
+        return
+    n = img.shape[0]
+    xs, ys = grid(n)
+    d = np.zeros(mask.shape)
+    m = mask.copy()
+    for i in range(3):
+        m = erode(m)
+        d += m
+    yy, xx = np.where(mask)
+    cx, cy = xx.mean(), yy.mean()
+    w = max(1, xx.max() - xx.min()), max(1, yy.max() - yy.min())
+    t = 0.45 + lift + (0 if flat else d / 3 * 0.2) - (xs - cx) / w[0] * 0.3 - (ys - cy) / w[1] * 0.35
+    edge = mask & ~erode(mask)
+    for y, x in zip(yy, xx):
+        if outline and edge[y, x] and (x - cx > -w[0] * 0.2 or y - cy > -w[1] * 0.2):
+            img[y, x, :3] = hex2rgb(colors[0])
+        else:
+            img[y, x, :3] = ramp(colors[1:], t[y, x], (x, y))
+        img[y, x, 3] = 255
+
+
+def ball(img, cx, cy, r, colors, outline=True):
+    n = img.shape[0]
+    hm = blob_heightmap(n, n, [(cx, cy, r)])
+    inside = hm >= 0
+    lit = shade_heightmap(hm)
+    edge = inside & ~erode(inside)
+    for y, x in zip(*np.where(inside)):
+        if outline and edge[y, x] and (x + 0.5 - cx > -r * 0.3 or y + 0.5 - cy > -r * 0.3):
+            img[y, x, :3] = hex2rgb(colors[0])
+        else:
+            img[y, x, :3] = ramp(colors[1:], lit[y, x] * 1.1, (x, y))
+        img[y, x, 3] = 255
+
+
+def rect(x0, y0, x1, y1, n=S):
+    xs, ys = grid(n)
+    return (xs >= x0) & (xs < x1) & (ys >= y0) & (ys < y1)
+
+
+def poly(pts, n=S):
+    xs, ys = grid(n)
+    inside = np.zeros((n, n), bool)
+    j = len(pts) - 1
+    for i in range(len(pts)):
+        xi, yi = pts[i]
+        xj, yj = pts[j]
+        cond = ((yi > ys) != (yj > ys)) & (xs < (xj - xi) * (ys - yi) / (yj - yi + 1e-9) + xi)
+        inside ^= cond
+        j = i
+    return inside
+
+
+def ellipse(cx, cy, rx, ry, n=S):
+    xs, ys = grid(n)
+    return ((xs - cx) / rx) ** 2 + ((ys - cy) / ry) ** 2 < 1
+
+
+def shadow(img, cx, cy, rx, ry, a=60):
+    m = ellipse(cx, cy, rx, ry, img.shape[0]) & (img[..., 3] == 0)
+    img[m] = [40, 50, 30, a]
+
+
+WOOD = ["#5A3A22", "#6E4A2C", "#8A5E37", "#A87645", "#C49158"]
+CORK = ["#8E6A3E", "#B48A55", "#C9A068", "#D9B47E", "#E6C796"]
+LEAF = ["#2F5427", "#3E6B31", "#4F833B", "#68A048", "#88BC5E", "#A9D27A"]
+RED = ["#7A2318", "#A1342A", "#C44A3A", "#DE6B52", "#F09A7E"]
+ORANGE = ["#8A4A14", "#B8681E", "#DB8A2C", "#F0AE4E", "#F9CE84"]
+LIME = ["#3D5E1E", "#5A8128", "#76A034", "#97BD4A", "#BCD672"]
+PAPER = ["#7D7A5E", "#CFC6A6", "#E2DABC", "#EFE9D2", "#FAF6E8"]
+PAPER2 = ["#6E7553", "#B9BF98", "#CDD2AE", "#DFE3C6", "#EEF1DD"]
+WICKER = ["#6B4420", "#94632E", "#B37E3E", "#CE9C55", "#E4BC78"]
+CREAM = ["#7C6A50", "#D8C6A2", "#E8D9B8", "#F3E8D0", "#FCF7EA"]
+TERRA = ["#6E2A17", "#93391F", "#B24E2B", "#CE6A3E", "#E38E5F"]
+SKYG = ["#3D6E93", "#7FB1D8", "#A3CCEB", "#C8E2F5", "#E8F4FC"]
+GOLD = ["#7A5A12", "#A87D1C", "#CF9F2C", "#E8C24D", "#F7DF86"]
+STEEL = ["#2E3540", "#4A5360", "#66707E", "#8790A0", "#AAB3C2"]
+TRACTOR = ["#2F5A22", "#3F7A2C", "#559A38", "#71B54A", "#94CC69"]
+BRIEF = ["#4E2E1C", "#6F4127", "#8E5632", "#AE7042", "#C98F5B"]
+BOX = ["#7A5A2E", "#B48B4D", "#C9A060", "#DBB677", "#EACB93"]
+PINK = ["#B5667A", "#F2B8C6", "#FAD3DC", "#FFFFFF"]
+
+
+def icon_tablon():
+    img = canvas()
+    paint(img, rect(6, 19, 8, 23) | rect(16, 19, 18, 23), WOOD)
+    paint(img, rect(2, 4, 22, 20), WOOD)
+    paint(img, rect(4, 6, 20, 18), CORK, outline=False)
+    paint(img, rect(5, 7, 11, 13), ["#B8973C", "#F3D46B", "#F8E08A", "#FCEDB0", "#FFF8D8"])
+    paint(img, rect(12, 8, 18, 14), SKYG)
+    paint(img, rect(7, 13, 14, 17), ["#B5667A", "#E8A0B0", "#F2B8C6", "#FAD3DC", "#FFF0F3"])
+    for x, y in ((8, 7), (15, 8), (10, 13)):
+        img[y, x, :3] = hex2rgb("#C44A3A")
+        img[y, x, 3] = 255
+    return img
+
+
+def icon_alvelal():
+    img = canvas()
+    shadow(img, 12, 22, 8, 1.6)
+    paint(img, poly([(10.5, 23), (13.5, 23), (13, 15), (16, 11), (15, 10.5), (12.5, 13.5), (9, 10), (8.2, 11), (11, 15)]), WOOD)
+    crown = canvas()
+    for cx, cy, r in ((7.5, 9, 4.6), (12, 6.5, 5.4), (16.5, 9.5, 4.6), (12, 11, 4.2)):
+        ball(crown, cx, cy, r, LEAF, outline=False)
+    m = crown[..., 3] > 0
+    edge = m & ~erode(m)
+    crown[edge & (grid()[1] > 7), :3] = hex2rgb(LEAF[0])
+    img[m] = crown[m]
+    rng = np.random.default_rng(3)
+    for _ in range(16):  # flores de almendro
+        x, y = rng.integers(4, 20), rng.integers(2, 13)
+        if m[y, x] and not edge[y, x]:
+            img[y, x, :3] = hex2rgb(PINK[1] if rng.random() < 0.5 else PINK[3])
+    return img
+
+
+def icon_mapa():
+    img = canvas()
+    shadow(img, 12, 21.5, 9, 1.4)
+    paint(img, poly([(2, 6), (8.5, 3.5), (8.5, 18.5), (2, 21)]), PAPER2, lift=0.05)
+    paint(img, poly([(8.5, 3.5), (15.5, 6), (15.5, 21), (8.5, 18.5)]), PAPER, lift=0.1)
+    paint(img, poly([(15.5, 6), (22, 3.5), (22, 18.5), (15.5, 21)]), PAPER2, lift=0.05)
+    for x, y in ((4, 17), (6, 15), (8, 14), (10, 15), (12, 13), (13, 11)):
+        img[y, x, :3] = hex2rgb("#C44A3A")
+    paint(img, poly([(15, 13), (12.5, 8), (13.2, 5.6), (15, 4.6), (16.8, 5.6), (17.5, 8)]), RED)
+    img[7, 15, :3] = hex2rgb("#FFF0E8")
+    return img
+
+
+def icon_productos():
+    img = canvas()
+    shadow(img, 12, 22, 9, 1.5)
+    ring = ellipse(12, 11, 7.5, 7.5) & ~ellipse(12, 11, 5.8, 5.8) & (grid()[1] < 12)
+    paint(img, ring, WICKER, outline=False)
+    ball(img, 8, 11, 3.4, RED)
+    ball(img, 16.2, 11.2, 3.1, LIME)
+    ball(img, 12.2, 9.8, 3.6, ORANGE)
+    body = poly([(3, 12), (21, 12), (19, 21.5), (5, 21.5)])
+    paint(img, body, WICKER)
+    xs, ys = grid()
+    weave = body & ~(body & ~erode(body)) & (((ys.astype(int) % 3) == 0) | (((xs.astype(int) + ys.astype(int) // 3) % 4) == 0))
+    img[weave, :3] = img[weave, :3] * 0.82
+    return img
+
+
+def icon_miespacio():
+    img = canvas()
+    shadow(img, 12, 22, 9, 1.4)
+    paint(img, rect(15, 4, 18, 10), TERRA)
+    paint(img, rect(5, 11, 19, 21.5), CREAM)
+    paint(img, poly([(2.5, 12.5), (12, 3.5), (21.5, 12.5), (19.5, 13), (12, 6), (4.5, 13)]) | poly([(4.5, 13), (12, 6), (19.5, 13)]), TERRA, lift=0.05)
+    paint(img, rect(10, 15, 14, 21.5), WOOD)
+    paint(img, rect(15, 14, 18, 17), SKYG)
+    paint(img, rect(6, 14, 9, 17), SKYG)
+    return img
+
+
+def icon_producto():
+    img = canvas()
+    shadow(img, 12, 22, 7, 1.4)
+    paint(img, rect(9.5, 3, 14.5, 6), WOOD)
+    paint(img, rect(10, 5.5, 14, 9), GOLD)
+    jar = ellipse(12, 15, 7, 6.8) | rect(9.5, 8, 14.5, 11)
+    paint(img, jar, GOLD)
+    paint(img, rect(7, 13, 17, 17), CREAM, outline=False)
+    for x in range(9, 15):
+        img[15, x, :3] = hex2rgb(LEAF[2]) if x % 2 else hex2rgb(LEAF[4])
+    return img
+
+
+def icon_servicio():
+    img = canvas()
+    shadow(img, 12, 22, 10, 1.4)
+    paint(img, rect(3, 10, 15, 17), TRACTOR)
+    paint(img, rect(10, 4, 17, 13), TRACTOR, lift=0.05)
+    paint(img, rect(11.5, 5.5, 15.5, 10), SKYG)
+    paint(img, rect(3.5, 7, 5, 10), STEEL)
+    ball(img, 17, 16.5, 5, STEEL)
+    ball(img, 17, 16.5, 2.2, GOLD, outline=False)
+    ball(img, 6, 18.5, 3, STEEL)
+    ball(img, 6, 18.5, 1.2, GOLD, outline=False)
+    return img
+
+
+def icon_empleo():
+    img = canvas()
+    shadow(img, 12, 21.5, 10, 1.4)
+    handle = rect(8, 4, 16, 8) & ~rect(10, 6, 14, 8)
+    paint(img, handle, BRIEF)
+    paint(img, rect(2.5, 7.5, 21.5, 20.5), BRIEF)
+    paint(img, rect(2.5, 12, 21.5, 13.5), ["#3E2416", "#5A3520", "#6F4127", "#7E4C2E"], outline=False)
+    paint(img, rect(10.5, 11, 13.5, 15), GOLD)
+    return img
+
+
+def icon_otros():
+    img = canvas()
+    shadow(img, 12, 22, 9, 1.4)
+    paint(img, poly([(3, 9), (12, 5), (21, 9), (12, 13)]), BOX, lift=0.2)
+    paint(img, poly([(3, 9), (12, 13), (12, 22), (3, 18)]), BOX, lift=0.0)
+    paint(img, poly([(12, 13), (21, 9), (21, 18), (12, 22)]), BOX, lift=-0.18)
+    for x, y in ((7, 7), (8, 7), (9, 8), (16, 7), (15, 7), (14, 8)):
+        pass
+    xs, ys = grid()
+    star = poly([(16.5, 11.5), (17.3, 13.4), (19.3, 13.5), (17.8, 14.8), (18.3, 16.8), (16.5, 15.7), (14.7, 16.8), (15.2, 14.8), (13.7, 13.5), (15.7, 13.4)])
+    paint(img, star, GOLD, outline=False)
+    return img
+
+
+def sphere(palette, icon, n=38):
+    """Burbuja del inicio con su icono dentro."""
+    base, light, shade = palette
+    b, l, s = hex2rgb(base), hex2rgb(light), hex2rgb(shade)
+    to_hex = lambda c: "#%02x%02x%02x" % tuple(int(v) for v in np.clip(c, 0, 255))
+    cols = [to_hex(s * 0.62), to_hex(s * 0.9), to_hex(s), to_hex((s + b) / 2), to_hex(b), to_hex((b + l) / 2), to_hex(l), to_hex(l * 0.4 + 255 * 0.6)]
+    img = np.zeros((n, n, 4))
+    c = n / 2
+    hm = blob_heightmap(n, n, [(c, c, c - 1)])
+    inside = hm >= 0
+    lit = shade_heightmap(hm, light=(-0.5, -0.65, 0.55))
+    xs, ys = grid(n)
+    edge = inside & ~erode(inside)
+    for y, x in zip(*np.where(inside)):
+        if edge[y, x]:
+            img[y, x, :3] = hex2rgb(cols[0])
+        else:
+            img[y, x, :3] = ramp(cols[1:], lit[y, x] * 1.05, (x, y))
+        img[y, x, 3] = 255
+    # brillo especular y luz de rebote abajo
+    spec = ellipse(c - n * 0.2, c - n * 0.24, n * 0.09, n * 0.06, n) & inside
+    img[spec, :3] = 255
+    rim = inside & ~edge & (((xs - c) ** 2 + (ys - c) ** 2) > (c - 3.5) ** 2) & (ys > c + n * 0.18)
+    img[rim, :3] = img[rim, :3] * 0.7 + l * 0.3
+    # icono centrado, un poco hacia arriba, con sombra suave
+    ic = icon
+    off = (n - S) // 2
+    oy = off - 1
+    a = ic[..., 3] > 0
+    sh = np.roll(np.roll(a, 1, 0), 1, 1)
+    region = img[oy : oy + S, off : off + S]
+    solid = ic[..., 3] > 200
+    region[sh & ~a, :3] = region[sh & ~a, :3] * 0.8
+    al = (ic[..., 3:4] / 255.0)
+    region[a, :3] = region[a, :3] * (1 - al[a]) + ic[a, :3] * al[a]
+    return img
+
+
+SECTIONS = {
+    "tablon": (("#E9B85A", "#F8DFA4", "#C08A2C"), icon_tablon),
+    "alvelal": (("#8DBF6A", "#CFE6B5", "#64934A"), icon_alvelal),
+    "mapa": (("#7FC3F0", "#C8E7FB", "#4E9BCF"), icon_mapa),
+    "productos": (("#E59A72", "#F5C9B0", "#BF6E46"), icon_productos),
+    "miespacio": (("#B9A8DC", "#E0D7F3", "#8F7BC2"), icon_miespacio),
+}
+CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    for name, (pal, fn) in SECTIONS.items():
+        ic = fn()
+        save(ic, f"{out}/icono-{name}.png")
+        save(sphere(pal, ic), f"{out}/burbuja-{name}.png")
+    for name, fn in CATEGORIES.items():
+        save(fn(), f"{out}/icono-{name}.png")
+    print("ok")

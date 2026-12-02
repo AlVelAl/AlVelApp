@@ -1,19 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Pixelify_Sans } from "next/font/google";
+import { Atkinson_Hyperlegible, VT323 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { BottomNav } from "@/components/BottomNav";
-import { LoadingScreen } from "@/components/LoadingScreen";
 import { DemoBanner } from "@/components/DemoBanner";
 import { LegalFooter } from "@/components/LegalFooter";
 import "../globals.css";
 
-const pixelify = Pixelify_Sans({
+// Fuente de títulos: VT323, de estilo VHS/terminal, muy parecida a VCR OSD Mono
+// y con licencia abierta (SIL OFL).
+const titulos = VT323({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-pixelify",
+  weight: "400",
+  variable: "--font-titulos",
   display: "swap",
 });
 const atkinson = Atkinson_Hyperlegible({
@@ -59,7 +60,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${pixelify.variable} ${atkinson.variable}`}>
+    <html lang={locale} className={`${titulos.variable} ${atkinson.variable}`}>
       <head>
         {/* Si ya se vio la pantalla de carga en esta visita, ocultarla antes de pintar. */}
         <script
@@ -70,7 +71,6 @@ export default async function LocaleLayout({
       </head>
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
-          <LoadingScreen />
           <DemoBanner />
           <div className="pb-24">
             {children}

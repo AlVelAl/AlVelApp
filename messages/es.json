@@ -38,7 +38,10 @@
   },
   "hub": {
     "greeting": "¡Hola, vecina, vecino!",
-    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar."
+    "dragHint": "Arrastra las burbujas para girarlas y toca una para entrar.",
+    "motto": "Regenerando Tierra, enraizando gente",
+    "skip": "Saltar la introducción",
+    "loading": "Cargando Alvelapp"
   },
   "cta": {
     "mySpace": "Mi espacio",

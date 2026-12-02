@@ -3,7 +3,7 @@ import { getCategories } from "@/lib/data";
 import { addSubcategory, moveSubcategory, updateSubcategory } from "@/lib/actions/admin";
 import { loc } from "@/lib/format";
 
-const input = "h-10 min-w-0 flex-1 border-2 border-tinta bg-papel px-2 text-[15px]";
+const input = "h-10 min-w-0 flex-1 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[15px]";
 
 export default async function AdminCategories({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
@@ -25,7 +25,7 @@ export default async function AdminCategories({ params }: { params: Promise<{ lo
                       <button
                         aria-label={t(dir === "up" ? "moveUp" : "moveDown", { name: s.name.es })}
                         disabled={dir === "up" ? i === 0 : i === c.subcategories.length - 1}
-                        className="h-5 w-8 border-2 border-tinta bg-papel text-[11px] leading-none disabled:opacity-30"
+                        className="h-5 w-8 rounded-lg border-[1.5px] border-linea bg-papel text-[11px] leading-none disabled:opacity-30"
                       >
                         {dir === "up" ? "▲" : "▼"}
                       </button>

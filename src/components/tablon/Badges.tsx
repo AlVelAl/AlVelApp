@@ -13,7 +13,7 @@ export async function Badges({ badges }: { badges: Badge[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {badges.map((b) => (
-        <span key={b} className={`border-2 border-tinta px-1.5 text-[12px] font-bold leading-5 ${COLORS[b]}`}>
+        <span key={b} className={`rounded-lg border-[1.5px] border-linea px-1.5 text-[12px] font-bold leading-5 ${COLORS[b]}`}>
           {t(b)}
         </span>
       ))}

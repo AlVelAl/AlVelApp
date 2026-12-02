@@ -8,7 +8,7 @@ export function DeleteAccount() {
   const t = useTranslations("miespacio.privacy");
   const [state, action, pending] = useActionState(deleteMyAccount, undefined);
   return (
-    <details className="border-[3px] border-tierra bg-tierra-suave p-4">
+    <details className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-4">
       <summary className="cursor-pointer font-bold text-tierra">{t("deleteTitle")}</summary>
       <form action={action} className="mt-3 flex flex-col gap-3">
         <p className="text-[15px]">{t("deleteText")}</p>

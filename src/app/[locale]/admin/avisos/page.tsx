@@ -24,7 +24,7 @@ export default async function AdminAnnouncements({ params }: { params: Promise<{
       {!rows.length ? <p className="text-gris">{t("none")}</p> : null}
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
-          <li key={r.id} className="flex items-start gap-3 border-2 border-tinta bg-papel p-2 text-[14px]">
+          <li key={r.id} className="flex items-start gap-3 rounded-lg border-[1.5px] border-linea bg-papel p-2 text-[14px]">
             <div className="min-w-0 flex-1">
               <p className="font-bold">{r.title}</p>
               {r.body ? <p className="whitespace-pre-line">{r.body}</p> : null}

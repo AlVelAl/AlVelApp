@@ -11,7 +11,7 @@ import { renewListing, setPaused } from "@/lib/actions/board";
 import { signOut } from "@/lib/actions/auth";
 import { formatDate } from "@/lib/format";
 
-const smallBtn = "flex h-10 items-center border-2 border-tinta bg-papel px-3 text-[14px] font-bold";
+const smallBtn = "flex h-10 items-center rounded-lg border-[1.5px] border-linea bg-papel px-3 text-[14px] font-bold";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -58,8 +58,8 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
       <SectionHeader title={t("hello", { name: p.public_name })} subtitle={t(`kind.${p.kind}`)} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6">
         <div className="flex flex-wrap gap-2 text-[14px]">
-          <span className="border-2 border-tinta bg-papel px-2 py-1 font-bold">{t(`member.${p.member_status}`)}</span>
-          {p.role !== "usuario" ? <span className="border-2 border-tinta bg-ocre px-2 py-1 font-bold">{t(`role.${p.role}`)}</span> : null}
+          <span className="rounded-lg border-[1.5px] border-linea bg-papel px-2 py-1 font-bold">{t(`member.${p.member_status}`)}</span>
+          {p.role !== "usuario" ? <span className="rounded-lg border-[1.5px] border-linea bg-ocre px-2 py-1 font-bold">{t(`role.${p.role}`)}</span> : null}
         </div>
 
         {p.blocked_at ? (
@@ -120,7 +120,7 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
                       <form action={renewListing} className="flex gap-1">
                         <input type="hidden" name="id" value={l.id} />
                         <label className="sr-only" htmlFor={`renew-${l.id}`}>{t("renewFor")}</label>
-                        <select id={`renew-${l.id}`} name="days" defaultValue="60" className="h-10 border-2 border-tinta bg-papel px-1 text-[14px]">
+                        <select id={`renew-${l.id}`} name="days" defaultValue="60" className="h-10 rounded-lg border-[1.5px] border-linea bg-papel px-1 text-[14px]">
                           {[30, 60, 90].map((d) => <option key={d} value={d}>{t("days", { days: d })}</option>)}
                         </select>
                         <button className={smallBtn}>{t("renew")}</button>

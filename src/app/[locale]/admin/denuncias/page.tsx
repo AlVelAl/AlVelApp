@@ -16,7 +16,7 @@ type Row = {
   reporter: { public_name: string } | null;
 };
 
-const btn = "h-10 border-2 border-tinta px-3 text-[14px] font-bold";
+const btn = "h-10 rounded-lg border-[1.5px] border-linea px-3 text-[14px] font-bold";
 
 export default async function AdminReports({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
@@ -89,7 +89,7 @@ export default async function AdminReports({ params }: { params: Promise<{ local
             <form action={resolveReports} className="flex flex-wrap gap-2 border-t-2 border-dashed border-borde pt-3">
               <input type="hidden" name="listing_id" value={listing.id} />
               <input type="hidden" name="decision" value="block" />
-              <input name="reason" maxLength={300} placeholder={t("blockReason")} aria-label={t("blockReason")} className="h-10 min-w-0 flex-1 border-2 border-tinta bg-papel px-2 text-[14px]" />
+              <input name="reason" maxLength={300} placeholder={t("blockReason")} aria-label={t("blockReason")} className="h-10 min-w-0 flex-1 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]" />
               <button className={`${btn} border-tierra bg-tierra text-crema`}>{t("hideAndBlock")}</button>
             </form>
           ) : null}

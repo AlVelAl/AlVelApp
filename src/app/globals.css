@@ -10,6 +10,7 @@
   --color-tinta: #26261F;
   --color-gris: #6B6654;
   --color-borde: #E8E0CF;
+  --color-linea: #CFC4AE;
 
   --color-oliva: #3E5C2F;
   --color-oliva-osc: #2F4723;
@@ -21,7 +22,7 @@
   --color-cielo: #74C0FC;
   --color-cielo-suave: #DCEFFD;
 
-  --font-pixel: var(--font-pixelify), ui-monospace, monospace;
+  --font-pixel: var(--font-titulos), ui-monospace, monospace;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
 }
 
@@ -35,14 +36,25 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Caja pixel: borde grueso y sombra dura, como en el prototipo. */
+/*
+ * Tarjetas: borde fino y cálido, esquinas redondeadas y sombra suave.
+ * (Antes eran bordes negros gruesos con sombra dura: demasiado "pixel".)
+ */
 @utility pixel-box {
-  border: 3px solid var(--color-tinta);
-  box-shadow: 4px 4px 0 var(--color-tinta);
+  border: 1.5px solid var(--color-linea);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgb(38 38 31 / 0.04), 0 6px 18px -8px rgb(60 50 30 / 0.22);
 }
 @utility pixel-box-sm {
-  border: 2px solid var(--color-tinta);
-  box-shadow: 2px 2px 0 var(--color-tinta);
+  border: 1.5px solid var(--color-linea);
+  border-radius: 10px;
+  box-shadow: 0 3px 10px -6px rgb(60 50 30 / 0.25);
+}
+
+/* La fuente de títulos (VT323) es pequeña de por sí: se agranda un poco. */
+.font-pixel {
+  font-size-adjust: 0.62;
+  letter-spacing: 0.01em;
 }
 @utility pixelated {
   image-rendering: pixelated;
@@ -61,7 +73,25 @@ body {
   }
 }
 
-/* La pantalla de carga solo se ve en la primera visita de cada sesión. */
+/* La intro de las nubes solo se ve en la primera visita de cada sesión. */
 .sin-carga [data-loading-screen] {
   display: none !important;
+}
+.sin-carga [data-intro-hero],
+.sin-carga [data-intro-menu] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-loading-screen] { display: none !important; }
+  [data-intro-hero], [data-intro-menu] { opacity: 1 !important; transform: none !important; }
+}
+
+/* Nubes que cruzan el cielo del inicio, muy despacio. */
+@keyframes deriva {
+  from { transform: translateX(-45vw); }
+  to { transform: translateX(110vw); }
+}
+.nube-deriva {
+  animation: deriva linear infinite;
 }

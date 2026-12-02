@@ -76,7 +76,7 @@ export function SignUpForm({ municipalities }: { municipalities: Municipality[] 
       </label>
 
       {state?.error ? (
-        <p role="alert" className="border-[3px] border-tierra bg-tierra-suave p-3 font-bold text-tierra">{t(`errors.${state.error}`)}</p>
+        <p role="alert" className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 font-bold text-tierra">{t(`errors.${state.error}`)}</p>
       ) : null}
 
       <button className={primaryBtn} disabled={pending}>{pending ? t("wait") : t("createAccount")}</button>

@@ -39,6 +39,11 @@ Sin subdominio propio, Resend solo entrega correos al correo con el que se creó
 
 Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supabase/pegar-ajustes-avisos.sql`, lo ejecutó Claude). Falta que Miguel lo pruebe y dé el visto bueno. Los avisos al móvil (push) quedan para más adelante.
 
+## Rediseño visual: hecho, falta el visto bueno de Miguel
+
+- Mirar la apertura y el inicio en el móvil y en el ordenador.
+- Decir si vale la fuente VT323 o si prefiere la VCR OSD Mono original (en ese caso, mandar el archivo).
+
 ## Dudas para más adelante
 
 - ¿Hay más código o diseños de Alvelapp/Alvelopedia en algún otro sitio aparte del prototipo del lienzo?

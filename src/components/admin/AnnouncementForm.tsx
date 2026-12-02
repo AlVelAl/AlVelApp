@@ -15,7 +15,7 @@ export function AnnouncementForm() {
       </label>
       <label className={labelCls}>
         {t("bodyLabel")}
-        <textarea name="body" rows={3} maxLength={1000} className="border-[3px] border-tinta bg-papel p-3 font-normal" />
+        <textarea name="body" rows={3} maxLength={1000} className="rounded-xl border-[1.5px] border-linea bg-papel p-3 font-normal" />
       </label>
       <label className={labelCls}>
         {t("urlLabel")}

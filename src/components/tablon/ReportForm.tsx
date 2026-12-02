@@ -15,7 +15,7 @@ export function ReportForm({ listingId }: { listingId: string }) {
       <summary className="mx-auto flex h-11 w-fit cursor-pointer items-center text-gris underline underline-offset-4">
         {t("open")}
       </summary>
-      <form action={action} className="mt-2 flex flex-col gap-3 border-[3px] border-tierra bg-tierra-suave p-4">
+      <form action={action} className="mt-2 flex flex-col gap-3 rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-4">
         <input type="hidden" name="listing_id" value={listingId} />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-bold">{t("why")}</legend>
@@ -28,7 +28,7 @@ export function ReportForm({ listingId }: { listingId: string }) {
         </fieldset>
         <label className="flex flex-col gap-1 font-bold">
           {t("comment")}
-          <textarea name="comment" rows={2} maxLength={500} className="border-2 border-tinta bg-papel p-2 font-normal" />
+          <textarea name="comment" rows={2} maxLength={500} className="rounded-lg border-[1.5px] border-linea bg-papel p-2 font-normal" />
         </label>
         {state?.error ? <p role="alert" className="font-bold text-tierra">{t(`errors.${state.error}`)}</p> : null}
         <button disabled={pending} className="h-12 bg-tierra font-pixel text-[15px] text-crema disabled:opacity-60">

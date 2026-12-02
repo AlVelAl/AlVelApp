@@ -1,5 +1,5 @@
-import type { BitmapName } from "@/components/pixel/bitmaps";
-import type { SpherePalette } from "@/components/pixel/PixelSphere";
+import type { BitmapName } from "@/components/pixel/PixelIcon";
+type SpherePalette = { base: string; light: string; shade: string };
 
 export type SectionId = "tablon" | "alvelal" | "mapa" | "productos" | "miespacio";
 

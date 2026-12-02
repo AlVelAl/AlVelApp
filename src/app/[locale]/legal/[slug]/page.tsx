@@ -18,7 +18,7 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
     <>
       <SectionHeader title={doc.title} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-5">
-        <p className="border-[3px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">{t("pendingReview")}</p>
+        <p className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">{t("pendingReview")}</p>
         {doc.sections.map((s) => (
           <section key={s.h} className="flex flex-col gap-2">
             <h2 className="font-pixel text-lg">{s.h}</h2>

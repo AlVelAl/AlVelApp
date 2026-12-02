@@ -6,7 +6,7 @@ import { municipalityName } from "@/lib/format";
 import type { Badge, Profile } from "@/lib/types";
 
 const BADGES: Badge[] = ["socio", "empresa_4r", "eco_regenerativa"];
-const select = "h-10 border-2 border-tinta bg-papel px-2 text-[14px]";
+const select = "h-10 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]";
 const saveBtn = "h-10 bg-tinta px-3 text-[14px] font-bold text-crema";
 
 type Row = Profile & { profiles_private: { email: string | null } | null; profile_badges: { badge: Badge }[] };
@@ -43,8 +43,8 @@ export default async function AdminUsers({
   return (
     <section className="flex flex-col gap-4">
       <form className="flex flex-wrap gap-2">
-        <input name="q" defaultValue={sp.q} placeholder={t("search")} aria-label={t("search")} className="h-11 min-w-0 flex-1 border-[3px] border-tinta bg-papel px-3" />
-        <select name="estado" defaultValue={sp.estado ?? ""} aria-label={t("memberStatus")} className="h-11 border-[3px] border-tinta bg-papel px-2">
+        <input name="q" defaultValue={sp.q} placeholder={t("search")} aria-label={t("search")} className="h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-linea bg-papel px-3" />
+        <select name="estado" defaultValue={sp.estado ?? ""} aria-label={t("memberStatus")} className="h-11 rounded-xl border-[1.5px] border-linea bg-papel px-2">
           <option value="">{t("allStatuses")}</option>
           {(["no_socio", "pendiente", "verificado"] as const).map((s) => (
             <option key={s} value={s}>{t(`status.${s}`)}</option>
@@ -102,7 +102,7 @@ export default async function AdminUsers({
                       <input type="hidden" name="id" value={r.id} />
                       <input type="hidden" name="badge" value={b} />
                       <input type="hidden" name="has" value={has ? "1" : "0"} />
-                      <button aria-pressed={has} className={`h-9 border-2 border-tinta px-2 text-[13px] font-bold ${has ? "bg-oliva text-crema" : "bg-papel"}`}>
+                      <button aria-pressed={has} className={`h-9 rounded-lg border-[1.5px] border-linea px-2 text-[13px] font-bold ${has ? "bg-oliva text-crema" : "bg-papel"}`}>
                         {tb(b)}
                       </button>
                     </form>
@@ -117,13 +117,13 @@ export default async function AdminUsers({
                     <span className="min-w-0 flex-1 text-[14px] text-tierra">
                       {t("blockedReason", { reason: r.blocked_reason || "—" })}
                     </span>
-                    <button className="h-10 border-2 border-tinta bg-papel px-3 text-[14px] font-bold">{t("unblock")}</button>
+                    <button className="h-10 rounded-lg border-[1.5px] border-linea bg-papel px-3 text-[14px] font-bold">{t("unblock")}</button>
                   </form>
                 ) : (
                   <form action={setBlocked} className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-borde pt-3">
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="block" value="1" />
-                    <input name="reason" maxLength={300} placeholder={t("blockReason")} aria-label={t("blockReason")} className="h-10 min-w-0 flex-1 border-2 border-tinta bg-papel px-2 text-[14px]" />
+                    <input name="reason" maxLength={300} placeholder={t("blockReason")} aria-label={t("blockReason")} className="h-10 min-w-0 flex-1 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]" />
                     <button className="h-10 border-2 border-tierra px-3 text-[14px] font-bold text-tierra">{t("block")}</button>
                   </form>
                 )

@@ -7,7 +7,7 @@ import type { Category, Municipality } from "@/lib/types";
 import { loc } from "@/lib/format";
 import { PixelIcon } from "../pixel/PixelIcon";
 
-const field = "h-12 w-full border-[3px] border-tinta bg-papel px-3 text-[16px] text-tinta";
+const field = "h-12 w-full rounded-xl border-[1.5px] border-linea bg-papel px-3 text-[16px] text-tinta";
 
 export function Filters({ categories, municipalities }: { categories: Category[]; municipalities: Municipality[] }) {
   const t = useTranslations("tablon.filters");
@@ -57,12 +57,12 @@ export function Filters({ categories, municipalities }: { categories: Category[]
           placeholder={t("searchPlaceholder")}
           className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"
         />
-        <button type="submit" className="h-9 bg-tinta px-3 font-pixel text-[13px] text-crema">
+        <button type="submit" className="h-9 rounded-lg bg-tinta px-3 font-pixel text-[13px] text-crema">
           {t("go")}
         </button>
       </form>
 
-      <div role="group" aria-label={t("type")} className="pixel-box grid grid-cols-3 bg-papel">
+      <div role="group" aria-label={t("type")} className="pixel-box grid grid-cols-3 overflow-hidden bg-papel">
         {(["", "ofrezco", "busco"] as const).map((v) => {
           const sel = tipo === v;
           const bg = sel ? (v === "busco" ? "#9A4124" : v === "ofrezco" ? "#3E5C2F" : "#26261F") : "transparent";

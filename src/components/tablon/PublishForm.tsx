@@ -27,7 +27,7 @@ import { TYPE_STYLE } from "./style";
 
 const MAX_PHOTOS = 3;
 const PRACTICES = ["ecologico", "regenerativo", "variedad-local"] as const;
-const input = "h-12 w-full border-[3px] border-tinta bg-papel px-3 text-[16px] text-tinta";
+const input = "h-12 w-full rounded-xl border-[1.5px] border-linea bg-papel px-3 text-[16px] text-tinta";
 const label = "flex flex-col gap-1.5 text-[15px] font-bold";
 
 export function PublishForm({
@@ -201,7 +201,7 @@ export function PublishForm({
           minLength={10}
           maxLength={2000}
           rows={5}
-          className="w-full border-[3px] border-tinta bg-papel p-3 text-[16px] font-normal"
+          className="w-full rounded-xl border-[1.5px] border-linea bg-papel p-3 text-[16px] font-normal"
           placeholder={t("descriptionPlaceholder")}
         />
       </label>
@@ -216,7 +216,7 @@ export function PublishForm({
         </select>
       </label>
 
-      <details className="border-[3px] border-dashed border-tinta bg-papel p-4" open={Boolean(initial)}>
+      <details className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel p-4" open={Boolean(initial)}>
         <summary className="cursor-pointer font-pixel text-[15px]">{t("optional")}</summary>
         <div className="mt-4 flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -275,7 +275,7 @@ export function PublishForm({
           <ul className="flex flex-wrap gap-2">
             {initial.photoPaths.map((p, i) =>
               kept.includes(p) ? (
-                <li key={p} className="relative h-20 w-20 overflow-hidden border-[3px] border-tinta">
+                <li key={p} className="relative h-20 w-20 overflow-hidden rounded-xl border-[1.5px] border-linea">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={initial.photoUrls[i]} alt="" className="h-full w-full object-cover" />
                   <button
@@ -291,7 +291,7 @@ export function PublishForm({
             )}
           </ul>
         ) : null}
-        <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 border-[3px] border-dashed border-tinta bg-papel text-center text-[15px]">
+        <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-linea bg-papel text-center text-[15px]">
           <span className="font-bold text-oliva">{t("addPhotos")}</span>
           <span className="text-[13px] text-gris">{t("photosHelp")}</span>
           <input
@@ -306,7 +306,7 @@ export function PublishForm({
         {photos.length ? (
           <ul className="flex gap-2">
             {photos.map((p) => (
-              <li key={p.name} className="h-20 w-20 overflow-hidden border-[3px] border-tinta">
+              <li key={p.name} className="h-20 w-20 overflow-hidden rounded-xl border-[1.5px] border-linea">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={URL.createObjectURL(p)} alt="" className="h-full w-full object-cover" />
               </li>
@@ -326,7 +326,7 @@ export function PublishForm({
       </label>
       )}
 
-      {error ? <p role="alert" className="border-[3px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">{error}</p> : null}
+      {error ? <p role="alert" className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">{error}</p> : null}
 
       <button
         type="submit"

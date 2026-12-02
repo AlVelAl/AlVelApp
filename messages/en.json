@@ -38,7 +38,10 @@
   },
   "hub": {
     "greeting": "Hello, neighbour!",
-    "dragHint": "Drag the bubbles to spin them and tap one to enter."
+    "dragHint": "Drag the bubbles to spin them and tap one to enter.",
+    "motto": "Regenerating land, rooting people",
+    "skip": "Skip the intro",
+    "loading": "Loading Alvelapp"
   },
   "cta": {
     "mySpace": "My space",

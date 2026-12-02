@@ -4,8 +4,6 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SECTIONS } from "@/lib/sections";
-import { PixelIcon } from "./pixel/PixelIcon";
-import { PixelSphere } from "./pixel/PixelSphere";
 
 const AUTO_DEG_PER_SEC = 3; // una vuelta cada 2 minutos: "muy despacio"
 const TAP_THRESHOLD_PX = 10; // por debajo es un toque; por encima, un arrastre
@@ -149,19 +147,15 @@ export function HubOrbit() {
           state.current.moved = false;
         }
       }}
-      className="relative mx-auto aspect-square w-full max-w-[440px] touch-none select-none"
-      style={{
-        backgroundImage: "radial-gradient(#E2D6BC 1.5px, transparent 1.6px)",
-        backgroundSize: "14px 14px",
-      }}
+      className="relative mx-auto aspect-square w-full max-w-[420px] touch-none select-none"
     >
       <div
         aria-hidden
-        className="absolute rounded-full border-[3px] border-dashed border-[#D8CAA9]"
+        className="absolute rounded-full border-2 border-dashed border-white/55"
         style={{ inset: `${(0.5 - RADIUS) * 100}%` }}
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="flex aspect-square w-[34%] items-center justify-center rounded-full border-[3px] border-tinta bg-crema shadow-[4px_4px_0_#26261F]">
+        <div className="flex aspect-square w-[34%] items-center justify-center rounded-full border border-white/70 bg-crema/85 shadow-[0_8px_24px_-8px_rgb(20_50_90/0.45)] backdrop-blur-sm">
           <Image
             src="/brand/logo-pixel-oliva.png"
             alt="Alvelapp"
@@ -188,17 +182,14 @@ export function HubOrbit() {
               className="group relative block h-full w-full rounded-full"
               aria-label={t(`${sec.id}.long`)}
             >
-              <SphereFill sec={sec} />
-              <span className="absolute inset-0 flex items-center justify-center pb-[12%] transition-transform group-active:scale-95">
-                <PixelIcon
-                  name={sec.icon}
-                  px={3}
-                  color="#26261F"
-                  highlight={sec.palette.light}
-                  shade={sec.palette.shade}
-                />
-              </span>
-              <span className="pixel-box-sm absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-papel px-1.5 py-0.5 font-pixel text-[13px] leading-none text-tinta">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/art/burbuja-${sec.id}.png`}
+                alt=""
+                draggable={false}
+                className="pixelated absolute inset-0 h-full w-full drop-shadow-[0_6px_8px_rgb(20_50_90/0.35)] transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-95"
+              />
+              <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-papel/95 px-2.5 py-0.5 font-pixel text-[16px] leading-tight text-tinta shadow-[0_3px_10px_-4px_rgb(20_50_90/0.5)]">
                 {t(`${sec.id}.short`)}
               </span>
             </Link>
@@ -206,14 +197,5 @@ export function HubOrbit() {
         ))}
       </ul>
     </div>
-  );
-}
-
-function SphereFill({ sec }: { sec: (typeof SECTIONS)[number] }) {
-  // La burbuja ocupa todo el <li>; el SVG escala solo (viewBox 16x16).
-  return (
-    <span aria-hidden className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full">
-      <PixelSphere palette={sec.palette} size={16} />
-    </span>
   );
 }

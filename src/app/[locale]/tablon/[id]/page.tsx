@@ -50,15 +50,15 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
 
         <article className="pixel-box flex flex-col bg-papel">
           {l.photos.length ? (
-            <div className="flex snap-x snap-mandatory overflow-x-auto border-b-[3px] border-tinta">
+            <div className="flex snap-x snap-mandatory overflow-x-auto border-b-[1.5px] border-linea">
               {l.photos.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img key={p} src={p} alt={t("detail.photoAlt", { n: i + 1 })} className="aspect-[4/3] w-full shrink-0 snap-center object-cover" />
               ))}
             </div>
           ) : (
-            <div className="flex h-48 items-center justify-center border-b-[3px] border-tinta" style={{ background: cs.bg }}>
-              <PixelIcon name={cs.icon} px={9} color={cs.ink} />
+            <div className="flex h-48 items-center justify-center border-b-[1.5px] border-linea" style={{ background: cs.bg }}>
+              <PixelIcon name={cs.icon} px={8} color={cs.ink} />
             </div>
           )}
 
@@ -125,7 +125,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
         ) : null}
 
         {l.status !== "activo" ? (
-          <p className="border-[3px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">
+          <p className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 text-[15px] font-bold text-tierra">
             {t(`detail.status.${l.status}`)}
           </p>
         ) : null}

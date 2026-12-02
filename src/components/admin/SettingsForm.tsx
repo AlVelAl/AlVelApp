@@ -18,11 +18,11 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
       ))}
       <label className={labelCls}>
         {t("home_text_es")}
-        <textarea name="home_text_es" rows={2} defaultValue={settings.home_text.es} className="border-[3px] border-tinta p-3 font-normal" />
+        <textarea name="home_text_es" rows={2} defaultValue={settings.home_text.es} className="rounded-xl border-[1.5px] border-linea p-3 font-normal" />
       </label>
       <label className={labelCls}>
         {t("home_text_en")}
-        <textarea name="home_text_en" rows={2} defaultValue={settings.home_text.en} className="border-[3px] border-tinta p-3 font-normal" />
+        <textarea name="home_text_en" rows={2} defaultValue={settings.home_text.en} className="rounded-xl border-[1.5px] border-linea p-3 font-normal" />
       </label>
       <fieldset className="flex flex-col gap-3 border-t-2 border-dashed border-borde pt-4">
         <legend className="font-pixel text-lg">{t("limitsTitle")}</legend>
@@ -37,7 +37,7 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         ).map(([k, min, max]) => (
           <label key={k} className="flex items-center justify-between gap-3 text-[15px] font-bold">
             {t(k)}
-            <input className="h-11 w-24 border-[3px] border-tinta bg-papel px-2 text-right" type="number" name={k} min={min} max={max} required defaultValue={settings[k]} />
+            <input className="h-11 w-24 rounded-xl border-[1.5px] border-linea bg-papel px-2 text-right" type="number" name={k} min={min} max={max} required defaultValue={settings[k]} />
           </label>
         ))}
       </fieldset>

@@ -30,7 +30,7 @@ export function ProfileForm({ profile, municipalities }: { profile: Profile; mun
           maxLength={400}
           defaultValue={profile.description ?? ""}
           placeholder={t("descriptionPlaceholder")}
-          className="w-full border-[3px] border-tinta bg-papel p-3 text-[16px] font-normal"
+          className="w-full rounded-xl border-[1.5px] border-linea bg-papel p-3 text-[16px] font-normal"
         />
       </label>
       {state?.ok ? <p role="status" className="font-bold text-oliva">{t("saved")}</p> : null}

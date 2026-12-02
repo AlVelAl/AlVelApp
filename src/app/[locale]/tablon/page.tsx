@@ -64,7 +64,7 @@ export default async function TablonPage({
             <ListingCard key={l.id} listing={l} categories={categories} municipalities={municipalities} featured={Boolean(filters.cat) && isFeatured(l)} />
           ))}
           {!listings.length ? (
-            <div className="flex flex-col items-center gap-3 border-[3px] border-dashed border-tinta bg-papel px-5 py-8 text-center text-[16px] text-gris">
+            <div className="flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-linea bg-papel px-5 py-8 text-center text-[16px] text-gris">
               <span>{t("empty")}</span>
               <Link href="/tablon/publicar" className="font-bold text-oliva underline underline-offset-4">
                 {t("beFirst")}

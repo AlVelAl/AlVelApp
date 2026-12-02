@@ -65,3 +65,13 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Los mensajes por un anuncio siempre llegan por correo (no se pueden desactivar). | Es la única forma de responder. | Claude |
 | Avisos al móvil (push) para más adelante. | En iPhone solo funcionan con la app instalada; es lo más laborioso. | Claude (Miguel de acuerdo) |
 
+
+## Rediseño visual (2-12-2026)
+
+| Decisión | Motivo | Quién |
+|---|---|---|
+| Pixel art solo en lo ilustrativo (paisaje, nubes, burbujas, iconos de secciones y categorías), más suave y con más colores, al estilo Dave the Diver. La interfaz usa iconos de línea, bordes finos y esquinas redondeadas. | Miguel veía la app «demasiado pixelada». | Miguel |
+| Fondo del inicio: paisaje del altiplano en pixel art (sierra caliza, almendros en hileras), con versión vertical para móvil y horizontal para pantallas anchas. | Lo pidió Miguel con su foto. | Miguel |
+| Apertura: las nubes (todas distintas) se abren, aparecen el logo de AlVelAl y el lema, y sobre el mismo paisaje salen las burbujas. Solo en el inicio y una vez por visita; se salta con un toque. | Lo pidió Miguel. | Miguel |
+| Fuente de títulos: VT323 (licencia libre, de Google Fonts), muy parecida a VCR OSD Mono. | No descargamos VCR OSD Mono sin permiso ni con su licencia sin revisar; si Miguel prefiere la original, puede mandar el archivo. | Claude |
+| El arte se genera con los programas de scripts/art, así se puede retocar y volver a generar. | Mantenimiento. | Claude |

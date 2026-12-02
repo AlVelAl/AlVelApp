@@ -1,0 +1,175 @@
+"""Paisaje del altiplano en pixel art: cielo, sierras lejanas, la sierra caliza
+a la derecha y campos de almendros en hileras. Inspirado en la foto de Miguel."""
+import sys
+import numpy as np
+from common import BAYER4, hex2rgb, ramp, save, value_noise_1d, value_noise_2d
+
+SKY = ["#2F63B0", "#3A71BE", "#4880C9", "#5890D2", "#6AA0DA", "#7DB0E1", "#93C0E8", "#A9CFEE", "#BFDCF2", "#D4E8F5"]
+FAR = ["#8FA6C4", "#9DB3CE", "#ABC0D6"]
+MID = ["#6F8AA3", "#7E98AF", "#8CA5BA"]
+ROCK = ["#7E7868", "#9A9482", "#B5AE9A", "#CEC8B4", "#E2DDCB"]
+SLOPE = ["#5C6236", "#6F7441", "#84874E", "#99995E", "#AEAA70"]
+FIELD_FAR = ["#8E9356", "#A3A464", "#B7B173", "#C9BF85"]
+SOIL = ["#A9875A", "#BC9A68", "#CDAD7A", "#DCC08E", "#E8D2A4"]
+TREE = ["#2E4A23", "#3E5F2C", "#557A37", "#6F9443", "#8DAE55"]
+TRUNK = "#5A4129"
+
+
+def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30):
+    img = np.zeros((H, W, 4))
+    img[..., 3] = 255
+    ys, xs = np.mgrid[0:H, 0:W]
+    hz = int(H * horizon)
+
+    # ---- Cielo: degradado con tramado ----
+    t = (ys / hz) ** 1.15
+    for y in range(H):
+        for x in range(W):
+            img[y, x, :3] = ramp(SKY, t[y, x], (x, y))
+    # Velos de nubes altas (cirros): trazos horizontales suaves
+    cir = value_noise_2d(W, H, 24, seed + 1, 3)
+    band = value_noise_1d(H, 7, seed + 2, 2)[:, None]
+    stretch = value_noise_2d(W, H, 60, seed + 11, 2)
+    wisp = np.clip((cir * 0.45 + band * 0.45 + stretch * 0.4) - 0.86, 0, 1) * 4
+    wisp *= np.clip((hz * 0.9 - ys) / (hz * 0.3), 0, 1)
+    lv = np.floor(wisp * 3 + BAYER4[ys % 4, xs % 4] * 0.6) / 3
+    lv = np.clip(lv, 0, 0.66)
+    img[..., :3] = img[..., :3] * (1 - lv[..., None] * 0.6) + np.array([246, 250, 253]) * (lv[..., None] * 0.6)
+
+    # ---- Sierras lejanas (dos capas con bruma) ----
+    def ridge(seed_, base, amp, scale):
+        return base - value_noise_1d(W, scale, seed_, 4) * amp
+
+    far = ridge(seed + 3, hz + 2, H * 0.11, W / 5)
+    mid = ridge(seed + 4, hz + 3, H * 0.07, W / 7)
+    for x in range(W):
+        for y in range(int(far[x]), hz + 4):
+            tt = (y - far[x]) / max(1, hz + 4 - far[x])
+            img[y, x, :3] = ramp(FAR, 1 - tt * 0.8, (x, y))
+        for y in range(int(mid[x]), hz + 6):
+            tt = (y - mid[x]) / max(1, hz + 6 - mid[x])
+            img[y, x, :3] = ramp(MID, 0.9 - tt * 0.6, (x, y))
+
+    # ---- Sierra caliza a la derecha ----
+    x0 = int(W * mountain_x)
+    peak_x = W * min(0.97, mountain_x + 0.30)
+    top = hz - H * mountain_h
+    prof = np.full(W, np.inf)
+    rough = value_noise_1d(W, 6, seed + 5, 3)
+    for x in range(x0, W):
+        u = (x - x0) / max(1, peak_x - x0)
+        if x <= peak_x:
+            yb = hz + 8 - (hz + 8 - top) * (u ** 1.6)
+        else:
+            yb = top + (x - peak_x) * 0.25
+        prof[x] = yb + (rough[x] - 0.5) * 4
+    mnoise = value_noise_2d(W, H, 5, seed + 6, 3)
+    # Barrancos en diagonal (bajan hacia la izquierda), como en la foto
+    gx = (xs + ys * 0.9).astype(float)
+    gul = value_noise_1d(int(gx.max()) + 2, 3.5, seed + 9, 2)[gx.astype(int)]
+    for x in range(x0, W):
+        if not np.isfinite(prof[x]):
+            continue
+        for y in range(int(prof[x]), H):
+            depth = y - prof[x]
+            n = mnoise[y, x]
+            light = 0.62 + (gul[y, x] - 0.5) * 0.9 - min(depth, 60) / 60 * 0.25
+            crest = 3 + n * 7 + (gul[y, x] > 0.62) * 6
+            high = y < top + (hz - top) * (0.28 + (n - 0.5) * 0.2 + (gul[y, x] - 0.5) * 0.25)
+            if depth < crest or high:  # roca caliza en la cresta y en los barrancos altos
+                img[y, x, :3] = ramp(ROCK, light + 0.1 + (n - 0.5) * 0.4, (x, y))
+            else:
+                img[y, x, :3] = ramp(SLOPE, light + (n - 0.5) * 0.35, (x, y))
+                if n > 0.7 and (x * 7 + y * 13) % 4 == 0:
+                    img[y, x, :3] = hex2rgb(TREE[1])
+
+    # ---- Llanura: campos lejanos y suelo ocre con hileras de almendros ----
+    fn = value_noise_2d(W, H, 10, seed + 7, 3)
+    for y in range(hz + 2, H):
+        d = (y - hz) / (H - hz)  # 0 lejos, 1 cerca
+        for x in range(W):
+            if x >= x0 and y >= prof[x]:
+                # pie de la sierra: se funde con los campos
+                if y < prof[x] + 2:
+                    continue
+            if d < 0.22:
+                band = (np.sin(y * 1.7 + fn[y, x] * 6) + 1) / 2
+                img[y, x, :3] = ramp(FIELD_FAR, band * 0.6 + d * 1.6 + (fn[y, x] - 0.5) * 0.4, (x, y))
+            else:
+                img[y, x, :3] = ramp(SOIL, 0.35 + d * 0.5 + (fn[y, x] - 0.5) * 0.5, (x, y))
+        # los campos cubren también la falda de la sierra en la parte baja
+    for x in range(x0, W):
+        for y in range(int(max(prof[x], hz + 2)), H):
+            d = (y - hz) / (H - hz)
+            if y > prof[x] + (H - prof[x]) * 0.55:
+                img[y, x, :3] = ramp(SOIL, 0.3 + d * 0.5 + (fn[y, x] - 0.5) * 0.5, (x, y))
+
+    # Manchas de hierba entre las hileras
+    gn = value_noise_2d(W, H, 14, seed + 12, 3)
+    grass = hex2rgb("#9AA35E")
+    for y in range(hz + 10, H):
+        for x in range(W):
+            g = (gn[y, x] - 0.58) * 4
+            if g > BAYER4[y % 4, x % 4]:
+                img[y, x, :3] = img[y, x, :3] * 0.45 + grass * 0.55
+
+    # Hileras curvas de almendros (perspectiva: más pequeños y juntos al fondo)
+    rng = np.random.default_rng(seed + 8)
+    rows = []
+    y = hz + 6
+    step = 2.0
+    while y < H + 6:
+        rows.append(y)
+        step *= 1.22
+        y += step
+    for ri, ry in enumerate(rows):
+        d = (ry - hz) / (H - hz)
+        size = 0.6 + d * 4.2
+        spacing = 3 + d * 16
+        curve_amp = 4 + d * 10
+        x = -rng.random() * spacing
+        while x < W + spacing:
+            cy = ry + np.sin(x / W * 2.2 + ri * 0.5) * curve_amp * 0.5 - (x / W) * d * 10
+            if rng.random() > 0.06:
+                draw_tree(img, x, cy, size * (0.8 + rng.random() * 0.4), rng, d)
+            x += spacing * (0.8 + rng.random() * 0.4)
+
+    return img
+
+
+def draw_tree(img, cx, cy, size, rng, d):
+    H, W = img.shape[:2]
+    if size < 1.3:
+        xi, yi = int(cx), int(cy)
+        if 0 <= xi < W and 0 <= yi < H:
+            img[yi, xi, :3] = hex2rgb(TREE[1 if d < 0.1 else 0])
+        return
+    r = size
+    # sombra en el suelo
+    for yy in range(int(cy + r * 0.2), int(cy + r * 0.8) + 1):
+        for xx in range(int(cx - r * 0.2), int(cx + r * 1.6) + 1):
+            if 0 <= xx < W and 0 <= yy < H and ((xx - cx - r * 0.6) / (r * 1.1)) ** 2 + ((yy - cy - r * 0.5) / (r * 0.35)) ** 2 < 1:
+                img[yy, xx, :3] = img[yy, xx, :3] * 0.78
+    # tronco
+    if r > 2.2:
+        for yy in range(int(cy - r * 0.3), int(cy + r * 0.5)):
+            for xx in (int(cx), int(cx) + (1 if r > 3.5 else 0)):
+                if 0 <= xx < W and 0 <= yy < H:
+                    img[yy, xx, :3] = hex2rgb(TRUNK)
+    # copa sombreada
+    ccy = cy - r * 0.75
+    for yy in range(int(ccy - r), int(ccy + r) + 1):
+        for xx in range(int(cx - r), int(cx + r) + 2):
+            if not (0 <= xx < W and 0 <= yy < H):
+                continue
+            dx, dy = (xx + 0.5 - cx) / r, (yy + 0.5 - ccy) / (r * 0.85)
+            if dx * dx + dy * dy < 1:
+                lit = 0.55 - dx * 0.35 - dy * 0.45
+                img[yy, xx, :3] = ramp(TREE, lit, (xx, yy))
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    save(make(480, 270), f"{out}/paisaje-ancho.png")
+    save(make(240, 440, horizon=0.66, mountain_x=0.5, mountain_h=0.17), f"{out}/paisaje-alto.png")
+    print("ok")

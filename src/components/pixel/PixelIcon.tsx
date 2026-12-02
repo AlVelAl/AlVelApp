@@ -1,8 +1,38 @@
-import { BITMAPS, type BitmapName } from "./bitmaps";
+/**
+ * Iconos de Alvelapp.
+ * - Los de interfaz (buscar, cerrar, campana...) son trazos limpios y suaves.
+ * - Los ilustrados (secciones y categorías) son pixel art suave en /public/art,
+ *   generado con scripts/art/icons.py.
+ */
+export const LINE_ICONS = {
+  back: "M15 5l-7 7 7 7",
+  bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16zM10 20.5a2 2 0 004 0",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  close: "M6 6l12 12M18 6L6 18",
+  door: "M14 4h4.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H14M4 12h11M11 8l4 4-4 4",
+  gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7",
+  globe: "M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+  heart: "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z",
+  phone: "M6.5 3.5h3l1.5 4-2 1.3a10.5 10.5 0 006.2 6.2l1.3-2 4 1.5v3a2 2 0 01-2.2 2A16.5 16.5 0 014.5 5.7a2 2 0 012-2.2z",
+  pin: "M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0113 0c0 4.9-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z",
+  plus: "M12 5v14M5 12h14",
+  search: "M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.3 15.3L20 20",
+  star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z",
+  user: "M12 4a4 4 0 100 8 4 4 0 000-8zM4.5 20a7.5 7.5 0 0115 0",
+} as const;
+
+export const ART_ICONS = [
+  "tablon", "alvelal", "mapa", "productos", "miespacio",
+  "producto", "servicio", "empleo", "otros",
+] as const;
+
+export type LineIconName = keyof typeof LINE_ICONS;
+export type ArtIconName = (typeof ART_ICONS)[number];
+export type BitmapName = LineIconName | ArtIconName;
 
 type Props = {
   name: BitmapName;
-  /** Tamaño de cada "pixel" en px de pantalla. */
+  /** Escala (heredada del diseño anterior): el icono mide unos px × 8 (trazo) o px × 12 (ilustrado). */
   px?: number;
   color?: string;
   highlight?: string;
@@ -11,39 +41,39 @@ type Props = {
   label?: string;
 };
 
-/** Dibuja un icono pixel art como SVG nítido (sin imágenes que descargar). */
-export function PixelIcon({
-  name,
-  px = 3,
-  color = "currentColor",
-  highlight = "#FFFFFF",
-  shade,
-  className,
-  label,
-}: Props) {
-  const rows = BITMAPS[name];
-  const w = Math.max(...rows.map((r) => r.length));
-  const h = rows.length;
-  const rects: React.ReactNode[] = [];
-  rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const ch = row[x];
-      const fill = ch === "#" ? color : ch === "h" ? highlight : ch === "d" ? (shade ?? color) : null;
-      if (fill) rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
-    }
-  });
+export function PixelIcon({ name, px = 3, color = "currentColor", className, label }: Props) {
+  if ((ART_ICONS as readonly string[]).includes(name)) {
+    const size = px * 12;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/art/icono-${name}.png`}
+        width={size}
+        height={size}
+        alt={label ?? ""}
+        aria-hidden={label ? undefined : true}
+        className={`pixelated shrink-0 ${className ?? ""}`}
+        draggable={false}
+      />
+    );
+  }
+  const size = Math.round(px * 8.5);
   return (
     <svg
-      width={w * px}
-      height={h * px}
-      viewBox={`0 0 ${w} ${h}`}
-      shapeRendering="crispEdges"
-      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className ?? ""}`}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {rects}
+      <path d={LINE_ICONS[name as LineIconName]} />
     </svg>
   );
 }

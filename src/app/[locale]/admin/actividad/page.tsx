@@ -20,7 +20,7 @@ export default async function AdminActivity({ params }: { params: Promise<{ loca
       {!rows.length ? <p className="text-gris">{t("empty")}</p> : null}
       <ol className="flex flex-col gap-2">
         {rows.map((r) => (
-          <li key={r.id} className="border-2 border-tinta bg-papel p-2 text-[14px]">
+          <li key={r.id} className="rounded-lg border-[1.5px] border-linea bg-papel p-2 text-[14px]">
             <p>
               <strong>{r.actor?.public_name ?? t("system")}</strong> · {t(`actions.${r.action}`)} · {t(`tables.${r.table_name}`)}
             </p>

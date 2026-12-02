@@ -29,7 +29,7 @@ export async function ListingCard({
       className={`pixel-box relative flex gap-3 p-2.5 ${featured ? "bg-ocre-suave outline outline-[3px] outline-offset-[-7px] outline-ocre" : "bg-papel"} text-tinta transition-transform active:translate-x-[2px] active:translate-y-[2px]`}
     >
       <div
-        className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border-[3px] border-tinta"
+        className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-linea"
         style={{ background: cs.bg }}
       >
         {l.photos[0] ? (
@@ -48,7 +48,7 @@ export async function ListingCard({
             {t(`type.${l.type}`)}
           </span>
           {featured ? (
-            <span className="border-2 border-tinta bg-ocre px-1.5 text-[12px] font-bold uppercase leading-5 tracking-wide">
+            <span className="rounded-lg border-[1.5px] border-linea bg-ocre px-1.5 text-[12px] font-bold uppercase leading-5 tracking-wide">
               {t("featured")}
             </span>
           ) : null}

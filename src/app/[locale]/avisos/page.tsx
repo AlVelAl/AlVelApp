@@ -67,7 +67,7 @@ export default async function AvisosPage({ params }: { params: Promise<{ locale:
           {t("customize")}
         </Link>
         {!items.length ? (
-          <div className="flex flex-col items-center gap-3 border-[3px] border-dashed border-tinta bg-papel px-5 py-8 text-center text-[16px] text-gris">
+          <div className="flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-linea bg-papel px-5 py-8 text-center text-[16px] text-gris">
             <PixelIcon name="bell" px={4} color="#6B6654" />
             <p>{t("empty")}</p>
             <Link href="/mi-espacio/ajustes" className="font-bold text-oliva underline underline-offset-4">{t("emptyCta")}</Link>
@@ -90,7 +90,7 @@ export default async function AvisosPage({ params }: { params: Promise<{ locale:
                   key={n.id}
                   className={`pixel-box flex items-start gap-3 p-3 ${n.read_at ? "bg-papel" : "bg-ocre-suave"}`}
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border-2 border-tinta bg-crema">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-linea bg-crema">
                     <PixelIcon name={ICON[n.kind]} px={2} color="#3E5C2F" />
                   </span>
                   {n.url?.startsWith("/") ? (

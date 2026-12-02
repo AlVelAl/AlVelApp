@@ -1,4 +1,4 @@
-import type { BitmapName } from "../pixel/bitmaps";
+import type { BitmapName } from "../pixel/PixelIcon";
 
 // Colores por categoría: "Busco" en tonos tierra y "Ofrezco" en tonos verdes.
 export const CATEGORY_STYLE: Record<string, { icon: BitmapName; bg: string; ink: string }> = {

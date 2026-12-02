@@ -26,7 +26,7 @@ export function ContactForm({ listingId, myEmail }: { listingId: string; myEmail
             maxLength={2000}
             rows={5}
             placeholder={t("messagePlaceholder")}
-            className="w-full border-[3px] border-tinta bg-papel p-3 text-[16px] font-normal"
+            className="w-full rounded-xl border-[1.5px] border-linea bg-papel p-3 text-[16px] font-normal"
           />
         </label>
         <label className={labelCls}>

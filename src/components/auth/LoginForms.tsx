@@ -30,7 +30,7 @@ export function LoginForms({ next, linkError }: { next: string; linkError: boole
       </div>
 
       {linkError ? <p role="alert" className="font-bold text-tierra">{t("errors.link")}</p> : null}
-      {err ? <p role="alert" className="border-[3px] border-tierra bg-tierra-suave p-3 font-bold text-tierra">{t(`errors.${err}`)}</p> : null}
+      {err ? <p role="alert" className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 font-bold text-tierra">{t(`errors.${err}`)}</p> : null}
 
       {mode === "password" ? (
         <form action={pwAction} className="flex flex-col gap-4">

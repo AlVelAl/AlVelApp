@@ -11,7 +11,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("navLabel")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-tinta bg-papel pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border-t border-linea bg-papel/95 shadow-[0_-6px_20px_-12px_rgb(60_50_30/0.35)] backdrop-blur pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-3xl grid-cols-5">
         {SECTIONS.map((s) => {
@@ -26,15 +26,9 @@ export function BottomNav() {
                 }`}
               >
                 <span
-                  className={`flex h-8 w-10 items-center justify-center ${active ? "bg-oliva-suave" : ""}`}
+                  className={`flex h-8 w-12 items-center justify-center rounded-full transition-colors ${active ? "bg-oliva-suave" : ""}`}
                 >
-                  <PixelIcon
-                    name={s.icon}
-                    px={2}
-                    color={active ? "#2F4723" : "#6B6654"}
-                    highlight={active ? s.palette.light : "#FFFFFF"}
-                    shade={active ? s.palette.shade : "#6B6654"}
-                  />
+                  <PixelIcon name={s.icon} px={2} className={active ? "" : "opacity-80 saturate-[0.85]"} />
                 </span>
                 <span className="w-full truncate px-0.5 text-center">{t(`${s.id}.short`)}</span>
               </Link>
