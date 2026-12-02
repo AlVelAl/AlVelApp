@@ -11,7 +11,7 @@ import { KIND_COLOR } from "@/components/avisos/AnnouncementCard";
 export async function HubBoard() {
   const [t, locale, news] = await Promise.all([getTranslations("alvelalNews"), getLocale(), getAnnouncements({ limit: 12 })]);
   return (
-    <section aria-labelledby="hub-board" className="mx-auto flex w-full max-w-[440px] flex-col items-center">
+    <section aria-labelledby="hub-board" className="mx-auto flex w-full max-w-[440px] flex-col items-center sm:max-w-[560px]">
       <h2
         id="hub-board"
         className="relative z-10 -mb-2 rounded-md bg-[#74502F] px-4 py-1 font-pixel text-[19px] leading-tight text-crema shadow-[0_3px_0_#5E3F25,0_6px_12px_-4px_rgb(40_30_10/0.5)]"
@@ -19,7 +19,7 @@ export async function HubBoard() {
         {t("title")}
       </h2>
       <div className="tablon-marco w-full">
-        <ol className="flex max-h-[340px] flex-col gap-3 overflow-y-auto px-1 py-2 lg:max-h-[430px]">
+        <ol className="flex max-h-[340px] flex-col gap-3 overflow-y-auto px-1 py-2 lg:max-h-[380px]">
           {news.map((a, i) => (
             <li key={a.id} className="relative" style={{ transform: `rotate(${i % 2 ? 0.7 : -0.6}deg)` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

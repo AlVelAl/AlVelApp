@@ -44,6 +44,7 @@ Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supa
 - ✓ `supabase/pegar-avisos-alvelal.sql` ejecutado en Supabase (lo hizo Claude con permiso de Miguel): 3 avisos de ejemplo, ninguno enviado a la campanita.
 - Rellenar en el panel (Configuración) el correo, teléfono y redes de la asociación.
 - Mandar el logo oficial de la certificación ecorregenerativa si se quiere usar en su burbuja.
+- Contar qué es el CIAR y qué ofrece, para escribir su ficha.
 
 ## Dudas para más adelante
 

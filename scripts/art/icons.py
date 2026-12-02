@@ -185,7 +185,7 @@ def icon_colabora():
     """Corazón: hazte socio o apoya a AlVelAl."""
     img = canvas()
     shadow(img, 12, 22, 8, 1.4)
-    heart = ellipse(8.3, 9.6, 4.4, 4.4) | ellipse(15.7, 9.6, 4.4, 4.4) | poly([(4.1, 11), (19.9, 11), (12, 20.8)])
+    heart = ellipse(8.3, 9.4, 4.4, 4.4) | ellipse(15.7, 9.4, 4.4, 4.4) | poly([(3.95, 10.2), (20.05, 10.2), (12, 22.3)])
     paint(img, heart, RED)
     paint(img, ellipse(8, 8, 1.6, 1.1), ["#F09A7E", "#F9C3B0", "#FFE3D8", "#FFFFFF"], outline=False)
     return img
@@ -317,6 +317,21 @@ def icon_certificacion():
     return img
 
 
+def icon_ciar():
+    """Edificio: el CIAR."""
+    img = canvas()
+    shadow(img, 12, 22, 10.5, 1.4)
+    paint(img, rect(3, 10, 21, 21.5), CREAM)
+    paint(img, poly([(1.5, 11), (12, 3.5), (22.5, 11), (20.5, 11.5), (12, 5.8), (3.5, 11.5)]) | poly([(3.5, 11.5), (12, 5.8), (20.5, 11.5)]), TERRA, lift=0.05)
+    for x0 in (4.5, 8, 14, 17.5):
+        paint(img, rect(x0, 12.5, x0 + 2.5, 15.5), SKYG, outline=False)
+    paint(img, rect(10, 15, 14, 21.5), WOOD)
+    paint(img, rect(4.5, 17, 7, 19.5), SKYG, outline=False)
+    paint(img, rect(17, 17, 19.5, 19.5), SKYG, outline=False)
+    paint(img, rect(11, 7.5, 13, 9.5), SKYG, outline=False)
+    return img
+
+
 def icon_vacio():
     return canvas()
 
@@ -372,6 +387,7 @@ SECTIONS = {
     "asesoramiento": (("#8FC7B8", "#D2ECE4", "#5E9E8C"), icon_asesoramiento),
     "maquinaria": (("#A9C97A", "#DCEBC4", "#7A9E4E"), icon_maquinaria),
     "certificacion": (("#8EC3D9", "#D3EAF3", "#5A97B3"), icon_certificacion),
+    "ciar": (("#D9A98C", "#F1D9C9", "#B07A5C"), icon_ciar),
 }
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
 

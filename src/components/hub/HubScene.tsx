@@ -14,12 +14,13 @@ export const SEEN_KEY = "alvelapp-carga-vista";
  * bajo las burbujas y salen las demás burbujas y el tablón de avisos.
  * Se puede saltar con un toque. Con "reducir movimiento", va directo al menú.
  */
-type Phase = "cubierto" | "abriendo" | "logo" | "menu";
+type Phase = "cubierto" | "abriendo" | "logo" | "bajando" | "menu";
 
 const MIN_COVER_MS = 900;
 const MAX_WAIT_MS = 3000;
-const OPEN_MS = 1900;
+const OPEN_MS = 2000;
 const LOGO_MS = 1300;
+const DOWN_MS = 1200;
 const LOGO_IN_SPHERE = 0.8; // ancho del logo dentro de la burbuja del centro
 
 // Nubes que tapan el cielo: 8 filas x 5. Posiciones fijas (iguales en servidor y navegador).
@@ -34,8 +35,9 @@ const NUBES = Array.from({ length: 40 }, (_, i) => {
     top: -8 + row * 13.5 + (r(2) - 0.5) * 5,
     left,
     side: center < 50 ? -1 : 1,
-    dur: 1.25 + r(3) * 0.7,
-    delay: r(4) * 0.35 + Math.abs(center - 50) / 50 * -0.1 + 0.1,
+    dur: 1.6 + r(3) * 0.8,
+    delay: r(4) * 0.45 + (1 - Math.abs(center - 50) / 50) * 0.25,
+    alpha: 0.72 + r(7) * 0.18,
     flip: r(5) > 0.5,
     lift: (r(6) - 0.5) * 6,
   };
@@ -44,32 +46,35 @@ const NUBES = Array.from({ length: 40 }, (_, i) => {
 export function HubScene({ top, board }: { top: React.ReactNode; board: React.ReactNode }) {
   const t = useTranslations("hub");
   const [phase, setPhase] = useState<Phase>("cubierto");
-  const [shift, setShift] = useState({ lx: 0, ly: 0, ls: 2.5, my: 0 });
+  // Recorrido del logo y del lema desde el centro de la pantalla hasta su sitio en el menú
+  const [fly, setFly] = useState({ lx: 0, ly: 0, ls: 1, mx: 0, my: 0, ms: 1 });
   const centerRef = useRef<HTMLDivElement>(null);
-  const mottoBox = useRef<HTMLDivElement>(null);
+  const motto = useRef<HTMLParagraphElement>(null);
+  const introLogo = useRef<HTMLDivElement>(null);
+  const introMotto = useRef<HTMLParagraphElement>(null);
   const timers = useRef<number[]>([]);
 
-  // Dónde tienen que estar el logo y el lema durante la intro (en el centro de la pantalla).
+  // Justo antes de bajar, se mide dónde están el logo y el lema de la intro (fijos en el
+  // centro de la pantalla) y dónde tienen que acabar. Así nada depende de lo que tarde en
+  // cargar el resto de la página.
   useLayoutEffect(() => {
-    const measure = () => {
-      const c = centerRef.current?.getBoundingClientRect();
-      const m = mottoBox.current?.getBoundingClientRect();
-      if (!c || !m || !c.width) return;
-      const vw = window.innerWidth;
-      const cy = window.innerHeight / 2 - 30;
-      const introW = Math.min(vw * 0.78, 380);
-      const introH = (introW * 349) / 900;
-      setShift({
-        lx: vw / 2 - (c.left + c.width / 2),
-        ly: cy - (c.top + window.scrollY + c.height / 2),
-        ls: introW / (c.width * LOGO_IN_SPHERE),
-        my: cy + introH / 2 + 18 - (m.top + window.scrollY),
-      });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
+    if (phase !== "bajando") return;
+    const c = centerRef.current?.getBoundingClientRect();
+    const m = motto.current?.getBoundingClientRect();
+    const il = introLogo.current?.getBoundingClientRect();
+    const im = introMotto.current?.getBoundingClientRect();
+    if (!c || !m || !il || !im) return;
+    const cx = (r: DOMRect) => r.left + r.width / 2;
+    const cy = (r: DOMRect) => r.top + r.height / 2;
+    setFly({
+      lx: cx(c) - cx(il),
+      ly: cy(c) - cy(il),
+      ls: (c.width * LOGO_IN_SPHERE) / il.width,
+      mx: cx(m) - cx(im),
+      my: cy(m) - cy(im),
+      ms: m.height / im.height,
+    });
+  }, [phase]);
 
   useEffect(() => {
     let seen = false;
@@ -90,7 +95,10 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
         setPhase("abriendo");
         at(OPEN_MS, () => {
           setPhase("logo");
-          at(LOGO_MS, () => setPhase("menu"));
+          at(LOGO_MS, () => {
+            setPhase("bajando");
+            at(DOWN_MS + 80, () => setPhase("menu"));
+          });
         });
       });
     };
@@ -114,20 +122,16 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
   };
 
   const intro = phase !== "menu";
-  const cloudsGone = phase === "logo" || phase === "menu";
+  const covered = phase === "cubierto";
+  const down = phase === "bajando";
   const ease = "cubic-bezier(.62,.04,.28,1)";
-  const heroFade = `opacity 900ms ease-out ${phase === "abriendo" ? "500ms" : "0ms"}`;
+  const soft = "cubic-bezier(.33,0,.2,1)";
+  const shown = phase === "abriendo" || phase === "logo" || down;
+  // Mientras se ve el menú, logo y lema están en su sitio (dentro de la página)
+  const inPlace = { opacity: intro ? 0 : 1 };
 
   const logo = (
-    <span
-      data-intro-hero
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
-      style={{
-        transform: intro ? `translate(${shift.lx}px, ${shift.ly}px) scale(${shift.ls})` : "none",
-        opacity: phase === "cubierto" ? 0 : 1,
-        transition: `transform 1200ms ${ease}, ${heroFade}`,
-      }}
-    >
+    <span data-intro-hero className="pointer-events-none absolute inset-0 flex items-center justify-center" style={inPlace}>
       <Image
         src="/brand/alvelal-blanco.webp"
         alt="AlVelAl"
@@ -142,77 +146,96 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
 
   return (
     <>
-      {/* Capa de nubes que se abre */}
       {phase !== "menu" ? (
-        <div
-          data-loading-screen
-          role="button"
-          tabIndex={0}
-          aria-label={t("skip")}
-          onClick={skip}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && skip()}
-          className="fixed inset-0 z-50 cursor-pointer overflow-hidden"
-          style={{ pointerEvents: cloudsGone ? "none" : "auto" }}
-        >
+        <>
+          {/* Capa de nubes que se abre */}
           <div
-            className="absolute inset-0 bg-[linear-gradient(#DDE9F5,#F2F6FA_55%,#E4ECF4)]"
-            style={{ opacity: phase === "cubierto" ? 1 : 0, transition: `opacity 900ms ease-out 150ms` }}
-          />
-          {NUBES.map((c, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={i}
-              src={`/art/nube-${c.sprite}.png`}
-              alt=""
-              draggable={false}
-              className="pixelated absolute will-change-transform"
-              style={{
-                top: `${c.top}%`,
-                left: `${c.left}%`,
-                width: "clamp(230px, 58vw, 520px)",
-                transform:
-                  phase === "cubierto"
-                    ? `translate3d(0,0,0) scale(${c.flip ? "-1.15, 1.15" : "1.15"})`
-                    : `translate3d(${c.side * (70 + Math.abs(c.left - 40))}vw, ${c.lift}vh, 0) scale(${c.flip ? "-1, 1" : "1"})`,
-                transition: `transform ${c.dur}s ${ease} ${c.delay}s`,
-              }}
+            data-loading-screen
+            role="button"
+            tabIndex={0}
+            aria-label={t("skip")}
+            onClick={skip}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && skip()}
+            className="fixed inset-0 z-50 cursor-pointer overflow-hidden"
+            style={{ pointerEvents: covered || phase === "abriendo" ? "auto" : "none" }}
+          >
+            <div
+              className="absolute inset-0 bg-[linear-gradient(rgb(221_233_245/0.82),rgb(242_246_250/0.86)_55%,rgb(228_236_244/0.82))]"
+              style={{ opacity: covered ? 1 : 0, transition: `opacity 1400ms ${soft} 100ms` }}
             />
-          ))}
-          <p className="sr-only" aria-live="polite">{t("loading")}</p>
-        </div>
+            {NUBES.map((c, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={i}
+                src={`/art/nube-${c.sprite}.png`}
+                alt=""
+                draggable={false}
+                className="pixelated absolute will-change-[transform,opacity]"
+                style={{
+                  top: `${c.top}%`,
+                  left: `${c.left}%`,
+                  width: "clamp(230px, 58vw, 520px)",
+                  opacity: covered ? c.alpha : 0,
+                  transform: covered
+                    ? `translate3d(0,0,0) scale(${c.flip ? "-1.1, 1.1" : "1.1"})`
+                    : `translate3d(${c.side * (14 + Math.abs(c.left - 40) * 0.35)}vw, ${c.lift * 0.5}vh, 0) scale(${c.flip ? "-1.25, 1.25" : "1.25"})`,
+                  transition: `transform ${c.dur + 0.6}s ${soft} ${c.delay}s, opacity ${c.dur}s ease-in ${c.delay + 0.15}s`,
+                }}
+              />
+            ))}
+            <p className="sr-only" aria-live="polite">{t("loading")}</p>
+          </div>
+
+          {/* Logo y lema de la intro: fijos en el centro de la pantalla, luego vuelan a su sitio */}
+          <div data-loading-screen aria-hidden className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 pb-[60px]">
+            <div
+              ref={introLogo}
+              className="w-[min(78vw,380px)]"
+              style={{
+                opacity: shown ? 1 : 0,
+                transform: down ? `translate(${fly.lx}px, ${fly.ly}px) scale(${fly.ls})` : "none",
+                transition: down ? `transform ${DOWN_MS}ms ${ease}` : `opacity 1000ms ease-out 600ms`,
+              }}
+            >
+              <Image src="/brand/alvelal-blanco.webp" alt="" width={900} height={349} priority className="h-auto w-full drop-shadow-[0_2px_10px_rgb(25_55_100/0.45)]" />
+            </div>
+            <p
+              ref={introMotto}
+              className="w-full max-w-3xl px-4 text-center font-pixel text-[21px] leading-tight text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.75)] sm:text-[24px]"
+              style={{
+                opacity: shown ? 1 : 0,
+                transform: down ? `translate(${fly.mx}px, ${fly.my}px) scale(${fly.ms})` : "none",
+                transition: down ? `transform ${DOWN_MS}ms ${ease}` : `opacity 1000ms ease-out 900ms`,
+              }}
+            >
+              {t("motto")}
+            </p>
+          </div>
+        </>
       ) : null}
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 overflow-x-clip px-4 pt-2 lg:max-w-6xl" onClick={intro ? skip : undefined}>
-        <div data-intro-menu className="mx-auto w-full max-w-3xl transition-opacity duration-700" style={{ opacity: intro ? 0 : 1 }}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 overflow-x-clip px-4 pt-2" onClick={intro ? skip : undefined}>
+        <div data-intro-menu className="w-full" style={{ opacity: intro ? 0 : 1, transition: "opacity 700ms ease-out" }}>
           {top}
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)_minmax(0,1fr)] lg:gap-8">
-          <div className="hidden lg:block" />
-          <div className="flex flex-col items-center gap-5">
-            <HubOrbit intro={intro} logo={logo} centerRef={centerRef} />
-            {/* El lema: en el centro con el logo durante la intro; luego, bajo las burbujas */}
-            <div ref={mottoBox} className="w-full">
-              <p
-                data-intro-hero
-                className="text-center font-pixel text-[21px] leading-tight lg:whitespace-nowrap lg:text-[24px] text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.75)]"
-                style={{
-                  transform: intro ? `translateY(${shift.my}px) scale(1.12)` : "none",
-                  opacity: phase === "cubierto" ? 0 : 1,
-                  transition: `transform 1200ms ${ease}, ${heroFade}`,
-                }}
-              >
-                {t("motto")}
-              </p>
-            </div>
+        <div className="flex flex-col items-center gap-5">
+          <div data-intro-menu className="w-full" style={{ opacity: intro && !down ? 0 : 1, transition: "opacity 900ms ease-out 300ms" }}>
+            <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
+          {/* El lema, bajo las burbujas */}
+          <p
+            ref={motto}
+            data-intro-hero
+            className="text-center font-pixel text-[21px] leading-tight text-white drop-shadow-[0_1px_6px_rgb(25_55_100/0.75)] sm:text-[24px]"
+            style={inPlace}
+          >
+            {t("motto")}
+          </p>
           <div
             data-intro-menu
-            className="lg:mt-4"
-            style={{
-              opacity: intro ? 0 : 1,
-              transition: "opacity 800ms ease-out 450ms",
-            }}
+            className="w-full"
+            style={{ opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 350ms" }}
           >
             {board}
           </div>

@@ -11,10 +11,11 @@ import { useEffect, useRef, useState } from "react";
  */
 
 // Datos de las dos versiones del paisaje (salen de scripts/art/landscape.py):
-// a y b son las hileras entre las que va el tractor; t, cuánto se acerca a la de delante.
+// a y b son las hileras entre las que va el tractor; t, cuánto se acerca a la de delante;
+// xmin, dónde empieza el campo en esa calle (a la izquierda está el encinar).
 const VARIANTES = {
-  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6 },
-  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65 },
+  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6, xmin: 56 },
+  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65, xmin: 31 },
 };
 const TRACTOR = { w: 12, h: 11 }; // tamaño del dibujo en píxeles del paisaje
 const VELOCIDAD = 3.5; // píxeles del paisaje por segundo
@@ -107,7 +108,7 @@ export function VidaPaisaje() {
       if (!document.hidden) {
         x += dir * VELOCIDAD * dt;
         if (x > v.w + 6) dir = -1;
-        if (x < -TRACTOR.w - 6) dir = 1;
+        if (x < v.xmin) dir = 1;
       }
       placeTractor();
       placeBirds(now);

@@ -85,3 +85,7 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Apertura: el logo de AlVelAl se encoge hasta quedar dentro de la burbuja del centro y el lema baja bajo las burbujas. Se quita el recuadro flotante. | Lo pidió Miguel. | Miguel |
 | Avisos de AlVelAl con tipo (Aviso, Convocatoria, Jornada), publicados desde el panel. Salen arriba en el tablón (los 3 últimos de 60 días), en un tablón de corcho pixel art en el inicio (al lado en ordenador, debajo en móvil) y las convocatorias en su servicio. Más adelante podrán destacarse ahí anuncios de socios. | Lo pidió Miguel. Se reutilizan los avisos de la campanita en vez de crear un anuncio especial. | Miguel / Claude |
 | El icono de la certificación es provisional (árbol con órbitas de átomo dibujado por Claude). | No tenemos el logo oficial; Miguel puede mandarlo. | Claude |
+| Intro: el logo y el lema de la apertura van fijos en el centro de la pantalla y vuelan a su sitio al final (antes botaban por los cambios de tamaño de la página). Las nubes son semitransparentes y se desvanecen apartándose poco. | Lo pidió Miguel. | Miguel |
+| El tablón de avisos de AlVelAl va debajo de las burbujas y el lema, también en ordenador. | Lo pidió Miguel. | Miguel |
+| Paisaje: a la izquierda, el campo de almendros termina en un encinar que sube por una colina. El tractor da la vuelta al llegar al encinar. | Lo pidió Miguel. | Miguel |
+| Nuevo servicio «CIAR» (un edificio). Texto provisional hasta que Miguel cuente qué es. | Lo pidió Miguel. | Miguel |

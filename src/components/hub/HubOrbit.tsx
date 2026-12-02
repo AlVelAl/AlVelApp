@@ -16,7 +16,7 @@ const OPEN_RADIUS = 0.53;
 const OPEN_SCALE = 0.6;
 const OPEN_OPACITY = 0.3;
 const SUB_RADIUS = 0.34;
-const SUB_ANGLES = [-150, -30, 30, 150];
+const SUB_ANGLES = [-90, -18, 54, 126, 198];
 const SUB_SPHERE = 0.21;
 const OPEN_MS = 650;
 

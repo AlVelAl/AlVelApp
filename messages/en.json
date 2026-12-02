@@ -736,6 +736,17 @@
         "Support throughout the process",
         "Your business featured on the board and in 4R businesses"
       ]
+    },
+    "ciar": {
+      "title": "CIAR",
+      "label": "CIAR",
+      "short": "AlVelAl's building",
+      "text": "Soon we will explain here what the CIAR is and what you can find there.",
+      "points": [
+        "What it offers and to whom",
+        "How to visit or book a space",
+        "Activities and training"
+      ]
     }
   },
   "alvelalNews": {

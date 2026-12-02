@@ -27,7 +27,7 @@ export const LINE_ICONS = {
 
 export const ART_ICONS = [
   "tablon", "alvelal", "mapa", "productos", "miespacio", "colabora", "servicios",
-  "convocatorias", "asesoramiento", "maquinaria", "certificacion",
+  "convocatorias", "asesoramiento", "maquinaria", "certificacion", "ciar",
   "producto", "servicio", "empleo", "otros",
 ] as const;
 
