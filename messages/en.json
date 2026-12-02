@@ -431,9 +431,11 @@
       "blockedReason": "Blocked. Reason: {reason}"
     },
     "listings": {
-      "help": "You can hide a listing that breaks the rules, or show it again. Reports have their own tab.",
+      "help": "You can hide a listing that breaks the rules, or show it again. Reports have their own tab. «Feature on home» shows the listing in the featured box on the home screen.",
       "show": "Show",
-      "hide": "Hide"
+      "hide": "Hide",
+      "featuredOn": "★ On home",
+      "featuredOff": "☆ Feature on home"
     },
     "settings": {
       "join_url": "«Become a member» link",
@@ -530,7 +532,11 @@
         "aviso": "Notice",
         "convocatoria": "Call",
         "jornada": "Event"
-      }
+      },
+      "featuredLabel": "Feature on the home screen",
+      "featuredOn": "★ Featured",
+      "featuredOff": "☆ Feature",
+      "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown."
     }
   },
   "legal": {
@@ -759,7 +765,9 @@
     "back": "Back to the board",
     "more": "More information",
     "empty": "No news yet.",
-    "seeBoard": "See the whole board"
+    "seeBoard": "See the whole board",
+    "goTo": "Go to notice",
+    "featuredTitle": "Featured"
   },
   "asociacion": {
     "subtitle": "What AlVelAl is, website, social media and contact",

@@ -47,6 +47,8 @@ export type Listing = {
   phone_whatsapp: boolean;
   status: "activo" | "oculto" | "pausado";
   hidden_reason?: string | null;
+  /** El equipo lo ha destacado en el inicio. */
+  home_featured?: boolean;
   expires_at: string;
   created_at: string;
   author_id: string;
@@ -129,6 +131,8 @@ export type Announcement = {
   body: string | null;
   url: string | null;
   kind: AnnouncementKind;
+  /** Sale en el rectángulo de avisos del inicio. */
+  featured: boolean;
   created_at: string;
 };
 

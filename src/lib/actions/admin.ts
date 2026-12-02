@@ -89,6 +89,15 @@ export async function setListingStatus(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function setListingHomeFeatured(fd: FormData) {
+  const sb = await createClient();
+  await sb
+    ?.from("listings")
+    .update({ home_featured: str(fd, "featured") === "1" })
+    .eq("id", str(fd, "id"));
+  revalidatePath("/", "layout");
+}
+
 const LIMITS = {
   max_listings_per_day: [1, 100],
   max_messages_per_day: [1, 200],

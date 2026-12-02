@@ -89,3 +89,4 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | El tablón de avisos de AlVelAl va debajo de las burbujas y el lema, también en ordenador. | Lo pidió Miguel. | Miguel |
 | Paisaje: a la izquierda, el campo de almendros termina en un encinar que sube por una colina. El tractor da la vuelta al llegar al encinar. | Lo pidió Miguel. | Miguel |
 | Nuevo servicio «CIAR» (un edificio). Texto provisional hasta que Miguel cuente qué es. | Lo pidió Miguel. | Miguel |
+| En el inicio, bajo el lema, un rectángulo «Destacados» va pasando en bucle (cada 6 s) los avisos de AlVelAl y los anuncios del tablón que el equipo destaque desde el panel (pestañas Avisos y Anuncios). Si no hay ninguno destacado, salen los 3 últimos avisos. | Lo pidió Miguel. Así más adelante se pueden destacar anuncios de socios. | Miguel |

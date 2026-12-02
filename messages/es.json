@@ -431,9 +431,11 @@
       "blockedReason": "Bloqueada. Motivo: {reason}"
     },
     "listings": {
-      "help": "Puedes ocultar un anuncio que incumpla las condiciones o volver a mostrarlo. Las denuncias tienen su propia pestaña.",
+      "help": "Puedes ocultar un anuncio que incumpla las condiciones o volver a mostrarlo. Las denuncias tienen su propia pestaña. Con «Destacar en el inicio» el anuncio sale en el rectángulo de destacados del inicio.",
       "show": "Mostrar",
-      "hide": "Ocultar"
+      "hide": "Ocultar",
+      "featuredOn": "★ En el inicio",
+      "featuredOff": "☆ Destacar en el inicio"
     },
     "settings": {
       "join_url": "Enlace de «Hazte socio»",
@@ -530,7 +532,11 @@
         "aviso": "Aviso",
         "convocatoria": "Convocatoria",
         "jornada": "Jornada"
-      }
+      },
+      "featuredLabel": "Destacar en el inicio",
+      "featuredOn": "★ Destacado",
+      "featuredOff": "☆ Destacar",
+      "featuredHelp": "Los avisos destacados van pasando uno tras otro en el rectángulo del inicio. Si no hay ninguno destacado, salen los 3 últimos."
     }
   },
   "legal": {
@@ -759,7 +765,9 @@
     "back": "Volver al tablón",
     "more": "Más información",
     "empty": "Todavía no hay avisos.",
-    "seeBoard": "Ver todo el tablón"
+    "seeBoard": "Ver todo el tablón",
+    "goTo": "Ir al aviso",
+    "featuredTitle": "Destacados"
   },
   "asociacion": {
     "subtitle": "Qué es AlVelAl, web, redes y contacto",

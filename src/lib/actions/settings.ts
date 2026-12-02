@@ -90,12 +90,24 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
     url: url || null,
     created_by: ctx.user.id,
   };
-  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind });
-  // Si todavía no se ha aplicado la migración 0004 (sin columna kind), se envía sin tipo.
+  const featured = fd.get("featured") === "on";
+  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured });
+  // Si todavía no se han aplicado las migraciones 0004/0005, se envía sin esos datos.
+  if (error && /featured/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind }));
   if (error && /kind/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert(row));
   if (error) return { error: "saveFailed" };
   revalidatePath("/", "layout");
   return { ok: "sent" };
+}
+
+export async function setAnnouncementFeatured(fd: FormData) {
+  const ctx = await me();
+  if (!ctx) return;
+  await ctx.sb
+    .from("announcements")
+    .update({ featured: fd.get("featured") === "1" })
+    .eq("id", Number(fd.get("id")));
+  revalidatePath("/", "layout");
 }
 
 export async function deleteAnnouncement(fd: FormData) {

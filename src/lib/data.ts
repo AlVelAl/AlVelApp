@@ -222,9 +222,9 @@ export async function getUserSettings(uid: string): Promise<UserSettings> {
 
 // Los mismos avisos de ejemplo que mete la migración 0004 (para la versión sin base de datos)
 const DEMO_ANNOUNCEMENTS: Announcement[] = [
-  { id: 1, kind: "convocatoria", title: "Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad", body: "Aviso de prueba. Ayudas para plantar setos, islas de biodiversidad y charcas en fincas del territorio. Plazo hasta el 31 de enero.", url: "/servicios/convocatorias", created_at: new Date(Date.now() - 864e5).toISOString() },
-  { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
-  { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una sembradora directa libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios.", url: "/servicios/maquinaria", created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
+  { id: 1, kind: "convocatoria", title: "Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad", body: "Aviso de prueba. Ayudas para plantar setos, islas de biodiversidad y charcas en fincas del territorio. Plazo hasta el 31 de enero.", url: "/servicios/convocatorias", featured: true, created_at: new Date(Date.now() - 864e5).toISOString() },
+  { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, featured: true, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+  { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una sembradora directa libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios.", url: "/servicios/maquinaria", featured: true, created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
 ];
 
 /** Avisos de AlVelAl (los publica el equipo desde el panel). Públicos. */
@@ -245,8 +245,38 @@ export async function getAnnouncements(opts: { limit?: number; kind?: Announceme
     body: a.body ?? null,
     url: a.url ?? null,
     kind: (a.kind as AnnouncementKind) ?? "aviso",
+    featured: Boolean(a.featured),
     created_at: a.created_at!,
   }));
+}
+
+export type HomeFeatured =
+  | { kind: "aviso"; created_at: string; aviso: Announcement }
+  | { kind: "anuncio"; created_at: string; anuncio: { id: string; title: string; type: Listing["type"]; author: string } };
+
+/**
+ * Destacados del inicio: los avisos de AlVelAl y los anuncios del tablón que el equipo
+ * ha destacado, del más nuevo al más viejo. Si no hay ninguno, los 3 últimos avisos.
+ */
+export async function getHomeFeatured(): Promise<HomeFeatured[]> {
+  const avisos = await getAnnouncements({ limit: 40 });
+  const out: HomeFeatured[] = avisos.filter((a) => a.featured).map((a) => ({ kind: "aviso", created_at: a.created_at, aviso: a }));
+  const sb = await createClient();
+  if (sb) {
+    const { data } = await sb
+      .from("listings")
+      .select("id,title,type,created_at, author:profiles!listings_author_id_fkey(public_name)")
+      .eq("home_featured", true)
+      .eq("status", "activo")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(10);
+    for (const r of (data ?? []) as unknown as { id: string; title: string; type: Listing["type"]; created_at: string; author: { public_name: string } | null }[]) {
+      out.push({ kind: "anuncio", created_at: r.created_at, anuncio: { id: r.id, title: r.title, type: r.type, author: r.author?.public_name ?? "" } });
+    }
+  }
+  if (!out.length) return avisos.slice(0, 3).map((a) => ({ kind: "aviso", created_at: a.created_at, aviso: a }));
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 12);
 }
 
 export async function getAnnouncement(id: number): Promise<Announcement | null> {
@@ -256,7 +286,7 @@ export async function getAnnouncement(id: number): Promise<Announcement | null> 
   const { data } = await sb.from("announcements").select("*").eq("id", id).maybeSingle();
   if (!data) return null;
   const a = data as Partial<Announcement>;
-  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", created_at: a.created_at! };
+  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", featured: Boolean(a.featured), created_at: a.created_at! };
 }
 
 export async function getNotifications(limit = 60): Promise<AppNotification[]> {
