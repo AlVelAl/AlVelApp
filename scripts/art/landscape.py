@@ -117,32 +117,6 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
             if g > BAYER4[y % 4, x % 4]:
                 img[y, x, :3] = img[y, x, :3] * 0.45 + grass * 0.55
 
-    # ---- Pueblo blanco en la falda de la sierra: casitas encaladas que suben un poco ----
-    rng3 = np.random.default_rng(seed + 31)
-    falda = [x for x in range(x0, W) if np.isfinite(prof[x]) and hz - 30 < prof[x] < hz - 12]
-    if falda:
-        cx = falda[len(falda) // 2]
-        WALL, SHADE, ROOF = hex2rgb("#EEE9DD"), hex2rgb("#CFC8B8"), hex2rgb("#B87452")
-        casas = []
-        for _ in range(34):
-            x = int(cx + rng3.normal(0, 7))
-            if x < x0 or x >= W - 3 or not np.isfinite(prof[x]):
-                continue
-            # más casas abajo, algunas subiendo por la ladera
-            up = max(0.0, min(abs(rng3.normal(0, 6)), hz - prof[x] - 12))
-            y = int(hz + 1 - up)
-            casas.append((y, x))
-        for y, x in sorted(casas):
-            w = 2 + (rng3.random() < 0.4)
-            img[y - 1 : y + 1, x : x + w, :3] = WALL
-            img[y - 1 : y + 1, x + w - 1, :3] = SHADE
-            if rng3.random() < 0.3:
-                img[y - 2, x : x + w, :3] = ROOF
-        # torre de la iglesia
-        tx = cx + 1
-        img[hz - 4 : hz + 1, tx, :3] = WALL
-        img[hz - 5, tx, :3] = ROOF
-
     # ---- Colina con encinar a la izquierda: el campo de almendros termina en el bosque ----
     xh = W * hill_x
     hn = value_noise_1d(W, 9, seed + 21, 3)
@@ -190,6 +164,48 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
     for y, x, d in sorted(pts):
         draw_encina(img, x, y, 0.8 + d * 3.4 + rng2.random() * 0.5, None)
 
+    # ---- Pueblo blanco en el llano, al fondo, junto al encinar: casas bajas e iglesia ----
+    WALL, SHADE, ROOF, ROOF2 = hex2rgb("#EFEADF"), hex2rgb("#CCC4B2"), hex2rgb("#B8704E"), hex2rgb("#97573C")
+    rng3 = np.random.default_rng(seed + 31)
+    vx0 = int(xh) + 4
+    vw = int(W * 0.07) + 6
+    base = hz + 5
+
+    def casa(x, y, w, h):
+        # paredes encaladas con el lado derecho en sombra y tejado de teja
+        img[y - h + 1 : y + 1, x : x + w, :3] = WALL
+        img[y - h + 1 : y + 1, x + w - 1, :3] = SHADE
+        img[y - h, x : x + w, :3] = ROOF
+        img[y - h, x + w - 1, :3] = ROOF2
+        if w >= 4:
+            img[y, x + 1, :3] = SHADE  # una puerta o ventana oscura
+
+    casas = []
+    x = vx0
+    while x < vx0 + vw:
+        w = 3 + int(rng3.random() * 3)
+        casas.append((base - int(rng3.random() * 3), x, w, 2 + int(rng3.random() < 0.35)))
+        x += w + int(rng3.random() * 2)
+    # iglesia en medio: nave más alta y torre con campanario
+    ix = vx0 + vw // 2 - 3
+    for y, x, w, h in sorted(casas):
+        if not (ix - 1 <= x <= ix + 7):
+            casa(x, y, w, h)
+    casa(ix, base, 7, 4)
+    tx = ix + 5
+    img[base - 10 : base - 3, tx : tx + 3, :3] = WALL
+    img[base - 10 : base - 3, tx + 2, :3] = SHADE
+    img[base - 8, tx + 1, :3] = hex2rgb("#5E5348")  # hueco de la campana
+    img[base - 11, tx : tx + 3, :3] = ROOF
+    img[base - 12, tx + 1, :3] = ROOF2
+    # casas por delante de la iglesia, más bajas
+    for y, x, w, h in casas:
+        if ix - 1 <= x <= ix + 7 and x + w <= ix + 1:
+            casa(x, y + 1, w, 2)
+
+    def in_village(x, y):
+        return vx0 - 3 <= x <= vx0 + vw + 3 and y < hz + 14
+
     def in_forest(x, y):
         # los almendros se van aclarando al acercarse al encinar, no se cortan de golpe
         far = (x - edge(y)) / band(y)
@@ -212,7 +228,7 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
         x = -rng.random() * spacing
         while x < W + spacing:
             cy = ry + np.sin(x / W * 2.2 + ri * 0.5) * curve_amp * 0.5 - (x / W) * d * 10
-            if rng.random() > 0.06 and not in_forest(x, cy):
+            if rng.random() > 0.06 and not in_forest(x, cy) and not in_village(x, cy):
                 draw_tree(img, x, cy, size * (0.8 + rng.random() * 0.4), rng, d)
             x += spacing * (0.8 + rng.random() * 0.4)
 
