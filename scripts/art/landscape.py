@@ -18,7 +18,7 @@ HILL = ["#5F6838", "#6B7340", "#788049", "#868C53", "#959A5F"]
 DEHESA = ["#7A7B45", "#87874E", "#949358", "#A2A063"]
 
 
-def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.34, hill_h=0.10):
+def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.17, hill_h=0.045):
     img = np.zeros((H, W, 4))
     img[..., 3] = 255
     ys, xs = np.mgrid[0:H, 0:W]
@@ -127,13 +127,18 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
     def edge(y):
         # borde del encinar en el llano: cerca del horizonte en xh, abajo casi en x = 0
         d = (y - hz) / (H - hz)
-        return xh * 0.92 * (1 - min(max(d, 0), 1)) ** 0.85 + 2
+        return xh * 0.9 * (1 - min(max(d, 0), 1)) ** 0.7 + 3
+
+    def band(y):
+        # anchura de la franja de mezcla entre almendros y encinas
+        d = (y - hz) / (H - hz)
+        return 8 + max(d, 0) * 34
 
     forest = np.zeros((H, W), bool)
     for y in range(H):
         e = edge(y) if y >= hz else 0
         for x in range(int(xh) + 1):
-            if y >= ridge_y[x] and (y < hz + 3 or x < e + (hn[(y * 5) % W] - 0.5) * (6 + (y - hz) * 0.12)):
+            if y >= ridge_y[x] and (y < hz + 3 or x < e - 0.45 * band(y) + (hn[(y * 5) % W] - 0.5) * 4):
                 forest[y, x] = True
     gn2 = value_noise_2d(W, H, 6, seed + 22, 3)
     for y, x in zip(*np.where(forest)):
@@ -145,20 +150,23 @@ def make(W, H, seed=7, horizon=0.64, mountain_x=0.62, mountain_h=0.30, hill_x=0.
     ymin = int(np.min(ridge_y[np.isfinite(ridge_y)])) - 1
     for _ in range(int(W * H * 0.6)):
         y = rng2.uniform(ymin, H + 3)
-        x = rng2.uniform(-2, xh + 4)
+        x = rng2.uniform(-2, xh + 44)
         xi, yi = int(np.clip(x, 0, W - 1)), int(np.clip(y, 0, H - 1))
         d = max(0.0, (y - hz) / (H - hz))
         r = 0.8 + d * 3.4
         inside = forest[yi, xi]
-        # unas pocas encinas sueltas en el campo, junto al borde del bosque
-        stray = (not inside) and y > hz + 2 and x < edge(y) + 6 + d * 10 and rng2.random() < 0.06
+        # encinas sueltas que se van espaciando hacia el campo (transición suave)
+        far = (x - edge(y) + 0.45 * band(y)) / (1.45 * band(y))
+        stray = (not inside) and y > hz + 2 and 0 < far < 1 and rng2.random() < 0.45 * (1 - far) ** 3
         if (inside or stray) and rng2.random() < 1.3 / (r * r * 2.2):
             pts.append((y, x, d * (0.85 + rng2.random() * 0.3)))
     for y, x, d in sorted(pts):
         draw_encina(img, x, y, 0.8 + d * 3.4 + rng2.random() * 0.5, None)
 
     def in_forest(x, y):
-        return x < edge(y) + 1.5
+        # los almendros se van aclarando al acercarse al encinar, no se cortan de golpe
+        far = (x - edge(y)) / band(y)
+        return far < 0 or (far < 1 and rng.random() > far ** 1.6)
 
     # Hileras curvas de almendros (perspectiva: más pequeños y juntos al fondo)
     rng = np.random.default_rng(seed + 8)
@@ -243,7 +251,7 @@ if __name__ == "__main__":
     out = sys.argv[1]
     save(make(480, 270), f"{out}/paisaje-ancho.png")
     e1 = make.edge
-    save(make(240, 440, horizon=0.66, mountain_x=0.5, mountain_h=0.17, hill_x=0.36, hill_h=0.07), f"{out}/paisaje-alto.png")
+    save(make(240, 440, horizon=0.66, mountain_x=0.5, mountain_h=0.17, hill_x=0.2, hill_h=0.03), f"{out}/paisaje-alto.png")
     e2 = make.edge
     # para el tractor (VidaPaisaje.tsx): dónde empieza el campo en su calle
     print("borde ancho", round(e1(241), 1), "alto", round(e2(396), 1))

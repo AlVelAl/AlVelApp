@@ -181,11 +181,35 @@ def icon_miespacio():
     return img
 
 
+HEART = [
+    "..#####....#####..",
+    ".#######..#######.",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    ".################.",
+    ".################.",
+    "..##############..",
+    "...############...",
+    "....##########....",
+    ".....########.....",
+    "......######......",
+    ".......####.......",
+    "........##........",
+]
+
+
 def icon_colabora():
     """Corazón: hazte socio o apoya a AlVelAl."""
     img = canvas()
-    shadow(img, 12, 22, 8, 1.4)
-    heart = ellipse(8.3, 9.4, 4.4, 4.4) | ellipse(15.7, 9.4, 4.4, 4.4) | poly([(3.95, 10.2), (20.05, 10.2), (12, 22.3)])
+    shadow(img, 12, 21, 8, 1.4)
+    # dibujado a mano, píxel a píxel, para que quede simétrico y con la punta limpia
+    heart = np.zeros((S, S), bool)
+    for j, line in enumerate(HEART):
+        for i, ch in enumerate(line):
+            if ch == "#":
+                heart[4 + j, 3 + i] = True
     paint(img, heart, RED)
     paint(img, ellipse(8, 8, 1.6, 1.1), ["#F09A7E", "#F9C3B0", "#FFE3D8", "#FFFFFF"], outline=False)
     return img
