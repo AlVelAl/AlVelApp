@@ -27,13 +27,17 @@ Plan en [PLAN_FASE2.md](PLAN_FASE2.md). Construida el 1-12-2026. Para activarla,
 
 | Paso | Estado |
 |---|---|
-| Pegar `supabase/pegar-fase2.sql` en el editor SQL de Supabase | Hecho |
+| Pegar `supabase/pegar-fase2.sql` en el editor SQL de Supabase | Hecho (2-12-2026, lo ejecutó Claude) |
 | Crear cuenta de Resend (gratis) y una API key | Hecho |
-| En Vercel, añadir SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY y CRON_SECRET, y volver a desplegar | Hecho (falta el Redeploy) |
+| En Vercel, añadir SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY y CRON_SECRET, y volver a desplegar | Hecho |
 | Probar: escribir a un anuncio, denunciar, renovar y pausar | Pendiente |
 | Dar el visto bueno a la Fase 2 | Pendiente |
 
 Sin subdominio propio, Resend solo entrega correos al correo con el que se creó la cuenta de Resend.
+
+## Ajustes y avisos: construidos, falta probarlos
+
+Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supabase/pegar-ajustes-avisos.sql`, lo ejecutó Claude). Falta que Miguel lo pruebe y dé el visto bueno. Los avisos al móvil (push) quedan para más adelante.
 
 ## Dudas para más adelante
 

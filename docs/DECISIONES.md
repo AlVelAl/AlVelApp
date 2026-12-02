@@ -54,3 +54,14 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | En una categoría, las empresas homologadas 4R o con certificado ecorregenerativo salen primero, marcadas «Destacado». Filtro «Solo socios y empresas verificadas». | Brief. |
 | Los 4 límites (anuncios, mensajes, denuncias, días de aviso) se cambian en el panel, en «Enlaces y portada». | Ajustables sin tocar código. |
 
+## Ajustes y avisos (2-12-2026)
+
+| Decisión | Motivo | Quién |
+|---|---|---|
+| Pestaña Ajustes en Mi espacio: idioma, avisos, teléfono por defecto, contraseña y mis datos. | Lo pidió Miguel. | Miguel |
+| Avisos dentro de la app (campanita), personalizables: anuncios nuevos de ninguna, algunas o todas las categorías y subcategorías, y de Ofrezco/Busco; avisos de AlVelAl, mensajes, caducidad y alta de socio. | Lo pidió Miguel («solo determinados productos, solo los avisos de AlVelAl, todo»). | Miguel |
+| Por defecto nadie recibe avisos de anuncios nuevos; los de AlVelAl, mensajes, caducidad y socio vienen activados. | Evitar saturar la campanita al registrarse. | Claude |
+| El equipo envía avisos de AlVelAl desde el panel (pestaña Avisos); no se pueden editar una vez enviados. | Sencillo y trazable. | Claude |
+| Los mensajes por un anuncio siempre llegan por correo (no se pueden desactivar). | Es la única forma de responder. | Claude |
+| Avisos al móvil (push) para más adelante. | En iPhone solo funcionan con la app instalada; es lo más laborioso. | Claude (Miguel de acuerdo) |
+
