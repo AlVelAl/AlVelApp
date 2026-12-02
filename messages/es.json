@@ -791,7 +791,9 @@
     "empty": "Todavía no hay avisos.",
     "seeBoard": "Ver todo el tablón",
     "goTo": "Ir al aviso",
-    "featuredTitle": "Destacados"
+    "featuredTitle": "Destacados",
+    "prev": "Anterior",
+    "next": "Siguiente"
   },
   "asociacion": {
     "subtitle": "Qué es AlVelAl, web, redes y contacto",

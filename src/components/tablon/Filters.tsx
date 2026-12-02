@@ -89,7 +89,7 @@ export function Filters({
                   }),
                 );
               }}
-              className={`pixel-tab flex flex-col items-center justify-center gap-0.5 px-1 py-2 font-pixel text-[15px] leading-tight ${sel ? "pixel-tab-on" : ""}`}
+              className={`pixel-tab flex flex-col items-center justify-center gap-0.5 px-1 py-2 font-bold text-[15px] leading-tight ${sel ? "pixel-tab-on" : ""}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -127,7 +127,7 @@ export function Filters({
         />
         <button
           type="submit"
-          className="h-9 rounded-lg bg-tinta px-3 font-pixel text-[13px] text-crema"
+          className="h-9 rounded-lg bg-tinta px-3 font-bold text-[13px] text-crema"
         >
           {t("go")}
         </button>

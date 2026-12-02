@@ -15,8 +15,8 @@ import { useEffect, useRef, useState } from "react";
 // a y b son las hileras entre las que va el tractor; t, cuánto se acerca a la de delante;
 // xmin, dónde empieza el campo en esa calle (a la izquierda está el encinar).
 const VARIANTES = {
-  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6, xmin: 44, rebano: { ri: 6, x: 372, ancho: 46, t0: 0.25, t1: 0.75, n: 7 } },
-  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65, xmin: 30, rebano: { ri: 11, x: 196, ancho: 16, t0: 0.08, t1: 0.32, n: 4 } },
+  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6, xmin: 44, rebano: { ri: 6, x: 372, ancho: 20, t0: 0.3, t1: 0.75, n: 7 } },
+  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65, xmin: 30, rebano: { ri: 11, x: 198, ancho: 10, t0: 0.08, t1: 0.32, n: 4 } },
 };
 const TRACTOR = { w: 12, h: 11 }; // tamaño del dibujo en píxeles del paisaje
 const VELOCIDAD = 3.5; // píxeles del paisaje por segundo
@@ -140,7 +140,7 @@ export function VidaPaisaje() {
         node.style.display = i < v.rebano.n ? "block" : "none";
         if (dt > 0) {
           // pasitos: muy de vez en cuando elige un sitio a 1-3 píxeles y va despacio
-          if (Math.random() < dt / 14) o.goal = Math.max(-6, Math.min(6, o.dx + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2)));
+          if (Math.random() < dt / 14) o.goal = Math.max(-3, Math.min(3, o.dx + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2)));
           if (Math.abs(o.goal - o.dx) > 0.05) {
             const s = Math.sign(o.goal - o.dx);
             o.dir = s as 1 | -1;

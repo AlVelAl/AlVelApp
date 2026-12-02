@@ -791,7 +791,9 @@
     "empty": "No news yet.",
     "seeBoard": "See the whole board",
     "goTo": "Go to notice",
-    "featuredTitle": "Featured"
+    "featuredTitle": "Featured",
+    "prev": "Previous",
+    "next": "Next"
   },
   "asociacion": {
     "subtitle": "What AlVelAl is, website, social media and contact",

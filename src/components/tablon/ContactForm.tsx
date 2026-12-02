@@ -12,7 +12,7 @@ export function ContactForm({ listingId, myEmail }: { listingId: string; myEmail
   }
   return (
     <details className="pixel-box bg-papel" open={Boolean(state?.error)}>
-      <summary className="flex h-14 cursor-pointer items-center justify-center bg-oliva font-pixel text-[15px] text-crema">
+      <summary className="flex h-14 cursor-pointer items-center justify-center bg-oliva font-bold text-[15px] text-crema">
         {t("open")}
       </summary>
       <form action={action} className="flex flex-col gap-4 p-4">

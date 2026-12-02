@@ -6,7 +6,7 @@ import { PixelIcon } from "./pixel/PixelIcon";
 /** Las tres llamadas a la acción del hub y del mapa: Crear cuenta, Hazte socio, Apoya / Dona. */
 export async function CallsToAction() {
   const [t, settings, user] = await Promise.all([getTranslations("cta"), getSettings(), getSessionUser()]);
-  const base = "pixel-box flex min-h-12 items-center justify-center gap-2 px-3 py-2 text-center font-pixel text-[15px] leading-tight";
+  const base = "pixel-box flex min-h-12 items-center justify-center gap-2 px-3 py-2 text-center font-bold text-[15px] leading-tight";
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {user ? (

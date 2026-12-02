@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { PixelIcon } from "../pixel/PixelIcon";
 
 export type TickerItem = { key: string; href: string; title: string; kindLabel: string; color: string; when: string };
 
@@ -11,7 +12,21 @@ const EVERY_MS = 6000;
  * y anuncios destacados van saliendo uno detrás de otro, en bucle. Se para al pasar el ratón o
  * al tocarlo; los puntos de abajo permiten ir a uno concreto.
  */
-export function HubTicker({ items, title, seeAll, goTo }: { items: TickerItem[]; title: string; seeAll: string; goTo: string }) {
+export function HubTicker({
+  items,
+  title,
+  seeAll,
+  goTo,
+  prev,
+  next,
+}: {
+  items: TickerItem[];
+  title: string;
+  seeAll: string;
+  goTo: string;
+  prev: string;
+  next: string;
+}) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -38,6 +53,7 @@ export function HubTicker({ items, title, seeAll, goTo }: { items: TickerItem[];
       >
         {title}
       </h2>
+      <div className="group relative w-full">
       <div className="tablon-marco w-full overflow-hidden">
         {/* Todas las notas en la misma celda: el rectángulo no cambia de alto al pasar */}
         <div className="grid py-1" aria-live={paused ? "polite" : "off"}>
@@ -49,7 +65,7 @@ export function HubTicker({ items, title, seeAll, goTo }: { items: TickerItem[];
                 href={a.href}
                 aria-hidden={n !== i}
                 tabIndex={n === i ? undefined : -1}
-                className="relative block rounded-[3px] bg-[#FBF6E6] px-3 pb-3 pt-3.5 text-tinta shadow-[0_2px_0_rgb(90_60_20/0.25),0_4px_8px_-3px_rgb(60_40_10/0.4)]"
+                className="relative block rounded-[3px] bg-[#FBF6E6] px-6 pb-3 pt-3.5 text-tinta shadow-[0_2px_0_rgb(90_60_20/0.25),0_4px_8px_-3px_rgb(60_40_10/0.4)]"
                 style={{
                   gridArea: "1 / 1",
                   opacity: pos === 0 ? 1 : 0,
@@ -71,6 +87,24 @@ export function HubTicker({ items, title, seeAll, goTo }: { items: TickerItem[];
             );
           })}
         </div>
+      </div>
+      {/* Flechas para pasar de un destacado a otro: salen al pasar el ratón (en pantallas
+          táctiles, que no tienen ratón, se ven siempre) */}
+      {items.length > 1
+        ? ([-1, 1] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-label={d < 0 ? prev : next}
+              onClick={() => setI((n) => (n + d + items.length) % items.length)}
+              className={`ticker-flecha absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[4px] border-2 border-[#5E3F25] bg-[#FBF6E6] text-[#5E3F25] shadow-[0_3px_0_#5E3F25] ${d < 0 ? "-left-4" : "-right-4"}`}
+            >
+              <span style={d > 0 ? { transform: "scaleX(-1)" } : undefined} className="flex">
+                <PixelIcon name="back" px={2} color="#5E3F25" />
+              </span>
+            </button>
+          ))
+        : null}
       </div>
       <div className="mt-2 flex items-center gap-3">
         {items.length > 1 ? (

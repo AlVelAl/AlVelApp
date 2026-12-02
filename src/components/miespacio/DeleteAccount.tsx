@@ -17,7 +17,7 @@ export function DeleteAccount() {
           <input className={inputCls} name="confirm" autoComplete="off" required />
         </label>
         {state?.error ? <p role="alert" className="font-bold text-tierra">{t(`errors.${state.error}`)}</p> : null}
-        <button disabled={pending} className="pixel-box h-12 bg-tierra font-pixel text-[15px] text-crema disabled:opacity-60">
+        <button disabled={pending} className="pixel-box h-12 bg-tierra font-bold text-[15px] text-crema disabled:opacity-60">
           {t("deleteButton")}
         </button>
       </form>

@@ -154,7 +154,7 @@ export function PublishForm({
                 className="pixel-box flex h-20 flex-col items-start justify-center px-4 text-left"
                 style={{ background: sel ? s.solid : "#FFFFFF", color: sel ? "#F7F2E8" : "#26261F" }}
               >
-                <span className="font-pixel text-lg">{tt(`type.${v}`)}</span>
+                <span className="font-bold text-lg">{tt(`type.${v}`)}</span>
                 <span className="text-[13px] opacity-90">{t(`hint.${v}`)}</span>
               </button>
             );
@@ -217,7 +217,7 @@ export function PublishForm({
       </label>
 
       <details className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel p-4" open={Boolean(initial)}>
-        <summary className="cursor-pointer font-pixel text-[15px]">{t("optional")}</summary>
+        <summary className="cursor-pointer font-bold text-[15px]">{t("optional")}</summary>
         <div className="mt-4 flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className={label}>
@@ -331,7 +331,7 @@ export function PublishForm({
       <button
         type="submit"
         disabled={busy}
-        className="pixel-box h-14 font-pixel text-[17px] text-crema disabled:opacity-60"
+        className="pixel-box h-14 font-bold text-[17px] text-crema disabled:opacity-60"
         style={{ background: TYPE_STYLE[type].solid }}
       >
         {busy ? t("sending") : initial ? t("saveChanges") : t(`submit.${type}`)}

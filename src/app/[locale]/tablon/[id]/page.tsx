@@ -147,7 +147,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             ) : (
               <Link
                 href={`/entrar?next=/tablon/${l.id}`}
-                className="pixel-box flex h-14 items-center justify-center gap-2 bg-oliva text-center font-pixel text-[15px] text-crema"
+                className="pixel-box flex h-14 items-center justify-center gap-2 bg-oliva text-center font-bold text-[15px] text-crema"
               >
                 {t("detail.loginToContact")}
               </Link>
@@ -155,7 +155,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
 
             {phone ? (
               <div className="grid grid-cols-2 gap-3">
-                <a href={`tel:${tel}`} className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-pixel text-[14px]">
+                <a href={`tel:${tel}`} className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-bold text-[14px]">
                   <PixelIcon name="phone" px={2} color="#26261F" />
                   {t("detail.call")}
                 </a>
@@ -164,7 +164,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
                     href={`https://wa.me/${telIntl}?text=${waText}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-pixel text-[14px]"
+                    className="pixel-box flex h-12 items-center justify-center gap-2 bg-papel font-bold text-[14px]"
                   >
                     {t("detail.whatsapp")}
                   </a>

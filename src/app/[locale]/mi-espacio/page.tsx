@@ -70,7 +70,7 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
         ) : null}
 
         {isStaff ? (
-          <Link href="/admin" className="pixel-box flex items-center justify-between bg-tinta px-4 py-3 font-pixel text-[16px] text-crema">
+          <Link href="/admin" className="pixel-box flex items-center justify-between bg-tinta px-4 py-3 font-bold text-[16px] text-crema">
             {t("adminPanel")}
             <PixelIcon name="door" px={3} color="#F7F2E8" highlight="#D9A441" />
           </Link>

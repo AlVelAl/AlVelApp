@@ -19,7 +19,7 @@ export function LanguageSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
         router.replace(qs ? `${pathname}?${qs}` : pathname, { locale: next });
       }}
       aria-label={t("switchLanguage")}
-      className={`flex h-11 min-w-11 items-center justify-center gap-1.5 px-2 font-pixel text-sm ${
+      className={`flex h-11 min-w-11 items-center justify-center gap-1.5 px-2 font-bold text-sm ${
         tone === "dark" ? "text-crema" : "text-tinta"
       }`}
     >

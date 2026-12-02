@@ -33,5 +33,5 @@ export async function HubBoard() {
         },
   );
   if (!items.length) return null;
-  return <HubTicker items={items} title={t("featuredTitle")} seeAll={t("seeBoard")} goTo={t("goTo")} />;
+  return <HubTicker items={items} title={t("featuredTitle")} seeAll={t("seeBoard")} goTo={t("goTo")} prev={t("prev")} next={t("next")} />;
 }

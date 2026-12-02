@@ -179,3 +179,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .traqueteo { animation: none; }
 }
+
+/* Flechas del recuadro de destacados: con ratón, solo al pasar por encima */
+.ticker-flecha { opacity: 0; transition: opacity 200ms ease; }
+.group:hover .ticker-flecha, .ticker-flecha:focus-visible { opacity: 1; }
+@media (hover: none) { .ticker-flecha { opacity: 0.9; } }

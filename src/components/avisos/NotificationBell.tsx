@@ -17,7 +17,7 @@ export async function NotificationBell({ tone = "dark" }: { tone?: "dark" | "lig
     >
       <PixelIcon name="bell" px={3} color={color} />
       {unread ? (
-        <span className="absolute right-0.5 top-0.5 min-w-5 rounded-lg border-[1.5px] border-linea bg-ocre px-1 text-center font-pixel text-[11px] leading-4 text-tinta">
+        <span className="absolute right-0.5 top-0.5 min-w-5 rounded-lg border-[1.5px] border-linea bg-ocre px-1 text-center font-bold text-[11px] leading-4 text-tinta">
           {unread > 9 ? "9+" : unread}
         </span>
       ) : null}

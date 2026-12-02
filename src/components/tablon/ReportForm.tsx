@@ -31,7 +31,7 @@ export function ReportForm({ listingId }: { listingId: string }) {
           <textarea name="comment" rows={2} maxLength={500} className="rounded-lg border-[1.5px] border-linea bg-papel p-2 font-normal" />
         </label>
         {state?.error ? <p role="alert" className="font-bold text-tierra">{t(`errors.${state.error}`)}</p> : null}
-        <button disabled={pending} className="h-12 bg-tierra font-pixel text-[15px] text-crema disabled:opacity-60">
+        <button disabled={pending} className="h-12 bg-tierra font-bold text-[15px] text-crema disabled:opacity-60">
           {t("send")}
         </button>
       </form>

@@ -29,7 +29,7 @@ export function SignUpForm({ municipalities }: { municipalities: Municipality[] 
               onClick={() => setKind(k)}
               className={`pixel-box flex min-h-16 flex-col justify-center px-3 text-left ${kind === k ? "bg-oliva text-crema" : "bg-papel"}`}
             >
-              <span className="font-pixel text-[15px]">{t(`kind.${k}`)}</span>
+              <span className="font-bold text-[15px]">{t(`kind.${k}`)}</span>
               <span className="text-[13px] opacity-90">{t(`kind.${k}Hint`)}</span>
             </button>
           ))}
