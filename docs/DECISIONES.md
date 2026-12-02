@@ -88,5 +88,5 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Intro: el logo y el lema de la apertura van fijos en el centro de la pantalla y vuelan a su sitio al final (antes botaban por los cambios de tamaño de la página). Las nubes son semitransparentes y se desvanecen apartándose poco. | Lo pidió Miguel. | Miguel |
 | El tablón de avisos de AlVelAl va debajo de las burbujas y el lema, también en ordenador. | Lo pidió Miguel. | Miguel |
 | Paisaje: a la izquierda, el campo de almendros termina en un encinar que sube por una colina. El tractor da la vuelta al llegar al encinar. | Lo pidió Miguel. | Miguel |
-| Nuevo servicio «CIAR» (un edificio). Texto provisional hasta que Miguel cuente qué es. | Lo pidió Miguel. | Miguel |
+| Servicio «CIAR»: Centro de Interpretación de la Agricultura Regenerativa (Chirivel). Ficha escrita con la web del CIAR: qué es, lo que ofrece, dirección y CIAR@alvelal.es para reservar visitas. | Lo pidió Miguel y mandó la web. | Miguel |
 | En el inicio, bajo el lema, un rectángulo «Destacados» va pasando en bucle (cada 6 s) los avisos de AlVelAl y los anuncios del tablón que el equipo destaque desde el panel (pestañas Avisos y Anuncios). Si no hay ninguno destacado, salen los 3 últimos avisos. | Lo pidió Miguel. Así más adelante se pueden destacar anuncios de socios. | Miguel |

@@ -746,13 +746,21 @@
     "ciar": {
       "title": "CIAR",
       "label": "CIAR",
-      "short": "El edificio de AlVelAl",
-      "text": "Muy pronto contaremos aquí qué es el CIAR y qué puedes encontrar en él.",
+      "short": "Centro de Interpretación de la Agricultura Regenerativa, en Chirivel",
+      "text": "El Centro de Interpretación de la Agricultura Regenerativa es un espacio para aprender, inspirarse y conectar con la naturaleza, la ciencia y las personas que están regenerando el paisaje. Aquí se ve cómo la agricultura regenerativa mejora el suelo, cuida el agua, aumenta la biodiversidad y crea oportunidades en el medio rural.",
       "points": [
-        "Qué ofrece y a quién",
-        "Cómo visitarlo o reservar un espacio",
-        "Actividades y formaciones"
-      ]
+        "Visitas para descubrir el paisaje y la agricultura regenerativa",
+        "Productos regenerativos de la zona",
+        "Atención a socios y visitantes: asesoramiento agrícola, apoyo a iniciativas, reuniones e información",
+        "Formación y talleres",
+        "Catas y showcooking",
+        "Encuentros y participación"
+      ],
+      "visitTitle": "Visita el CIAR",
+      "visitText": "Para reservar una visita o preguntar por las actividades, escribe al equipo del centro.",
+      "address": "Avenida de Andalucía, Chirivel (Almería)",
+      "email": "CIAR@alvelal.es",
+      "write": "Escribir al CIAR"
     }
   },
   "alvelalNews": {
