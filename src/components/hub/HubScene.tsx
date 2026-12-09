@@ -243,6 +243,14 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
         </div>
 
         <div className="flex flex-col items-center gap-5">
+          {/* Las noticias, encima de las burbujas */}
+          <div
+            data-intro-menu
+            className="w-full"
+            style={{ opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 350ms" }}
+          >
+            {board}
+          </div>
           <div className="w-full">
             <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
@@ -255,13 +263,6 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
           >
             {t("motto")}
           </p>
-          <div
-            data-intro-menu
-            className="w-full"
-            style={{ opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 350ms" }}
-          >
-            {board}
-          </div>
         </div>
       </div>
     </>
