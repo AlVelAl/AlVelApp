@@ -156,9 +156,6 @@ body {
   image-rendering: pixelated;
   padding: 2px;
 }
-@media (min-width: 1024px) {
-  .tablon-marco { border-width: 18px; border-image-width: 18px; }
-}
 .tablon-marco ol { scrollbar-width: thin; scrollbar-color: #8A613A transparent; }
 
 /* Nubes que cruzan el cielo del inicio, muy despacio. */
