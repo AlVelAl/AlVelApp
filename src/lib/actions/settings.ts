@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ANNOUNCEMENT_KINDS, type ListingsMode } from "@/lib/types";
+import { sendPendingNotificationEmails } from "@/lib/notification-emails";
 import type { FormState } from "./auth";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -19,7 +20,7 @@ export async function saveNotificationSettings(_: FormState, fd: FormData): Prom
   if (!ctx) return { error: "notLoggedIn" };
   const mode = str(fd, "listings_mode") as ListingsMode;
   const types = fd.getAll("listing_types").map(String).filter((t) => t === "busco" || t === "ofrezco");
-  const { error } = await ctx.sb.from("user_settings").upsert({
+  const row = {
     profile_id: ctx.user.id,
     listings_mode: ["ninguno", "elegidos", "todos"].includes(mode) ? mode : "ninguno",
     listing_categories: fd.getAll("listing_categories").map(String).slice(0, 50),
@@ -30,8 +31,16 @@ export async function saveNotificationSettings(_: FormState, fd: FormData): Prom
     notify_contact: on(fd, "notify_contact"),
     notify_member: on(fd, "notify_member"),
     email_expiry: on(fd, "email_expiry"),
+    email_avisos: on(fd, "email_avisos"),
     updated_at: new Date().toISOString(),
-  });
+  };
+  let { error } = await ctx.sb.from("user_settings").upsert(row);
+  // Si todavía no se ha aplicado la migración 0006, se guarda sin la opción de correo.
+  if (error && /email_avisos/.test(error.message)) {
+    const { email_avisos: _skip, ...rest } = row;
+    void _skip;
+    ({ error } = await ctx.sb.from("user_settings").upsert(rest));
+  }
   if (error) return { error: "saveFailed" };
   revalidatePath("/", "layout");
   return { ok: "saved" };
@@ -96,6 +105,7 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
   if (error && /featured/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind }));
   if (error && /kind/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert(row));
   if (error) return { error: "saveFailed" };
+  await sendPendingNotificationEmails();
   revalidatePath("/", "layout");
   return { ok: "sent" };
 }
@@ -115,4 +125,11 @@ export async function deleteAnnouncement(fd: FormData) {
   if (!ctx) return;
   await ctx.sb.from("announcements").delete().eq("id", Number(fd.get("id")));
   revalidatePath("/", "layout");
+}
+
+/** Tras publicar un anuncio: manda por correo los avisos que haya generado (a quien lo pidió). */
+export async function flushNotificationEmails() {
+  const ctx = await me();
+  if (!ctx) return;
+  await sendPendingNotificationEmails();
 }

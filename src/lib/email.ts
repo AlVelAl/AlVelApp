@@ -9,20 +9,33 @@ import "server-only";
  */
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
+const from = () => process.env.EMAIL_FROM || "Alvelapp <onboarding@resend.dev>";
+
+/** Lee el motivo que da Resend cuando rechaza un correo (para el registro y la prueba del panel). */
+async function resendError(res: Response) {
+  const raw = await res.text().catch(() => "");
+  let message = raw;
+  try {
+    message = (JSON.parse(raw) as { message?: string }).message ?? raw;
+  } catch {}
+  console.error("Resend", res.status, message);
+  return message || `HTTP ${res.status}`;
+}
+
 export async function sendEmail(opts: {
   to: string;
   subject: string;
   text: string;
   html: string;
   replyTo?: string;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string; detail?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, error: "not_configured" };
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM || "Alvelapp <onboarding@resend.dev>",
+      from: from(),
       to: [opts.to],
       subject: opts.subject,
       text: opts.text,
@@ -30,11 +43,28 @@ export async function sendEmail(opts: {
       reply_to: opts.replyTo,
     }),
   });
-  if (!res.ok) {
-    console.error("Resend", res.status, await res.text().catch(() => ""));
-    return { ok: false, error: "send_failed" };
-  }
+  if (!res.ok) return { ok: false, error: "send_failed", detail: await resendError(res) };
   return { ok: true };
+}
+
+/** Varios correos de una vez (hasta 100 por llamada; el plan gratis de Resend permite 100 al día). */
+export async function sendEmailBatch(
+  mails: { to: string; subject: string; text: string; html: string }[],
+): Promise<{ ok: boolean; sent: number; detail?: string }> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { ok: false, sent: 0, detail: "not_configured" };
+  let sent = 0;
+  for (let i = 0; i < mails.length; i += 100) {
+    const chunk = mails.slice(i, i + 100).map((m) => ({ from: from(), to: [m.to], subject: m.subject, text: m.text, html: m.html }));
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(chunk),
+    });
+    if (!res.ok) return { ok: false, sent, detail: await resendError(res) };
+    sent += chunk.length;
+  }
+  return { ok: true, sent };
 }
 
 export function escapeHtml(s: string) {

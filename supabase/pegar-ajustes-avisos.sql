@@ -42,7 +42,11 @@ create or replace function public.settings_for(uid uuid) returns user_settings
 language sql stable security definer set search_path = public as $$
   select coalesce(
     (select s from user_settings s where s.profile_id = uid),
-    row(uid, 'ninguno', '{}', '{}', '{busco,ofrezco}', true, true, true, true, true, null, now())::user_settings
+    jsonb_populate_record(null::user_settings, jsonb_build_object(
+      'profile_id', uid, 'listings_mode', 'ninguno', 'listing_categories', '{}'::text[],
+      'listing_subcategories', '{}'::text[], 'listing_types', '{busco,ofrezco}'::text[],
+      'notify_alvelal', true, 'notify_expiry', true, 'notify_contact', true, 'notify_member', true,
+      'email_expiry', true, 'email_avisos', false, 'updated_at', now()))
   )
 $$;
 

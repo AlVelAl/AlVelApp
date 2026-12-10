@@ -12,8 +12,9 @@ Reglas generales:
 
 | Pieza | Dónde está | Origen |
 |---|---|---|
-| Logo "AlVelApp" pixel (159×50) | `public/brand/logo-pixel-*.png` | Logo de AlVelAl reducido, con la última L cambiada por dos P |
-| Árbol (isotipo) pixel e iconos de la app | `public/brand/arbol-pixel-crema.png`, `public/icons/` | Isotipo de AlVelAl reducido |
+| Logo de AlVelAl (el logo "AlVelApp" pixel se descartó el 10-12-2026) | `public/brand/alvelal-blanco.webp` | Logo oficial de AlVelAl |
+| Iconos de la app (pantalla de inicio del móvil, pestaña del navegador) | `public/icons/`, `src/app/icon.png`, `src/app/apple-icon.png` | Isotipo oficial de AlVelAl sobre verde |
+| Sello de la certificación ecorregenerativa | `public/brand/certificacion-ecorregenerativa.png` | Logo oficial que mandó Miguel |
 | Iconos de secciones, interfaz y categorías | `src/components/pixel/bitmaps.ts` | Dibujados como texto: se pueden editar ahí mismo |
 | Burbujas del hub (16×16) | `src/components/pixel/PixelSphere.tsx` | Fórmula del prototipo |
 | Nube (20×10) | `src/components/pixel/Cloud.tsx` | Dibujada como texto |

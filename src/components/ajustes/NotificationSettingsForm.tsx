@@ -96,6 +96,10 @@ export function NotificationSettingsForm({ settings, categories }: { settings: U
       <fieldset className="flex flex-col gap-1 border-t-2 border-dashed border-borde pt-4">
         <legend className="mb-1 font-bold">{t("emailTitle")}</legend>
         <label className={row}>
+          <input type="checkbox" name="email_avisos" defaultChecked={settings.email_avisos} className={box} />
+          {t("email_avisos")}
+        </label>
+        <label className={row}>
           <input type="checkbox" name="email_expiry" defaultChecked={settings.email_expiry} className={box} />
           {t("email_expiry")}
         </label>

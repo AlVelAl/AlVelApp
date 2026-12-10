@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { CONTACT_FIELDS } from "@/lib/types";
+import { sendEmail, emailConfigured, emailLayout } from "@/lib/email";
+import { sendPendingNotificationEmails } from "@/lib/notification-emails";
 import type { FormState } from "./auth";
 
 // Todas estas acciones pasan por los permisos de la base de datos:
@@ -12,6 +14,7 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 export async function setMemberStatus(fd: FormData) {
   const sb = await createClient();
   await sb?.from("profiles").update({ member_status: str(fd, "member_status") }).eq("id", str(fd, "id"));
+  await sendPendingNotificationEmails();
   revalidatePath("/", "layout");
 }
 
@@ -198,4 +201,27 @@ export async function moveSubcategory(fd: FormData) {
     ),
   );
   revalidatePath("/", "layout");
+}
+
+/**
+ * Prueba de correo desde el panel: manda un correo a quien pulsa el botón y
+ * devuelve tal cual lo que contesta Resend, para saber por qué no llega.
+ */
+export async function sendTestEmail(_: FormState, fd: FormData): Promise<FormState & { detail?: string }> {
+  const sb = await createClient();
+  if (!sb) return { error: "notConfigured" };
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user?.email) return { error: "notLoggedIn" };
+  const { data: profile } = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "equipo" && profile?.role !== "admin") return { error: "forbidden" };
+  if (!emailConfigured()) return { error: "noKey" };
+  const to = str(fd, "to") || user.email;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { error: "badEmail" };
+  const res = await sendEmail({
+    to,
+    subject: "Prueba de correo de Alvelapp",
+    text: "Si lees esto, los correos de Alvelapp funcionan.",
+    html: emailLayout("Prueba de correo", "<p>Si lees esto, los correos de Alvelapp funcionan.</p>"),
+  });
+  return res.ok ? { ok: to } : { error: "sendFailed", detail: res.detail };
 }

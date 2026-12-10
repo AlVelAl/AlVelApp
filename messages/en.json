@@ -538,6 +538,25 @@
       "featuredOn": "★ Featured",
       "featuredOff": "☆ Feature",
       "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown."
+    },
+    "testEmail": {
+      "title": "Test emails",
+      "help": "Sends a test email. If it doesn't arrive, you'll see here the exact reason given by the email service (Resend).",
+      "to": "Send to (empty = your email)",
+      "toPlaceholder": "name@example.com",
+      "send": "Send test email",
+      "sending": "Sending…",
+      "ok": "Sent to {to}. Check the inbox and the spam folder.",
+      "resendSays": "Resend says: {detail}",
+      "domainHint": "This happens because there is no verified domain in Resend yet: until then it can only send to the email the Resend account was created with.",
+      "errors": {
+        "notConfigured": "The app is not connected to the database.",
+        "notLoggedIn": "Sign in to your account.",
+        "forbidden": "Only the team can use this test.",
+        "noKey": "The RESEND_API_KEY key is missing in Vercel.",
+        "badEmail": "That email doesn't look valid.",
+        "sendFailed": "Resend didn't accept the email."
+      }
     }
   },
   "legal": {
@@ -567,6 +586,12 @@
       "intro": "Your listing “{title}” will stop showing on the board on {date}.",
       "howTo": "If you want to keep it up, go to My space and tap Renew.",
       "renew": "Go to My space"
+    },
+    "avisos": {
+      "where": "In {municipality}.",
+      "footer": "You get this because you asked for alerts by email. You can turn it off in",
+      "settings": "Settings",
+      "open": "See it in Alvelapp"
     }
   },
   "avisos": {
@@ -647,7 +672,8 @@
       "save": "Save notifications",
       "saving": "Saving…",
       "saved": "Saved!",
-      "error": "Couldn't save. Please try again."
+      "error": "Couldn't save. Please try again.",
+      "email_avisos": "Also get the bell alerts by email (new listings I choose, AlVelAl news and my membership)"
     },
     "phone": {
       "title": "My phone",
@@ -737,12 +763,14 @@
       "title": "Eco-regenerative certification",
       "label": "Certification",
       "short": "The label for regenerative farms and products",
-      "text": "The eco-regenerative certification recognises farms and businesses that regenerate soil, water and biodiversity.",
+      "text": "This seal protects, validates and safeguards regenerative management and sets it apart from other farming models. It recognises farms that use regenerative management and gives a guarantee of commitment to farmers, companies and consumers who choose a more sustainable, regenerative agriculture.",
       "points": [
-        "Requirements and steps to get it",
+        "Requirements and steps to obtain it",
         "Support throughout the process",
-        "Your business featured on the board and in 4R businesses"
-      ]
+        "Certified products: with history, roots and a positive impact on the land",
+        "Your company featured on the board and in 4R Companies"
+      ],
+      "logoAlt": "Ecoregenerative agriculture seal"
     },
     "ciar": {
       "title": "CIAR",
@@ -750,18 +778,60 @@
       "short": "Regenerative Agriculture Interpretation Centre, in Chirivel",
       "text": "The Regenerative Agriculture Interpretation Centre is a place to learn, get inspired and connect with nature, science and the people who are regenerating the landscape. Here you can see how regenerative agriculture improves the soil, cares for water, increases biodiversity and creates opportunities in rural areas.",
       "points": [
-        "Visits to discover the landscape and regenerative agriculture",
-        "Regenerative products from the area",
-        "Help for members and visitors: farming advice, support for initiatives, meetings and information",
-        "Training and workshops",
-        "Tastings and showcooking",
-        "Gatherings and participation"
+        "Visit and discover: how landscape restoration and regenerative agriculture are transforming the territory",
+        "Regenerative products from farmers and producers linked to AlVelAl",
+        "Help and services: a desk for members, visitors and anyone interested (farming advice, support for initiatives, meetings and information)",
+        "Training and workshops on regenerative agriculture, landscape restoration, soil, water and biodiversity",
+        "Tastings and showcooking with local products",
+        "Gathering and participation: a space to meet and share knowledge"
       ],
       "visitTitle": "Visit the CIAR",
-      "visitText": "To book a visit or ask about activities, write to the centre's team.",
+      "visitText": "To book a visit or ask about the centre's activities and agenda, write to the CIAR team.",
       "address": "Avenida de Andalucía, Chirivel (Almería)",
       "email": "CIAR@alvelal.es",
-      "write": "Write to the CIAR"
+      "write": "Write to the CIAR",
+      "tagline": "Where the landscape tells its story and the future of farming comes to life.",
+      "pillars": [
+        {
+          "title": "Learn",
+          "text": "Discover natural processes and regenerative solutions."
+        },
+        {
+          "title": "Get inspired",
+          "text": "Real stories showing that another farming model is possible."
+        },
+        {
+          "title": "Connect",
+          "text": "A meeting point for change and collaboration."
+        }
+      ],
+      "whatTitle": "What is ecoregenerative agriculture?",
+      "whatText": "A way of producing that cares for producers, soil, water and biodiversity, growing food and products that restore the landscape.",
+      "what": [
+        {
+          "title": "Fertile soil",
+          "text": "Thanks to organic matter from cover crops."
+        },
+        {
+          "title": "Water availability",
+          "text": "Natural infiltration into the soil through efficient water management."
+        },
+        {
+          "title": "Biodiversity",
+          "text": "Natural balance of the ecosystem by creating habitats for pollinators."
+        },
+        {
+          "title": "Innovation and tradition",
+          "text": "Local knowledge combined with modern techniques."
+        },
+        {
+          "title": "Future",
+          "text": "Helping to mitigate climate change and to rural development with decent jobs."
+        }
+      ],
+      "labTitle": "A living lab",
+      "labText": "AlVelAl is one of the six living labs of the European GOV4ALL project, in the Southeast Spain Steppe Highlands. It brings together farmers, companies, consumers and public bodies around regenerative agriculture, the CIAR and the ecoregenerative certification, to show that regenerative agriculture improves the environmental, social and economic resilience of the territory (“Soil Mission” initiative).",
+      "labFunding": "Funded by the European Union and the Swiss Confederation."
     }
   },
   "alvelalNews": {
