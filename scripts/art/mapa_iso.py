@@ -78,6 +78,7 @@ FACE_LIGHT, FACE_STONE, FACE_BOTTOM, FACE_LIP = rgb("#A06446"), rgb("#9898A0"), 
 ROCKFACE = [rgb("#6E6A70"), rgb("#7E7A80"), rgb("#5E5A62")]
 PATH, PATH_L, PATH_D = rgb("#A8703E"), rgb("#C08A58"), rgb("#86542E")
 PAVE = rgb("#B4B0A4")
+ST_BASE, ST_LIGHT, ST_DOT, ST_EDGE = rgb("#D8CBA4"), rgb("#E4D8B8"), rgb("#C2B28C"), rgb("#C4B488")
 EARTH, EARTH_D = rgb("#B47A4E"), rgb("#94603A")
 PLOT_EDGE = rgb("#7A4A2C")
 
@@ -221,81 +222,7 @@ def rock(seed, w=6, h=4):
     return Image.fromarray(a)
 
 
-def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True, win=True):
-    """Casa isométrica: dos paredes a la vista y tejado a dos aguas (como la referencia)."""
-    w, d, H, R = int(round(w * SS)), int(round(d * SS)), int(round(H * SS)), max(1, int(round(R * SS)))
-    W = 2 * w + 2 * d + 2
-    Ht = w + d + H + R + 3
-    im = Image.new("RGBA", (W, Ht), (0, 0, 0, 0))
-    dr = ImageDraw.Draw(im)
-    bx, by = 2 * d + 1, Ht - 1                    # vértice de abajo (esquina delante)
-    L = (bx - 2 * d, by - d); Rr = (bx + 2 * w, by - w)
-    up = lambda p, k=H: (p[0], p[1] - k)
-    B = (bx, by)
-    # paredes
-    dr.polygon([B, L, up(L), up(B)], fill=rgb(wall_l))
-    dr.polygon([B, Rr, up(Rr), up(B)], fill=rgb(wall_r))
-    # cumbrera paralela a la pared derecha
-    mL = ((B[0] + L[0]) / 2, (B[1] + L[1]) / 2 - H - R)
-    mR = ((Rr[0] + Rr[0] - 2 * d) / 2, (Rr[1] + Rr[1] - d) / 2 - H - R)
-    BK = (Rr[0] - 2 * d, Rr[1] - d)
-    # hastial (triángulo sobre la pared izquierda)
-    dr.polygon([up(B), up(L), mL], fill=rgb(wall_l))
-    # faldón de atrás (se ve un poco) y faldón de delante
-    rd, rm, rl = [rgb(c) for c in roof]
-    dr.polygon([up(L), mL, mR, up(BK)], fill=rd)
-    dr.polygon([(B[0] - 1, B[1] - H + 1), mL, mR, (Rr[0] + 1, Rr[1] - H + 1)], fill=rm)
-    px = im.load()
-    # teja árabe: canales que bajan por el faldón y una fila de luz en el alero
-    for y in range(Ht):
-        for x in range(W):
-            if px[x, y][:3] == rm:
-                if (x - 2 * y) % 4 == 0:
-                    px[x, y] = rd + (255,)
-                elif (x - 2 * y) % 4 == 1 and hsh(x, y, seed) > 0.5:
-                    px[x, y] = rl + (255,)
-    dr.line([mL, mR], fill=rl)
-    # textura suave de la cal y sombra bajo el alero
-    for y in range(Ht):
-        for x in range(W):
-            c = px[x, y]
-            if c[3] and c[:3] in (rgb(wall_l), rgb(wall_r)) and hsh(x, y, seed, 9) < 0.06:
-                px[x, y] = tuple(int(v * 0.95) for v in c[:3]) + (255,)
-    dr.line([(B[0], B[1] - H + 1), (Rr[0], Rr[1] - H + 1)], fill=tuple(int(v * 0.8) for v in rgb(wall_r)))
-    dr.line([(B[0], B[1] - H + 1), (L[0], L[1] - H + 1)], fill=tuple(int(v * 0.85) for v in rgb(wall_l)))
-    # ventanas con contraventanas y macetas, y puerta con su dintel
-    shut = rgb(door if isinstance(door, str) else "#6A4028")
-    def on_right(t, hgt):
-        return (B[0] + (Rr[0] - B[0]) * t, B[1] + (Rr[1] - B[1]) * t - hgt)
-    def ventana(x, y):
-        x, y = int(x), int(y)
-        dr.rectangle([x, y - 2, x + 1, y + 1], fill=rgb("#3A2A30"))
-        dr.point([(x - 1, y - 2), (x - 1, y - 1), (x - 1, y), (x + 2, y - 3), (x + 2, y - 2), (x + 2, y - 1)], fill=shut)
-        dr.line([(x - 1, y + 2), (x + 2, y + 1)], fill=rgb("#E8E0D0"))
-        if hsh(x, y, seed) < 0.4:
-            dr.point([(x, y + 1), (x + 1, y)], fill=rgb("#E04838"))
-    if win:
-        for t in (0.22, 0.78) if w > 8 else (0.3,) if door else (0.5,):
-            ventana(*on_right(t, H * 0.55))
-        if d > 4:
-            x, y = (B[0] + L[0]) / 2, (B[1] + L[1]) / 2 - H * 0.55
-            ventana(x, y)
-    # zócalo (la franja de abajo de la pared encalada)
-    zc = rgb("#B8A890") if seed % 3 else rgb("#8CA0B4")
-    for k in (0, 1):
-        dr.line([(B[0], B[1] - k), (L[0], L[1] - k)], fill=zc); dr.line([(B[0], B[1] - k), (Rr[0], Rr[1] - k)], fill=tuple(int(v * 0.85) for v in zc))
-    if door:
-        x, y = on_right(0.62 if w > 8 else 0.68, 0)
-        x, y = int(x), int(y)
-        dr.rectangle([x, y - 6, x + 2, y - 1], fill=shut)
-        dr.line([(x - 1, y - 7), (x + 3, y - 9)], fill=rgb("#8A7A6A"))
-        dr.point([(x + 2, y - 3)], fill=rgb("#E8C048"))
-    if chimney:
-        cx, cy = int(mR[0] - 5), int(mR[1] + 2)
-        dr.rectangle([cx, cy - 5, cx + 2, cy], fill=rgb("#F4EEE2"))
-        dr.line([(cx + 2, cy - 5), (cx + 2, cy)], fill=rgb("#CFC6B6"))
-        dr.rectangle([cx - 1, cy - 7, cx + 3, cy - 6], fill=rgb("#8A5434"))
-    return im
+from mapa_casas import iso_house  # noqa: E402  (casas dibujadas píxel a píxel)
 
 
 def windmill():
@@ -551,6 +478,12 @@ def main(src, out_dir, proj_path):
             xx, yy = x + dx, gy + dy
             if 0 <= xx < GW and 0 <= yy < GH and water[yy, xx]:
                 return SAND
+        if street[gy, x]:
+            r = hsh(x, gy, 19)
+            edge = not all(street[min(GH - 1, max(0, gy + dy)), min(GW - 1, max(0, x + dx))] for dx, dy in ((2, 0), (-2, 0), (0, 1), (0, -1)))
+            if edge:
+                return ST_EDGE
+            return ST_DOT if r < 0.12 else ST_LIGHT if r > 0.9 else ST_BASE
         if rambla[gy, x]:
             r = hsh(x // 2, gy, 15)
             return GR_DARK if r < 0.1 else GR_LIGHT if r > 0.8 else GR_BASE
@@ -606,66 +539,6 @@ def main(src, out_dir, proj_path):
             return W_BASE
         return G_BASE
 
-    # ---------------- suelo: columnas de delante (sur) hacia atrás ----------------
-    log("suelo")
-    for x in range(GW):
-        X = x + MX
-        ycur = H
-        first = True
-        for gy in range(GH - 1, -1, -1):
-            c = gcls[gy, x]
-            if c == OUT:
-                continue
-            lv = L[gy, x]
-            ys = gy + RT - lv * LP
-            if first:
-                # corte de la isla: hasta una base común, para que el borde sea limpio
-                depth_ = CLIFF + min(lv, 10) * LP // 2
-                for k in range(1, depth_):
-                    y = ys + k
-                    if y >= H:
-                        break
-                    band = (k + (lv * LP)) // 4 % 3
-                    col = FACE_BOTTOM if k >= depth_ - 2 else (FACE[band] if hsh(X, y, 12) > 0.12 else FACE_STONE)
-                    if k == 1:
-                        col = FACE_LIP
-                    img[y, X, :3] = col; img[y, X, 3] = 255; depth[y, X] = gy
-                ycur = ys + 1
-                first = False
-            if ys >= ycur:
-                continue
-            col = top_color(x, gy, c)
-            if not water[gy, x]:
-                if gy > 0 and L[gy - 1, x] > lv:          # sombra al pie del bancal
-                    col = tuple(int(v * 0.8) for v in col)
-                elif gy + 1 < GH and L[gy + 1, x] < lv and gcls[gy + 1, x] != OUT:   # luz en el borde
-                    col = tuple(min(255, int(v * 1.12) + 6) for v in col)
-            img[ys, X, :3] = col; img[ys, X, 3] = 255; depth[ys, X] = gy
-            zone[ys, X] = ZONE.get(int(c), 0)
-            # cara del bancal (lo que queda entre esta fila y la de delante)
-            rocky = c in (ROCA, NIEVE)
-            wet = water[gy, x] and gy + 1 < GH and water[gy + 1, x]   # cascada solo si el agua sigue hacia delante
-            for y in range(ys + 1, ycur):
-                k = y - ys
-                if wet:
-                    colf = W_LIGHT if hsh(X, y, 13) < 0.4 else W_BASE
-                elif k == 1 or (k == 2 and not rocky and hsh(X, ys, 15) < 0.35) or (k == 3 and not rocky and hsh(X, ys, 16) < 0.08):
-                    colf = R_LIGHT if rocky else (FACE_LIP if k == 1 else tuple(int(v * 0.8) for v in FACE_LIP))
-                elif y == ycur - 1 and k > 2:
-                    colf = FACE_BOTTOM
-                else:
-                    r = hsh(X, y, 14)
-                    pal = ROCKFACE if rocky else FACE
-                    stra = (y + int(hsh(X // 9, 5) * 3)) // 3            # estratos de la roca, en franjas
-                    colf = FACE_STONE if r < 0.05 else FACE_LIGHT if (r > 0.93 and not rocky) else pal[stra % 3]
-                    if (y + int(hsh(X // 9, 6) * 3)) % 6 == 0 and hsh(X // 3, y, 17) < 0.7:   # juntas entre estratos
-                        colf = tuple(int(v * 0.8) for v in colf)
-                    if X % 7 == 0 and k > 3 and hsh(X, ys, 18) < 0.5:   # grietas verticales
-                        colf = tuple(int(v * 0.85) for v in colf)
-                img[y, X, :3] = colf; img[y, X, 3] = 255; depth[y, X] = gy
-                zone[y, X] = ZONE.get(int(c), 0)
-            ycur = ys
-    log("suelo listo")
 
     # ---------------- objetos ----------------
     S = {}
@@ -765,12 +638,7 @@ def main(src, out_dir, proj_path):
     # iglesia: nave y torre
     ig = Image.new("RGBA", (int(30 * SS) + 4, int(34 * SS) + 6), (0, 0, 0, 0))
     nave_ = iso_house(8, 5, 8, 4, TEJA[0], "#E6C690", "#C29C68", chimney=False, door="#5A3420")
-    torre = iso_house(3, 3, 18, 5, TEJA[1], "#E6C690", "#C29C68", chimney=False, door=False)
-    torre = torre.copy(); tp = torre.load()
-    for y in (10, 11, 12):   # vano de las campanas
-        for x in range(torre.width):
-            if tp[x, y + 4][3] and tp[x, y + 4][:3] in (rgb("#E6C690"), rgb("#C29C68")) and x % 3 == 1:
-                tp[x, y + 4] = rgb("#3A2A20") + (255,)
+    torre = iso_house(3, 3, 18, 5, TEJA[1], "#E6C690", "#C29C68", chimney=False, door=False, win=False, campanas=True, parra=False)
     ig.alpha_composite(nave_, (ig.width - nave_.width, ig.height - nave_.height))
     ig.alpha_composite(torre, (0, ig.height - torre.height - 3))
     S["iglesia"] = [ig]
@@ -795,7 +663,7 @@ def main(src, out_dir, proj_path):
             for kx in range(cx - 2, cx + 3):
                 for ky in range(cy - 2, cy + 3):
                     for bx, bg, bw in occ.get((kx, ky), ()):
-                        if abs(x - bx) < (w + bw) / 2 - 1 and abs(gy - bg) < max(w, bw) * 0.45:
+                        if abs(x - bx) < (w + bw) / 2 - 1 and abs(gy - bg) < max(w, bw) * 0.5:
                             return False
             occ.setdefault((cx, cy), []).append((x, gy, w))
         else:
@@ -811,6 +679,14 @@ def main(src, out_dir, proj_path):
     def free(x, gy):
         xi, yi = int(x), int(gy)
         return 0 <= yi < GH and 0 <= xi < GW and not water[yi, xi] and not path[yi, xi] and gcls[yi, xi] != OUT
+
+    # las parcelas se deciden antes de poner árboles y casas
+    for mi in range(-2, int((GW / 2 + GH) / P) + 2):
+        for ni in range(int(-GH / P) - 2, int(GW / 2 / P) + 2):
+            cx = (mi + 0.5 + ni + 0.5) * P; cy = (mi + 0.5 - (ni + 0.5)) * P / 2
+            if 0 <= cy < GH and 0 <= cx < GW:
+                plot_info(mi, ni)
+    log("parcelas", sum(1 for v_ in plot_crop.values() if v_))
 
     # pueblos: casas alrededor del centro, iglesia en los grandes
     MUNIS = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "municipios.json")))
@@ -841,11 +717,11 @@ def main(src, out_dir, proj_path):
                     mon_here.append((x + dx_, gy + 0.5, S["iglesia"][0].width))
                     break
         placed = 0
-        for k in range(200):
+        for k in range(700):
             if placed >= n:
                 break
             a = hsh(int(x), k, 1) * 6.283
-            rr = 18 + math.sqrt(hsh(int(gy), k, 2)) * (16 + 14 * m.get("size", 1))
+            rr = 16 + math.sqrt(hsh(int(gy), k, 2)) * (22 + 20 * m.get("size", 1)) * (0.6 + 0.4 * min(1, k / 150))
             hx, hy = x + math.cos(a) * rr * 1.4 * stretch, gy + math.sin(a) * rr * 0.7 / stretch
             if not free(hx, hy):
                 continue
@@ -947,44 +823,133 @@ def main(src, out_dir, proj_path):
         add(xi + 0.5, yi + 0.5, "puente", 0)
     log("objetos", len(objs))
 
+    # calles y placitas de tierra clara bajo los pueblos: las casas se asientan en el suelo
+    street = np.zeros((GH, GW), bool)
+    yy0, xx0 = np.ogrid[0:GH, 0:GW]
+    for gy_, x_, name_, v_ in objs:
+        if not name_.startswith(("casa_", "iglesia", "catedral", "colegiata", "encarnacion", "caravaca")):
+            continue
+        w_ = S[name_][v_].width
+        rx_, ry_ = w_ * 0.95, w_ * 0.55
+        x0_, x1_ = int(max(0, x_ - rx_)), int(min(GW, x_ + rx_ + 1)); y0_, y1_ = int(max(0, gy_ - ry_ * 1.2)), int(min(GH, gy_ + ry_ * 0.8 + 1))
+        if x0_ >= x1_ or y0_ >= y1_:
+            continue
+        sub = ((xx0[:, x0_:x1_] - x_) / rx_) ** 2 + ((yy0[y0_:y1_] - gy_ + ry_ * 0.2) / ry_) ** 2 <= 1
+        street[y0_:y1_, x0_:x1_] |= sub
+    street &= ~water & inside
+    # ---------------- suelo: columnas de delante (sur) hacia atrás ----------------
+    log("suelo")
+    for x in range(GW):
+        X = x + MX
+        ycur = H
+        first = True
+        for gy in range(GH - 1, -1, -1):
+            c = gcls[gy, x]
+            if c == OUT:
+                continue
+            lv = L[gy, x]
+            ys = gy + RT - lv * LP
+            if first:
+                # corte de la isla: hasta una base común, para que el borde sea limpio
+                depth_ = CLIFF + min(lv, 10) * LP // 2
+                for k in range(1, depth_):
+                    y = ys + k
+                    if y >= H:
+                        break
+                    band = (k + (lv * LP)) // 4 % 3
+                    col = FACE_BOTTOM if k >= depth_ - 2 else (FACE[band] if hsh(X, y, 12) > 0.12 else FACE_STONE)
+                    if k == 1:
+                        col = FACE_LIP
+                    img[y, X, :3] = col; img[y, X, 3] = 255; depth[y, X] = gy
+                ycur = ys + 1
+                first = False
+            if ys >= ycur:
+                continue
+            col = top_color(x, gy, c)
+            if not water[gy, x]:
+                if gy > 0 and L[gy - 1, x] > lv:          # sombra al pie del bancal
+                    col = tuple(int(v * 0.8) for v in col)
+                elif gy + 1 < GH and L[gy + 1, x] < lv and gcls[gy + 1, x] != OUT:   # luz en el borde
+                    col = tuple(min(255, int(v * 1.12) + 6) for v in col)
+            img[ys, X, :3] = col; img[ys, X, 3] = 255; depth[ys, X] = gy
+            zone[ys, X] = ZONE.get(int(c), 0)
+            # cara del bancal (lo que queda entre esta fila y la de delante)
+            rocky = c in (ROCA, NIEVE)
+            wet = water[gy, x] and gy + 1 < GH and water[gy + 1, x]   # cascada solo si el agua sigue hacia delante
+            for y in range(ys + 1, ycur):
+                k = y - ys
+                if wet:
+                    colf = W_LIGHT if hsh(X, y, 13) < 0.4 else W_BASE
+                elif k == 1 or (k == 2 and not rocky and hsh(X, ys, 15) < 0.35) or (k == 3 and not rocky and hsh(X, ys, 16) < 0.08):
+                    colf = R_LIGHT if rocky else (FACE_LIP if k == 1 else tuple(int(v * 0.8) for v in FACE_LIP))
+                elif y == ycur - 1 and k > 2:
+                    colf = FACE_BOTTOM
+                else:
+                    r = hsh(X, y, 14)
+                    pal = ROCKFACE if rocky else FACE
+                    stra = (y + int(hsh(X // 9, 5) * 3)) // 3            # estratos de la roca, en franjas
+                    colf = FACE_STONE if r < 0.05 else FACE_LIGHT if (r > 0.93 and not rocky) else pal[stra % 3]
+                    if (y + int(hsh(X // 9, 6) * 3)) % 6 == 0 and hsh(X // 3, y, 17) < 0.7:   # juntas entre estratos
+                        colf = tuple(int(v * 0.8) for v in colf)
+                    if X % 7 == 0 and k > 3 and hsh(X, ys, 18) < 0.5:   # grietas verticales
+                        colf = tuple(int(v * 0.85) for v in colf)
+                img[y, X, :3] = colf; img[y, X, 3] = 255; depth[y, X] = gy
+                zone[y, X] = ZONE.get(int(c), 0)
+            ycur = ys
+    log("suelo listo")
+
     objs.sort(key=lambda o: o[0])
     gmask = img[..., 3] > 0
-    for gy, x, name, var in objs:
+    # cada dibujo, preparado una vez: sus píxeles y la sombra que proyecta (luz de arriba a la izquierda)
+    prep = {}
+    SHADOW = ("casa", "castillo", "catedral", "colegiata", "encarnacion", "iglesia", "caravaca", "torre", "alcazaba",
+              "santuario", "canteras", "granero", "molino", "nave", "cueva", "adelfa", "arbol", "encina", "pino",
+              "almendro", "olivo", "chopo", "mata", "pena", "roca")
+
+    def prepare(name, var):
+        k = (name, var)
+        if k in prep:
+            return prep[k]
         sp = np.asarray(S[name][var])
         h, w = sp.shape[:2]
+        jj, ii = np.nonzero(sp[..., 3])
+        col = sp[jj, ii, :3]
+        sh = None
+        if name.startswith(SHADOW):
+            hj = (h - 1 - jj).astype(np.float32)
+            build = not name.startswith(("adelfa", "arbol", "encina", "pino", "almendro", "olivo", "chopo", "mata", "roca"))
+            k1 = 0.55 if build else 0.7
+            sx = (ii + hj * k1).astype(np.int32)
+            sy = (jj + hj * (1.12 if build else 1.08)).astype(np.int32)
+            u = np.unique(np.stack([sx, sy], 1), axis=0)
+            sh = (u[:, 0], u[:, 1])
+        prep[k] = (h, w, jj, ii, col, sh)
+        return prep[k]
+
+    for gy, x, name, var in objs:
+        h, w, jj, ii, col, sh = prepare(name, var)
         xi, yi = int(x), int(gy)
         lv = L[yi, xi]
         bx = int(round(x)) + MX - w // 2
         byy = int(round(gy)) + RT - lv * LP + 1 - h
-        if name.startswith(("casa", "castillo", "catedral", "colegiata", "encarnacion", "iglesia", "caravaca", "torre", "alcazaba", "santuario", "canteras")) or name in ("adelfa", "arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave", "almendro", "olivo", "chopo", "mata"):
-            sy0 = int(round(gy)) + RT - lv * LP
-            rx_ = max(3.0, w * 0.42); ry_ = 2.4 if w < 16 else 3.4
-            cx_ = int(round(x)) + MX + 1.5
-            for Y in range(int(sy0 - ry_), int(sy0 + ry_) + 1):
-                for Xp in range(int(cx_ - rx_), int(cx_ + rx_) + 1):
-                    if not (0 <= Y < H and 0 <= Xp < W) or not gmask[Y, Xp]:
-                        continue
-                    if ((Xp + 0.5 - cx_) / rx_) ** 2 + ((Y + 0.5 - sy0 - 0.5) / ry_) ** 2 <= 1 and abs(depth[Y, Xp] - yi) <= 3:
-                        img[Y, Xp, :3] = (img[Y, Xp, :3] * 0.74).astype(np.uint8)
-                        gmask[Y, Xp] = False
         if name == "puente":
             byy += 5
-        for j in range(h):
-            Y = byy + j
-            if Y < 0 or Y >= H:
-                continue
-            for i in range(w):
-                a = sp[j, i, 3]
-                if not a:
-                    continue
-                Xp = bx + i
-                if Xp < 0 or Xp >= W:
-                    continue
-                if depth[Y, Xp] > yi + 1:
-                    continue   # lo tapa un bancal de delante
-                img[Y, Xp, :3] = sp[j, i, :3]; img[Y, Xp, 3] = 255
-                depth[Y, Xp] = yi
-                gmask[Y, Xp] = False
+        if sh is not None:
+            X = bx + sh[0]; Y = byy + sh[1]
+            ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+            X, Y = X[ok], Y[ok]
+            ok = gmask[Y, X] & (np.abs(depth[Y, X] - yi) <= 14)
+            X, Y = X[ok], Y[ok]
+            img[Y, X, :3] = (img[Y, X, :3] * 0.72).astype(np.uint8)
+            gmask[Y, X] = False
+        X = bx + ii; Y = byy + jj
+        ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+        X, Y, c = X[ok], Y[ok], col[ok]
+        ok = depth[Y, X] <= yi + 1           # lo que no tapa un bancal de delante
+        X, Y, c = X[ok], Y[ok], c[ok]
+        img[Y, X, :3] = c; img[Y, X, 3] = 255
+        depth[Y, X] = yi
+        gmask[Y, X] = False
     log("objetos dibujados")
 
     # ---------------- salida ----------------
