@@ -25,7 +25,7 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 3;
+const MAX_S = 4;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -192,7 +192,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 1.6; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.9; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -203,7 +203,7 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 2 : 1.6);
+      const s2 = Math.max(v.s, mobile ? 1.3 : 1);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -247,7 +247,7 @@ export function MapaVivo({
       >
         {/* Pueblos y lugares */}
         {true
-          ? towns.filter((tw) => tw.size >= (s >= 1.4 ? 1 : s >= 0.9 ? 2 : 3)).map((tw) => (
+          ? towns.filter((tw) => tw.size >= (s >= 0.75 ? 1 : s >= 0.45 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>

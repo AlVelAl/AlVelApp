@@ -22,12 +22,14 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mapa_vias import ROADS  # noqa: E402
+from mapa_rios import RIVERS, EMBALSES  # noqa: E402
+import mapa_monumentos  # noqa: E402
 
-A = 13.5         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
-STEP = 100.0     # metros de cada bancal
-LP = 5           # píxeles de alto de cada bancal
+A = 27.0         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
+STEP = 80.0      # metros de cada bancal
+LP = 8           # píxeles de alto de cada bancal
 E0 = 400.0       # cota del bancal 0
-CLIFF = 32       # alto del corte de la isla
+CLIFF = 48       # alto del corte de la isla
 T0 = time.time()
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
@@ -56,6 +58,9 @@ def hsh(*v):
 # ------------------------------------------------------------ paleta (sacada de la referencia)
 G_BASE, G_LIGHT, G_MID, G_DARK = rgb("#A8D048"), rgb("#BCDC5C"), rgb("#8CC440"), rgb("#70B038")
 F_BASE, F_LIGHT, F_MID, F_DARK = rgb("#7CB840"), rgb("#94C850"), rgb("#64A436"), rgb("#4C8C2C")
+# secano del Altiplano: pasto seco y rastrojo, con las mismas pinceladas
+S_BASE, S_LIGHT, S_MID, S_DARK = rgb("#C8C460"), rgb("#D8D07A"), rgb("#B0B050"), rgb("#94A044")
+GR_BASE, GR_LIGHT, GR_DARK = rgb("#E2D4AC"), rgb("#F0E6C8"), rgb("#B4A68A")
 M_BASE, M_LIGHT, M_MID, M_DARK = rgb("#B8C860"), rgb("#CCD474"), rgb("#9CB450"), rgb("#C4B070")
 R_BASE, R_LIGHT, R_DARK = rgb("#9AA0A8"), rgb("#BCC2C8"), rgb("#6E747E")
 SNOW, SNOW2 = rgb("#F2F6FA"), rgb("#D6E2F0")
@@ -327,25 +332,79 @@ def main(src, out_dir, proj_path):
         nb = np.stack([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
         lone = (nb != L).all(0)
         L = np.where(lone, np.median(nb, 0).astype(int), L)
-    # ríos y embalses
-    water = (fr[RIO] > 0.02) | (fr[AGUA] > 0.5)
-    lake = fr[AGUA] > 0.5
-    river = (fr[RIO] > 0.02) & ~lake
-    # los ríos, de 2-3 píxeles de ancho
-    rv = river.copy()
-    rv[:, 1:] |= river[:, :-1]
-    rv[1:, :] |= river[:-1, :]
-    big = fr[RIO] > 0.05            # los ríos grandes, más anchos
-    rv[:, :-1] |= big[:, 1:]; rv[:, 2:] |= big[:, :-2]; rv[:-1, :] |= big[1:, :]
-    water = (rv | lake) & inside
-    # caminos de tierra (las carreteras principales)
-    path = np.zeros((GH, GW), bool)
     LAT_O, LNG_O, KX, KY = meta["latO"], meta["lngO"], meta["kx"], meta["ky"]
 
     def ground_xy(lat, lng):
         u = (lng - LNG_O) * KX; v = (lat - LAT_O) * KY
         return (u - u0) * A, (v1 - v) * A / 2
 
+    def dil(m, n, iso=True):
+        m = m.copy()
+        for i in range(n):
+            q = m.copy()
+            q[:, 1:] |= m[:, :-1]; q[:, :-1] |= m[:, 1:]
+            if not iso or i % 2 == 0:      # en vertical, la mitad (vista isométrica)
+                q[1:, :] |= m[:-1, :]; q[:-1, :] |= m[1:, :]
+            m = q
+        return m
+
+    def raster(lines, wiggle=0.0):
+        r = np.zeros((GH, GW), bool)
+        for line in lines:
+            for (la1, ln1), (la2, ln2) in zip(line[:-1], line[1:]):
+                x1, y1 = ground_xy(la1, ln1); x2, y2 = ground_xy(la2, ln2)
+                n = int(max(abs(x2 - x1), abs(y2 - y1)) * 2) + 1
+                for k in range(n + 1):
+                    t = k / n
+                    x = x1 + (x2 - x1) * t + (hsh(int(x1), k // 6, 5) - 0.5) * wiggle
+                    y = y1 + (y2 - y1) * t
+                    xi, yi = int(x), int(y)
+                    if 0 <= yi < GH and 0 <= xi < GW:
+                        r[yi, xi] = True
+        return r
+
+    # embalses: solo los reales
+    yy_, xx_ = np.mgrid[0:GH, 0:GW]
+    lake = fr[AGUA] > 0.5
+    keep = np.zeros_like(lake)
+    channel = fr[RIO] > 0.02
+    for la, ln, rk in EMBALSES:
+        ex, ey = ground_xy(la, ln)
+        disk = ((xx_ - ex) / (A * (rk + 1.5))) ** 2 + ((yy_ - ey) / (A / 2 * (rk + 1.5))) ** 2 <= 1
+        if (lake & disk).any():
+            keep |= disk
+        else:   # el embalse no está en los datos: se llena el valle alrededor del cauce
+            core = ((xx_ - ex) / (A * rk)) ** 2 + ((yy_ - ey) / (A / 2 * rk)) ** 2 <= 1
+            lake |= dil(channel & core, 4) & core
+            keep |= core
+    lake &= keep
+    gcls[(gcls == AGUA) & ~lake] = ARIDO       # manchas azules que no son embalses
+    del yy_, xx_
+    # ríos con agua: los cauces del relieve que siguen un río de verdad
+    named = raster(RIVERS)
+    near_named = dil(named, int(A * 1.6))
+    river = channel & near_named & ~lake
+    river |= named & ~dil(channel, int(A * 0.8)) & ~lake      # donde el relieve no marca el cauce
+    dry = channel & ~near_named & ~lake                       # el resto de cauces: ramblas secas
+    # los ríos, de 2-3 píxeles de ancho
+    rv = river.copy()
+    rv[:, 1:] |= river[:, :-1]
+    rv[1:, :] |= river[:-1, :]
+    big = (fr[RIO] > 0.08) & river            # los ríos grandes, algo más anchos
+    rv[:, :-1] |= big[:, 1:]
+    water = (rv | lake) & inside
+    # ramblas: cauces secos de grava, más anchos que los ríos
+    rb = (fr[RAMBLA] > 0.04) | dil(dry, 1)
+    rb2 = rb.copy(); rb2[:, 1:] |= rb[:, :-1]; rb2[:, :-1] |= rb[:, 1:]; rb2[1:, :] |= rb[:-1, :]
+    rambla = rb2 & inside & ~water
+    # vega: tierras verdes y huertas junto a los ríos
+    vega = water & ~lake
+    for _ in range(8):
+        v_ = vega.copy(); v_[:, 1:] |= vega[:, :-1]; v_[:, :-1] |= vega[:, 1:]; v_[1:, :] |= vega[:-1, :]; v_[:-1, :] |= vega[1:, :]
+        vega = v_
+    vega &= inside & ~water
+    # caminos de tierra (las carreteras principales)
+    path = np.zeros((GH, GW), bool)
     for line in ROADS:
         for (la1, ln1), (la2, ln2) in zip(line[:-1], line[1:]):
             x1, y1 = ground_xy(la1, ln1); x2, y2 = ground_xy(la2, ln2)
@@ -407,6 +466,8 @@ def main(src, out_dir, proj_path):
                     ok = False
             if ok:
                 c = int(gcrop[yi, xi]) or CEREAL
+                if vega[yi, xi] and hsh(mi, ni, 4) < 0.6:
+                    c = HUERTA
                 info = (c, hsh(mi, ni, 9) < 0.18)
         plot_crop[k] = info
         return info
@@ -426,6 +487,9 @@ def main(src, out_dir, proj_path):
             xx, yy = x + dx, gy + dy
             if 0 <= xx < GW and 0 <= yy < GH and water[yy, xx]:
                 return SAND
+        if rambla[gy, x]:
+            r = hsh(x // 2, gy, 15)
+            return GR_DARK if r < 0.1 else GR_LIGHT if r > 0.8 else GR_BASE
         if path[gy, x]:
             r = hsh(x, gy, 6)
             return PATH_L if r < 0.18 else PATH_D if r > 0.85 else PATH
@@ -438,9 +502,9 @@ def main(src, out_dir, proj_path):
                 if edge:
                     return PLOT_EDGE if not fence or (x + gy) % 3 else rgb("#4E2A1C")
                 base, dot = CROPCOL.get(crop_, ("#E8C048", "#C89830"))
-                if crop_ == ALMENDRO:
-                    return grass(x, gy, (G_BASE, G_LIGHT, G_MID, G_DARK))
                 row = int((x / 2 + gy)) % 2 == 0
+                if crop_ == ALMENDRO:   # almendros sobre tierra roja labrada
+                    return EARTH_D if row and x % 2 == 0 else EARTH
                 if crop_ in (CEREAL, CEREAL_V, BARBECHO):
                     return rgb(dot) if row else rgb(base)
                 if crop_ == OLIVO:
@@ -448,9 +512,13 @@ def main(src, out_dir, proj_path):
                 if crop_ == HUERTA:
                     return [rgb("#5CA834"), rgb("#E04838"), rgb("#F09838")][int(hsh(x // 2, gy, 1) * 3)] if row and x % 2 == 0 else rgb(base)
                 return rgb(dot) if row and x % 2 == 0 else rgb(base)
+            if vega[gy, x]:
+                return grass(x, gy, (G_BASE, G_LIGHT, G_MID, G_DARK))
+            return grass(x, gy, (S_BASE, S_LIGHT, S_MID, S_DARK))
+        if c in (PUEBLO, RIBERA) or vega[gy, x]:
             return grass(x, gy, (G_BASE, G_LIGHT, G_MID, G_DARK))
-        if c in (DEHESA, PUEBLO, RIBERA):
-            return grass(x, gy, (G_BASE, G_LIGHT, G_MID, G_DARK))
+        if c == DEHESA:
+            return grass(x, gy, (S_BASE, S_LIGHT, S_MID, S_DARK))
         if c == BOSQUE:
             return grass(x, gy, (F_BASE, F_LIGHT, F_MID, F_DARK))
         if c == MATORRAL:
@@ -542,6 +610,7 @@ def main(src, out_dir, proj_path):
     S["olivo"] = [tree(3, 40 + i, ("#4C6A50", "#6E8C6C", "#92AE8C", "#B8CCB0"), trunk=2) for i in range(2)]
     S["chopo"] = [tree(3, 50 + i, ("#3C7C2C", "#58A038", "#80C048", "#A8DC60"), cone=True, trunk=2) for i in range(2)]
     S["mata"] = [bush(i) for i in range(2)]
+    S["adelfa"] = [tree(2, 90 + i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#F070A8", trunk=1) for i in range(2)]
     S["roca"] = [rock(i) for i in range(2)] + [rock(3, 8, 5)]
     # casas del Altiplano: encaladas (o de tono ocre), con teja árabe
     TEJA = [("#7A321E", "#B4553A", "#DA8458"), ("#6A2C1C", "#9C4630", "#C8704C"), ("#8A4428", "#BC6844", "#E4986C")]
@@ -553,6 +622,39 @@ def main(src, out_dir, proj_path):
         big = i % 2 == 0
         S["casa"].append(iso_house(6 if big else 5, 4 + (i % 3 == 0), 6 if big else 5, 4 if big else 3, rf, wl, wr, seed=i,
                                    chimney=i % 3 != 2, door=PUERTA[i % 4]))
+    # casas de cada comarca, para que los pueblos no sean todos iguales
+    LAUNA = ("#5E5A56", "#8A857C", "#AAA498")          # terraos de launa (Almanzora)
+    TEJA_V = ("#8A3A1C", "#C8603A", "#EC9460")          # teja más anaranjada (Los Vélez)
+    TEJA_M = ("#5E2A1A", "#8E4430", "#B86A4C")          # teja más oscura (Noroeste de Murcia)
+    OCRES = [("#F2DDB0", "#CDB088"), ("#EBC9A0", "#C4A07A"), ("#F4E6C8", "#D0BC98"), ("#E8C2A8", "#C29C84")]
+
+    def pool(spec):
+        out = []
+        for i, (w, d, H, R, roof, wall, chim) in enumerate(spec):
+            out.append(iso_house(w, d, H, R, roof, wall[0], wall[1], seed=100 + i, chimney=chim, door=PUERTA[i % 4]))
+        return out
+
+    S["casa_guadix"] = pool([(5, 4, 5, 3, TEJA[0], CAL[0], True), (6, 4, 5, 3, TEJA[1], CAL[0], True), (4, 4, 4, 3, TEJA[2], CAL[0], False),
+                             (6, 5, 6, 4, TEJA[0], CAL[1], True), (5, 3, 5, 3, TEJA[1], CAL[0], True)])
+    S["casa_baza"] = S["casa"]
+    S["casa_almanzora"] = pool([(5, 4, 6, 1, LAUNA, CAL[0], True), (6, 4, 7, 1, LAUNA, CAL[0], False), (4, 4, 6, 1, LAUNA, CAL[0], True),
+                                (5, 4, 6, 3, TEJA[1], CAL[0], True), (6, 5, 8, 1, LAUNA, CAL[1], True)])
+    S["casa_velez"] = pool([(5, 4, 6, 3, TEJA_V, CAL[0], True), (6, 4, 6, 4, TEJA_V, CAL[0], True), (5, 4, 5, 3, TEJA[2], CAL[2], False),
+                            (6, 5, 7, 4, TEJA_V, CAL[0], True), (4, 4, 5, 3, TEJA_V, CAL[1], True)])
+    S["casa_murcia"] = pool([(6, 4, 8, 4, TEJA_M, OCRES[0], True), (5, 4, 9, 3, TEJA_M, OCRES[1], True), (6, 5, 8, 4, TEJA[0], OCRES[2], False),
+                             (5, 4, 7, 3, TEJA_M, OCRES[3], True), (6, 4, 10, 4, TEJA_M, CAL[1], True)])
+
+    def comarca(lat, lng):
+        if lng < -2.88:
+            return "guadix"
+        if lat >= 37.92 and lng > -2.15:
+            return "murcia"
+        if lat < 37.45:
+            return "almanzora"
+        if lng > -2.35:
+            return "velez"
+        return "baza"
+
     # cortijos: casa larga encalada con su anexo
     S["granero"] = []
     for i in range(2):
@@ -596,6 +698,8 @@ def main(src, out_dir, proj_path):
     ig.alpha_composite(nave_, (30 - nave_.width, 34 - nave_.height))
     ig.alpha_composite(torre, (0, 34 - torre.height - 2))
     S["iglesia"] = [ig]
+    for k_, im_ in mapa_monumentos.build().items():
+        S[k_] = [im_]
 
     objs = []   # (gy, x, nombre, variante)
 
@@ -614,23 +718,49 @@ def main(src, out_dir, proj_path):
     town_px = []
     for m in MUNIS:
         x, gy = ground_xy(m["lat"], m["lng"])
-        n = {1: 4, 2: 8, 3: 14}[m.get("size", 1)]
-        town_px.append((x, gy, m.get("size", 1)))
-        if m.get("size", 1) >= 2:
+        size = m.get("size", 1)
+        reg = comarca(m["lat"], m["lng"])
+        # variedad: cada pueblo con su tamaño y su forma (más alargado o más redondo)
+        n = {1: 7, 2: 18, 3: 32}[size] + int(hsh(int(x), 41) * (4 + 4 * size))
+        stretch = 0.8 + hsh(int(gy), 42) * 0.6
+        town_px.append((x, gy, size))
+        mons = mapa_monumentos.MONUMENTOS.get(m["name"], [])
+        has_church = any(k_[0].startswith(("catedral", "colegiata", "encarnacion", "iglesia")) for k_ in mons)
+        if not has_church:
             add(x, gy + 0.5, "iglesia", 0)
+        mon_here = [(x, gy + 0.5, S["iglesia"][0].width)] if not has_church else []
+        for k_, de, dn in mons:
+            add(x + de * A, gy - dn * A / 2 + 0.5, k_, 0)
+            mon_here.append((x + de * A, gy - dn * A / 2 + 0.5, S[k_][0].width))
         placed = 0
-        for k in range(80):
+        for k in range(200):
             if placed >= n:
                 break
             a = hsh(int(x), k, 1) * 6.283
-            rr = 7 + math.sqrt(hsh(int(gy), k, 2)) * (9 + 5 * m.get("size", 1))
-            hx, hy = x + math.cos(a) * rr * 1.4, gy + math.sin(a) * rr * 0.7
+            rr = 9 + math.sqrt(hsh(int(gy), k, 2)) * (8 + 7 * m.get("size", 1))
+            hx, hy = x + math.cos(a) * rr * 1.4 * stretch, gy + math.sin(a) * rr * 0.7 / stretch
             if not free(hx, hy):
                 continue
-            if any(abs(hx - o[1]) < 13 and abs(hy - o[0]) < 7 for o in objs[-placed - 1:]):
+            if any(abs(hx - mx_) < mw_ / 2 + 10 and -6 < hy - mg_ < 14 for mx_, mg_, mw_ in mon_here):
                 continue
-            add(hx, hy, "casa")
+            if any(abs(hx - o[1]) < 11 and abs(hy - o[0]) < 6 for o in objs[-placed - 1:]):
+                continue
+            add(hx, hy, "casa_" + reg)
             placed += 1
+        # barrio de cuevas en los pueblos del oeste (Guadix, Baza, Huéscar…)
+        if reg in ("guadix", "baza") and m["lng"] < -2.45:
+            nc = 0
+            for k in range(60):
+                if nc >= 3 + 2 * m.get("size", 1):
+                    break
+                a_ = hsh(int(x), k, 5) * 3.1416 + 3.1416   # detrás del pueblo (al norte)
+                rr = 30 + 10 * m.get("size", 1) + hsh(int(gy), k, 6) * 14
+                hx, hy = x + math.cos(a_) * rr * 1.3, gy + math.sin(a_) * rr * 0.6
+                if not free(hx, hy):
+                    continue
+                add(hx, hy, "cueva")
+                add(hx + 4, hy - 3, "chimenea")
+                nc += 1
     # vegetación y cosas del campo en una rejilla con algo de azar
     for gy in range(0, GH, 3):
         for x in range(0, GW, 4):
@@ -640,7 +770,11 @@ def main(src, out_dir, proj_path):
             if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
                 continue
             c = gcls[yi, xi]
-            if any(abs(jx - t[0]) < 10 + 7 * t[2] and abs(jy - t[1]) < 6 + 3 * t[2] for t in town_px):
+            if rambla[yi, xi]:
+                if r < 0.07:
+                    add(jx, jy, "adelfa")
+                continue
+            if any(abs(jx - t[0]) < 14 + 12 * t[2] and abs(jy - t[1]) < 8 + 6 * t[2] for t in town_px):
                 continue
             if c == BOSQUE:
                 if r < 0.5:
@@ -671,7 +805,7 @@ def main(src, out_dir, proj_path):
                     add(jx, jy, "mata")
                 elif r < 0.06:
                     add(jx, jy, "esparto")
-                elif r > 0.93 and jx < GW * 0.3 and any(abs(jx - t[0]) < 90 and abs(jy - t[1]) < 45 for t in town_px):
+                elif r > 0.9 and jx < GW * 0.3 and any(abs(jx - t[0]) < 160 and abs(jy - t[1]) < 80 for t in town_px):
                     add(jx, jy, "cueva" if r > 0.97 else "chimenea")
             elif c == ARIDO:
                 if r < 0.06:
@@ -696,11 +830,12 @@ def main(src, out_dir, proj_path):
                 continue
             c = gcls[yi, xi]
             r = hsh(x, gy, 33)
-            if c in (CULTIVO, DEHESA) and r < 0.035:
-                add(jx, jy, "granero" if r < 0.015 else "casa")
+            if c in (CULTIVO, DEHESA) and r < 0.02:
+                la_ = LAT_O + (v1 - jy * 2 / A) / KY; ln_ = LNG_O + (jx / A + u0) / KX
+                add(jx, jy, "granero" if r < 0.012 else "casa_" + comarca(la_, ln_))
                 for k in range(3):
                     add(jx + 6 + k * 3, jy + 2 + k, "arbol")
-            elif c == CULTIVO and r > 0.985 and gcrop[yi, xi] in (CEREAL, CEREAL_V, BARBECHO):
+            elif c == CULTIVO and r > 0.993 and gcrop[yi, xi] in (CEREAL, CEREAL_V, BARBECHO):
                 add(jx, jy, "molino")
     for yi, xi in bridges[::3]:
         add(xi + 0.5, yi + 0.5, "puente", 0)
@@ -715,7 +850,7 @@ def main(src, out_dir, proj_path):
         lv = L[yi, xi]
         bx = int(round(x)) + MX - w // 2
         byy = int(round(gy)) + RT - lv * LP + 1 - h
-        if name in ("arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave", "almendro", "olivo", "chopo", "mata"):
+        if name.startswith(("casa", "castillo", "catedral", "colegiata", "encarnacion", "iglesia", "caravaca", "torre", "alcazaba", "santuario", "canteras")) or name in ("adelfa", "arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave", "almendro", "olivo", "chopo", "mata"):
             sy0 = int(round(gy)) + RT - lv * LP
             rx_ = max(2.0, w * 0.42); ry_ = 1.6 if w < 10 else 2.2
             cx_ = int(round(x)) + MX + 1.5
@@ -755,7 +890,7 @@ def main(src, out_dir, proj_path):
         zm[zone == zid] = (*ZC[zid], 255)
         Image.fromarray(zm, "RGBA").save(os.path.join(out_dir, f"zona-{name}.png"), optimize=True)
     # rejilla de bancales para colocar puntos (cada 3 píxeles de suelo): '0' fuera, si no chr(49 + bancal)
-    k = 3
+    k = 6
     sub_in = inside[::k, ::k]; sub_l = L[::k, ::k]
     grid = "".join(chr(49 + int(l)) if i else "0" for i, l in zip(sub_in.ravel(), sub_l.ravel()))
     proj = {
