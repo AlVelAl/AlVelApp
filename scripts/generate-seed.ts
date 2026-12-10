@@ -86,6 +86,9 @@ const m5 = readFileSync("supabase/migrations/0005_avisos_destacados.sql", "utf8"
 const m6 = readFileSync("supabase/migrations/0006_avisos_por_correo.sql", "utf8");
 const m7 = readFileSync("supabase/migrations/0007_fase3.sql", "utf8");
 const m8 = readFileSync("supabase/migrations/0008_calendario_maquinaria.sql", "utf8");
+const m9 = readFileSync("supabase/migrations/0009_mapa.sql", "utf8");
+// Puntos de ejemplo del mapa (los genera scripts/art/mapa_puntos.py)
+const seedMapa = readFileSync("supabase/seed-mapa.sql", "utf8") + "\ndelete from activity_log where actor_id is null and table_name in ('map_points', 'map_goals');";
 
 // Datos de ejemplo de la Fase 3 (solo se meten si las tablas están vacías).
 const num = (v: number | null) => (v == null ? "null" : String(v));
@@ -131,7 +134,7 @@ const header = (what: string) =>
   ].join("\n");
 writeFileSync(
   "supabase/pegar-en-supabase.sql",
-  [header("todo: estructura (0001 a 0008) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed, m7, f3, m8].join(sep),
+  [header("todo: estructura (0001 a 0009) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed, m7, f3, m8, m9, seedMapa].join(sep),
 );
 writeFileSync(
   "supabase/pegar-fase2.sql",
@@ -160,5 +163,9 @@ writeFileSync(
 writeFileSync(
   "supabase/pegar-calendario-maquinaria.sql",
   [header("el calendario del banco de maquinaria (0008) y las máquinas del banco. Para el proyecto que ya tiene la Fase 3"), m8].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-mapa.sql",
+  [header("el mapa vivo de la Fase 4 (0009): puntos de la leyenda, objetivos por retorno, noticias con lugar y avatares. Para el proyecto que ya tiene la 0008"), m9, seedMapa].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

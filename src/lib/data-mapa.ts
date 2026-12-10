@@ -1,0 +1,198 @@
+import "server-only";
+import { createClient } from "./supabase/server";
+import { getAnnouncements } from "./data";
+import { getCompanies, getProjects } from "./data-fase3";
+import { KIND_BY_ID, isMapKind, type MapKindId } from "./mapa/kinds";
+import { photoFor } from "./mapa/photos";
+import { insideTerritory, project } from "./mapa/projection";
+import MUNIS from "./mapa/municipios.json";
+import DEMO_POINTS from "./mapa/demo-puntos.json";
+import type { MapGoal, MapPoint, Retorno } from "./types";
+
+/**
+ * Todo lo que sale en el mapa vivo, ya colocado en píxeles de la ilustración.
+ * Junta: puntos de la leyenda (map_points), proyectos, noticias con lugar
+ * y Empresas 4R. Si no hay base de datos, usa los datos de ejemplo.
+ */
+
+export type MapItem = {
+  key: string;
+  kind: MapKindId;
+  retorno: Retorno | null;
+  title: string;
+  summary: string | null;
+  x: number;
+  y: number;
+  /** Página de «Saber más». */
+  href: string;
+  photo: string | null;
+  photoPage: string | null;
+  photoCaption: string | null;
+  place: string | null;
+  date: string | null;
+  /** Viene de las noticias (sale con un brillo para que se note). */
+  fresh: boolean;
+};
+
+export type MapAvatar = { id: string; name: string; avatar: string; x: number; y: number; place: string };
+
+const MUNI = Object.fromEntries(MUNIS.map((m) => [m.id, m])) as Record<string, (typeof MUNIS)[number]>;
+const DAY = 864e5;
+
+export function muniCoords(id: string | null | undefined) {
+  const m = id ? MUNI[id] : undefined;
+  return m ? { lat: m.lat, lng: m.lng, name: m.name } : null;
+}
+
+/** Desplaza un poco un punto (siempre igual para la misma clave) para que no se monten. */
+function jitter(lat: number, lng: number, key: string, km = 0.9) {
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  const a = ((h >>> 0) % 360) * (Math.PI / 180);
+  const d = (((h >>> 9) % 100) / 100) * km;
+  return { lat: lat + (d * Math.sin(a)) / 111, lng: lng + (d * Math.cos(a)) / 88 };
+}
+
+function demoPoints(): MapPoint[] {
+  return (DEMO_POINTS as { kind: string; title: string; summary: string | null; lat: number; lng: number; municipality_id: string }[]).map((p, i) => ({
+    id: i + 1, kind: p.kind, title: p.title, summary: p.summary, body: null, lat: p.lat, lng: p.lng,
+    municipality_id: p.municipality_id, photo_url: null, url: null, published: true,
+    created_at: new Date(Date.now() - (i % 60) * DAY).toISOString(),
+  }));
+}
+
+export async function getMapPoints(opts: { all?: boolean } = {}): Promise<MapPoint[]> {
+  const sb = await createClient();
+  if (!sb) return demoPoints();
+  let q = sb.from("map_points").select("*").order("id").limit(2000);
+  if (!opts.all) q = q.eq("published", true);
+  const { data, error } = await q;
+  if (error) return demoPoints(); // aún sin la migración 0009
+  return (data ?? []) as MapPoint[];
+}
+
+export async function getMapPoint(id: number): Promise<MapPoint | null> {
+  if (!Number.isFinite(id)) return null;
+  const sb = await createClient();
+  if (!sb) return demoPoints().find((p) => p.id === id) ?? null;
+  const { data, error } = await sb.from("map_points").select("*").eq("id", id).maybeSingle();
+  if (error) return demoPoints().find((p) => p.id === id) ?? null;
+  return (data as MapPoint) ?? null;
+}
+
+export const DEMO_GOALS: MapGoal[] = [
+  { retorno: "natural", goal: "Ejemplo: hectáreas de suelo en regeneración", current: 6200, target: 10000, unit: "ha",
+    achievements: "Ejemplo: 42 km de setos plantados\nEjemplo: 18 charcas y aljibes recuperados\nEjemplo: 3 laderas reforestadas en zonas naturales" },
+  { retorno: "economico", goal: "Ejemplo: fincas y empresas con venta conjunta", current: 58, target: 100, unit: "socios",
+    achievements: "Ejemplo: marca de almendra regenerativa en marcha\nEjemplo: 2 centros de procesamiento\nEjemplo: 19 empresas asociadas" },
+  { retorno: "social", goal: "Ejemplo: personas formadas en el territorio", current: 740, target: 1000, unit: "personas",
+    achievements: "Ejemplo: banco de maquinaria con 5 máquinas\nEjemplo: 12 municipios en el manifiesto\nEjemplo: alianza con 20 colegios" },
+  { retorno: "inspiracion", goal: "Ejemplo: personas en festivales y rutas", current: 3100, target: 5000, unit: "personas",
+    achievements: "Ejemplo: 4 festivales al año\nEjemplo: 2 rutas del Estraperlo señalizadas\nEjemplo: paisajes sonoros grabados en 8 pueblos" },
+];
+
+export async function getMapGoals(): Promise<MapGoal[]> {
+  const sb = await createClient();
+  if (!sb) return DEMO_GOALS;
+  const { data, error } = await sb.from("map_goals").select("*");
+  if (error || !data?.length) return DEMO_GOALS;
+  const order = ["natural", "economico", "social", "inspiracion"];
+  return (data as MapGoal[])
+    .map((g) => ({ ...g, current: Number(g.current), target: Number(g.target) }))
+    .sort((a, b) => order.indexOf(a.retorno) - order.indexOf(b.retorno));
+}
+
+export async function getMapAvatars(): Promise<MapAvatar[]> {
+  const sb = await createClient();
+  if (!sb) return DEMO_AVATARS.map((a) => place(a.id, a.name, a.avatar, a.muni)).filter(Boolean) as MapAvatar[];
+  const { data, error } = await sb
+    .from("profiles")
+    .select("id, public_name, avatar, municipality_id")
+    .eq("show_on_map", true)
+    .not("avatar", "is", null)
+    .not("municipality_id", "is", null)
+    .is("blocked_at", null)
+    .limit(300);
+  if (error) return [];
+  return (data ?? []).map((p) => place(p.id, p.public_name, p.avatar, p.municipality_id)).filter(Boolean) as MapAvatar[];
+}
+
+const DEMO_AVATARS = [
+  { id: "d1", name: "Lucía (ejemplo)", avatar: "agricultora", muni: "velez-blanco" },
+  { id: "d2", name: "Paco (ejemplo)", avatar: "agricultor", muni: "huescar" },
+  { id: "d3", name: "Carmen (ejemplo)", avatar: "pastora", muni: "orce" },
+  { id: "d4", name: "Antonio (ejemplo)", avatar: "apicultor", muni: "maria" },
+  { id: "d5", name: "Marta (ejemplo)", avatar: "tecnica", muni: "baza" },
+  { id: "d6", name: "José (ejemplo)", avatar: "abuelo", muni: "caravaca-de-la-cruz" },
+  { id: "d7", name: "Inés (ejemplo)", avatar: "ciclista", muni: "guadix" },
+  { id: "d8", name: "Hugo (ejemplo)", avatar: "nino", muni: "cullar" },
+];
+
+/** El avatar pasea cerca del centro de su municipio, nunca en su ubicación real. */
+function place(id: string, name: string, avatar: string | null, muni: string | null): MapAvatar | null {
+  const m = muniCoords(muni);
+  if (!m || !avatar) return null;
+  const j = jitter(m.lat, m.lng, id, 1.2);
+  const { x, y } = project(j.lat, j.lng);
+  return { id, name, avatar, x, y, place: m.name };
+}
+
+function item(
+  key: string, kind: MapKindId, title: string, summary: string | null, lat: number, lng: number,
+  href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean } = {},
+): MapItem {
+  const k = KIND_BY_ID[kind];
+  const ph = photoFor(k.photo);
+  const own = opts.photo ?? null;
+  const { x, y } = project(lat, lng);
+  return {
+    key, kind, retorno: k.retorno, title, summary, x, y, href,
+    photo: own ?? ph?.src ?? null,
+    photoPage: own ? null : ph?.page ?? null,
+    photoCaption: own ? null : ph?.caption ?? null,
+    place: opts.place ?? null, date: opts.date ?? null, fresh: Boolean(opts.fresh),
+  };
+}
+
+export async function getMapItems(): Promise<MapItem[]> {
+  const [points, projects, news, companies] = await Promise.all([
+    getMapPoints(),
+    getProjects(),
+    getAnnouncements({ limit: 60 }),
+    getCompanies(),
+  ]);
+  const out: MapItem[] = [];
+  for (const p of points) {
+    if (!isMapKind(p.kind)) continue;
+    out.push(item(`p${p.id}`, p.kind, p.title, p.summary, p.lat, p.lng, `/mapa/punto/${p.id}`, {
+      photo: p.photo_url, place: muniCoords(p.municipality_id)?.name ?? null,
+    }));
+  }
+  for (const pr of projects) {
+    const m = muniCoords(pr.municipality_id);
+    const ll = pr.lat != null && pr.lng != null ? { lat: pr.lat, lng: pr.lng } : m ? jitter(m.lat, m.lng, `pr${pr.id}`) : null;
+    if (!ll) continue;
+    out.push(item(`pr${pr.id}`, "proyecto", pr.title, pr.summary, ll.lat, ll.lng, `/alvelal/proyectos/${pr.id}`, {
+      photo: pr.photos[0] ?? null, place: pr.place ?? m?.name ?? null, date: pr.created_at,
+    }));
+  }
+  for (const a of news) {
+    if (a.lat == null || a.lng == null) continue;
+    const kind: MapKindId = a.map_kind && isMapKind(a.map_kind) ? a.map_kind : "noticia";
+    out.push(item(`n${a.id}`, kind, a.title, a.body ? a.body.slice(0, 220) : null, a.lat, a.lng, `/noticias/${a.id}`, {
+      date: a.created_at, fresh: Date.now() - new Date(a.created_at).getTime() < 30 * DAY,
+    }));
+  }
+  for (const c of companies) {
+    const m = muniCoords(c.municipality_id);
+    if (!m) continue;
+    const j = jitter(m.lat, m.lng, `c${c.id}`, 1.4);
+    out.push(item(`c${c.id}`, "empresa", c.name, c.summary, j.lat, j.lng, `/productos/${c.id}`, {
+      photo: c.photos?.[0] ?? null, place: m.name,
+    }));
+  }
+  // Solo lo que cae en el territorio (o muy cerca)
+  return out.filter((i) => i.x > -20 && i.y > -20);
+}
+
+export { insideTerritory };

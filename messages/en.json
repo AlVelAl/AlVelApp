@@ -380,7 +380,8 @@
       "title": "Settings",
       "text": "Language, notifications, phone, password and your data"
     },
-    "myRequests": "My requests"
+    "myRequests": "My requests",
+    "avatarTitle": "Your avatar on the map"
   },
   "admin": {
     "title": "Management panel",
@@ -406,7 +407,8 @@
       "requests": "Requests",
       "companies": "Businesses",
       "projects": "Projects",
-      "machines": "Machinery"
+      "machines": "Machinery",
+      "map": "Map"
     },
     "users": {
       "search": "Search by name",
@@ -1324,6 +1326,157 @@
       "account": "Business account in the app (optional)",
       "accountPlaceholder": "email@business.com",
       "accountHelp": "The email the business uses to sign in to Alvelapp. It links their board notices to their profile and back."
+    }
+  },
+  "mapa": {
+    "title": "Living map",
+    "subtitle": "The AlVelAl territory, in moving pixel art",
+    "intro": "AlVelAl's five districts seen from the air, with their real relief. Tap the icons to learn what each thing is, switch layers by return or look at the three landscape zones. News that AlVelAl publishes with a place (plantings, events…) shows up here.",
+    "layers": "Layers",
+    "zones": "Landscape zones",
+    "layer": {
+      "natural": "Natural",
+      "economico": "Economic",
+      "social": "Social",
+      "inspiracion": "Inspiration",
+      "noticias": "News",
+      "proyectos": "Projects"
+    },
+    "zone": {
+      "natural": {
+        "name": "Natural",
+        "about": "Mountains, forests, protected areas and riverbanks: the zone cared for so there is water, soil and wildlife."
+      },
+      "mixta": {
+        "name": "Combined",
+        "about": "The transition belt: dehesas, almond dehesas with livestock, hedges, aromatic herbs and slopes, where producing and regenerating mix. The most degraded land, like the badlands, is here too."
+      },
+      "economica": {
+        "name": "Economic",
+        "about": "The farmed plains: almonds, olives, cereals, vines and lavender. Where farms make a living, with ever healthier soil."
+      }
+    },
+    "lifeOn": "Life: on",
+    "lifeOff": "Life: off",
+    "onlyKind": "Only: {kind}.",
+    "showAll": "Show all",
+    "mapLabel": "Map of the territory. Drag to move, scroll or pinch to zoom.",
+    "imageAlt": "Isometric illustration of the AlVelAl territory with its mountains, fields and villages",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomAll": "Show the whole territory",
+    "all": "All",
+    "hint": "Drag to move · tap an icon",
+    "close": "Close",
+    "more": "Learn more",
+    "zoomHere": "Zoom in",
+    "new": "New",
+    "retorno": "{r} return",
+    "photoCredit": "Photo: {caption} · Wikimedia Commons",
+    "avatarNear": "Wandering near {place}",
+    "goalsTitle": "Territory goals",
+    "goalsIntro": "One bar per return: how far we've come and what has been achieved. The AlVelAl team keeps them up to date.",
+    "goalNumbers": "{current} of {target} {unit}",
+    "achievements": "Achievements",
+    "legendTitle": "Legend",
+    "legendReturn": "{r} return",
+    "legendApp": "From the app",
+    "credits": "Relief: AWS Terrain Tiles (open data). Outline, protected areas and points: 'AlVelAl 2026' map. Photos: Wikimedia Commons. Farm names are examples.",
+    "back": "Back to the map",
+    "whatIs": "What is '{kind}'?",
+    "related": "See in the app",
+    "web": "Website",
+    "whereOnMap": "Where it is",
+    "approx": "The position is approximate."
+  },
+  "panelMapa": {
+    "intro": "What shows on the living map: the four goal bars and the legend points. News shows on the map if you give it a place when publishing it in 'Notices'.",
+    "notMigrated": "The file supabase/pegar-mapa.sql still needs to be pasted into Supabase. Meanwhile the map shows example data.",
+    "goalsTitle": "Goals by return",
+    "pointsTitle": "Map points",
+    "pointsHelp": "Farms, festivals, talks, machinery… each with its legend icon.",
+    "new": "New point",
+    "editTitle": "Edit point",
+    "back": "Back to the map panel",
+    "allKinds": "All types",
+    "search": "Search by name",
+    "filter": "Filter",
+    "count": "{n} points",
+    "edit": "Edit",
+    "delete": "Delete",
+    "hidden": "Hidden",
+    "goal": "Goal",
+    "current": "So far",
+    "target": "Target",
+    "unit": "Unit",
+    "achievementsLabel": "Achievements (one per line)",
+    "achievementsHelp": "Shown under the bar, with a small square in the return's colour.",
+    "saved": "Saved.",
+    "saving": "Saving…",
+    "save": "Save",
+    "kind": "Type (legend icon)",
+    "titleLabel": "Name",
+    "summary": "Summary for the balloon",
+    "summaryHelp": "If left empty, the balloon explains what that type of thing is.",
+    "body": "Full text ('Learn more')",
+    "photo": "Photo (link)",
+    "photoHelp": "Without a photo, a photo of the territory is shown according to the type.",
+    "url": "Website (optional)",
+    "published": "Visible on the map",
+    "municipality": "Municipality",
+    "chooseMuni": "Choose municipality…",
+    "pickHelp": "Choose the municipality and, if you like, click on the drawing to fine-tune where it goes.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Show all",
+    "chosen": "Chosen place: {lat}, {lng}",
+    "outside": "That point is outside the AlVelAl territory.",
+    "noPlace": "No place yet.",
+    "clear": "Clear",
+    "newsOnMap": "Show on the map?",
+    "notOnMap": "No, only in news",
+    "newsOnMapHelp": "If the news is about a specific place (a planting, an event…), give it a place and it will show on the map with its icon.",
+    "newsKinds": {
+      "plantacion": "Planting",
+      "restauracion": "Natural area restoration",
+      "evento": "Event",
+      "noticia": "News",
+      "cursos": "Course or workshop",
+      "coloquios": "Talk"
+    },
+    "groups": {
+      "natural": "Natural return",
+      "economico": "Economic return",
+      "inspiracion": "Inspiration return",
+      "social": "Social return",
+      "otros": "Other"
+    },
+    "errors": {
+      "notLoggedIn": "You need to sign in.",
+      "badKind": "Choose a type.",
+      "titleShort": "The name is too short.",
+      "noPlace": "Choose a municipality or click on the map.",
+      "badUrl": "The link must start with https://",
+      "saveFailed": "Could not save. Please try again.",
+      "badNumber": "Check the numbers: the target must be greater than zero."
+    },
+    "avatar": {
+      "help": "Choose how you look on the living map. If you want, your avatar wanders near your municipality (never at your home or farm) and tapping it shows your public name.",
+      "choose": "Choose avatar",
+      "show": "I want to appear on the map, near my municipality",
+      "needMuni": "To appear on the map, add your municipality to your profile.",
+      "saved": "Saved.",
+      "error": "Could not save.",
+      "save": "Save avatar",
+      "names": {
+        "agricultora": "Farmer",
+        "agricultor": "Farmer",
+        "pastora": "Shepherd",
+        "apicultor": "Beekeeper",
+        "nino": "Kid",
+        "tecnica": "Technician",
+        "abuelo": "Grandpa",
+        "ciclista": "Cyclist"
+      }
     }
   }
 }

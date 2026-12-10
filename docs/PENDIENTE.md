@@ -55,3 +55,13 @@ Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supa
 - Uso del plan gratuito de Vercel: vale para el piloto; para el lanzamiento oficial de AlVelAl habrá que pasar a uno de pago o a otra alternativa.
 - Textos legales: las plantillas irán marcadas "PENDIENTE DE REVISIÓN LEGAL" hasta que las revise AlVelAl.
 - Nombres de las categorías de socio y sus ventajas (Fase 6).
+
+## Fase 4 (mapa vivo): construida, a la espera del visto bueno de Miguel
+
+- Probar el mapa en la vista previa y dar el visto bueno para publicarlo.
+- Ejecutar en Supabase `supabase/pegar-mapa.sql` (lo puede hacer Claude con permiso de Miguel).
+- Poner los números reales de los cuatro objetivos (Panel > Mapa); ahora son de ejemplo.
+- Cambiar las fincas de ejemplo por las reales (o borrarlas) y revisar dónde caen los puntos.
+- Revisar los textos de «Habitat» y «AlVelAl 8000» en la leyenda.
+- Mandar fotos propias de AlVelAl para los globos (ahora son de Wikimedia Commons).
+- GeoJSON oficial del territorio para afinar el contorno.

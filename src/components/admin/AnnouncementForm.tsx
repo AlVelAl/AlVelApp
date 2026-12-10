@@ -4,12 +4,16 @@ import { useTranslations } from "next-intl";
 import { createAnnouncement } from "@/lib/actions/settings";
 import { ANNOUNCEMENT_KINDS } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
+import { MapPicker } from "../mapa/MapPicker";
+import { NEWS_MAP_KINDS } from "@/lib/mapa/kinds";
 
 export function AnnouncementForm() {
   const t = useTranslations("admin.announcements");
   const tc = useTranslations("convocatorias.admin");
   const [state, action, pending] = useActionState(createAnnouncement, undefined);
   const [kind, setKind] = useState("aviso");
+  const [mapKind, setMapKind] = useState("");
+  const tm = useTranslations("panelMapa");
   return (
     <form action={action} className="pixel-box flex flex-col gap-4 bg-papel p-4" key={state?.ok ? Date.now() : "form"}>
       <label className={labelCls}>
@@ -41,6 +45,18 @@ export function AnnouncementForm() {
           <p className="text-[13px] text-gris sm:col-span-2">{tc("help")}</p>
         </div>
       ) : null}
+      <div className="flex flex-col gap-3 rounded-xl bg-oliva-suave p-3">
+        <label className={labelCls}>
+          {tm("newsOnMap")}
+          <select name="map_kind" className={inputCls} value={mapKind} onChange={(e) => setMapKind(e.target.value)}>
+            <option value="">{tm("notOnMap")}</option>
+            {NEWS_MAP_KINDS.map((k) => (
+              <option key={k} value={k}>{tm(`newsKinds.${k}`)}</option>
+            ))}
+          </select>
+        </label>
+        {mapKind ? <MapPicker kind={mapKind} required /> : <p className="text-[13px] text-gris">{tm("newsOnMapHelp")}</p>}
+      </div>
       <label className={labelCls}>
         {t("urlLabel")}
         <input className={inputCls} name="url" type="text" inputMode="url" placeholder="https://alvelal.es/…" />

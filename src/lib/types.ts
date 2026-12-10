@@ -141,6 +141,10 @@ export type Announcement = {
   closes_at?: string | null;
   /** Convocatorias: a quién va dirigida. */
   audience?: string | null;
+  /** Mapa (Fase 4): tipo de punto y lugar, si la noticia sale en el mapa. */
+  map_kind?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   created_at: string;
 };
 
@@ -260,3 +264,31 @@ export const ADVICE_ART: Record<AdviceTopic, string> = {
   agricultura_regenerativa: "agricultura-regenerativa",
   zonas_naturales: "zonas-naturales",
 };
+
+// ---------- Fase 4: mapa ----------
+export type MapPoint = {
+  id: number;
+  kind: string;
+  title: string;
+  summary: string | null;
+  body: string | null;
+  lat: number;
+  lng: number;
+  municipality_id: string | null;
+  photo_url: string | null;
+  url: string | null;
+  published: boolean;
+  created_at: string;
+};
+
+export type MapGoal = {
+  retorno: Retorno;
+  goal: string;
+  current: number;
+  target: number;
+  unit: string | null;
+  achievements: string | null;
+};
+
+export const AVATARS = ["agricultora", "agricultor", "pastora", "apicultor", "nino", "tecnica", "abuelo", "ciclista"] as const;
+export type AvatarId = (typeof AVATARS)[number];

@@ -223,7 +223,9 @@ export async function getUserSettings(uid: string): Promise<UserSettings> {
 // Los mismos avisos de ejemplo que mete la migración 0004 (para la versión sin base de datos)
 const DEMO_ANNOUNCEMENTS: Announcement[] = [
   { id: 1, kind: "convocatoria", title: "Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad", body: "Aviso de prueba. Ayudas para plantar setos, islas de biodiversidad y charcas en fincas del territorio. Plazo hasta el 31 de enero.", url: "/servicios/convocatorias", featured: true, closes_at: new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10), audience: "Fincas del territorio AlVelAl", created_at: new Date(Date.now() - 864e5).toISOString() },
-  { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, featured: true, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+  { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, featured: true, map_kind: "evento", lat: 37.70, lng: -2.115, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+  { id: 4, kind: "aviso", title: "Ejemplo: plantamos 2.000 encinas y coscojas en la Sierra de Baza", body: "Aviso de prueba. Voluntariado, colegios y fincas socias plantaron especies autóctonas en una ladera quemada. Gracias a todas las personas que vinieron.", url: null, featured: false, map_kind: "plantacion", lat: 37.40, lng: -2.83, created_at: new Date(Date.now() - 9 * 864e5).toISOString() },
+  { id: 5, kind: "aviso", title: "Ejemplo: nuevos setos vivos en fincas de Huéscar", body: "Aviso de prueba. Cuatro fincas socias han plantado 3 km de setos con romero, lavanda, retama y almendro.", url: null, featured: false, map_kind: "plantacion", lat: 37.84, lng: -2.50, created_at: new Date(Date.now() - 14 * 864e5).toISOString() },
   { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una sembradora directa libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios.", url: "/servicios/maquinaria", featured: true, created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
 ];
 
@@ -248,6 +250,9 @@ export async function getAnnouncements(opts: { limit?: number; kind?: Announceme
     featured: Boolean(a.featured),
     closes_at: a.closes_at ?? null,
     audience: a.audience ?? null,
+    map_kind: a.map_kind ?? null,
+    lat: a.lat ?? null,
+    lng: a.lng ?? null,
     created_at: a.created_at!,
   }));
 }
@@ -288,7 +293,7 @@ export async function getAnnouncement(id: number): Promise<Announcement | null> 
   const { data } = await sb.from("announcements").select("*").eq("id", id).maybeSingle();
   if (!data) return null;
   const a = data as Partial<Announcement>;
-  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", featured: Boolean(a.featured), closes_at: a.closes_at ?? null, audience: a.audience ?? null, created_at: a.created_at! };
+  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", featured: Boolean(a.featured), closes_at: a.closes_at ?? null, audience: a.audience ?? null, map_kind: a.map_kind ?? null, lat: a.lat ?? null, lng: a.lng ?? null, created_at: a.created_at! };
 }
 
 export async function getNotifications(limit = 60): Promise<AppNotification[]> {

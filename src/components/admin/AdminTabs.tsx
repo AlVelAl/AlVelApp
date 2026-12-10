@@ -23,6 +23,7 @@ export function AdminTabs({
     { href: "/admin/avisos", key: "announcements" },
     { href: "/admin/empresas", key: "companies", count: pendingCompanies },
     { href: "/admin/proyectos", key: "projects" },
+    { href: "/admin/mapa", key: "map" },
     { href: "/admin/maquinaria", key: "machines" },
     ...(isAdmin ? [{ href: "/admin/configuracion", key: "settings" }, { href: "/admin/categorias", key: "categories" }] : []),
     { href: "/admin/actividad", key: "activity" },
