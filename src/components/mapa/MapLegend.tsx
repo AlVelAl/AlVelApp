@@ -14,9 +14,8 @@ export async function MapLegend({ items }: { items: MapItem[] }) {
     { key: "app", title: t("legendApp"), color: "#C9962A", kinds: MAP_KINDS.filter((k) => !k.retorno) },
   ];
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="leyenda">
-      <h2 id="leyenda" className="font-pixel text-[26px] leading-tight">{t("legendTitle")}</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <section className="flex flex-col gap-3" aria-label={t("legendTitle")}>
+      <div className="grid grid-cols-1 gap-3">
         {groups.map((g) => (
           <div key={g.key} className="pixel-box bg-papel p-3">
             <h3 className="mb-2 font-bold" style={{ color: g.color }}>{g.title}</h3>
@@ -36,9 +35,9 @@ export async function MapLegend({ items }: { items: MapItem[] }) {
       <div className="pixel-box bg-papel p-3">
         <h3 className="mb-2 font-bold">{t("zones")}</h3>
         <ul className="flex flex-col gap-2 text-[15px]">
-          {(["natural", "mixta", "economica"] as const).map((z) => (
+          {(["natural", "agricola", "economica"] as const).map((z) => (
             <li key={z} className="flex gap-2">
-              <span aria-hidden className="mt-1 inline-block h-3 w-3 shrink-0" style={{ background: { natural: "#2E7D32", mixta: "#D9A441", economica: "#9A4124" }[z] }} />
+              <span aria-hidden className="mt-1 inline-block h-3 w-3 shrink-0" style={{ background: { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" }[z] }} />
               <span><b>{t(`zone.${z}.name`)}.</b> {t(`zone.${z}.about`)}</span>
             </li>
           ))}

@@ -4,14 +4,18 @@ import type { MapAvatar } from "@/lib/data-mapa";
  * La vida del mapa: rebaños con su pastor y su perro, tractores, coches por
  * las carreteras, gente en los pueblos, socios con su avatar, cabras montesas,
  * águilas, bandadas de pájaros, abejas y humo de las chimeneas.
- * Todo se pinta en un <canvas> del mismo tamaño que la ilustración, a su
- * resolución de pixel art, unas 12 veces por segundo.
+ * Todo se pinta en un <canvas> del tamaño de la pantalla, con el mismo encuadre
+ * que el mapa; los animales se mueven unas 12 veces por segundo.
  */
 
 export type LifeInput = {
   canvas: HTMLCanvasElement;
   width: number;
   height: number;
+  /** Encuadre actual del mapa (escala y desplazamiento en pantalla). */
+  getView: () => { s: number; x: number; y: number };
+  /** Píxeles del mapa por km dividido entre 13,5 (para que las distancias cuadren). */
+  scale: number;
   towns: { name: string; x: number; y: number; size: number }[];
   roads: { x: number; y: number }[][];
   avatars: MapAvatar[];
@@ -56,13 +60,13 @@ function loadImg(src: string) {
   });
 }
 
-async function loadMask(src: string, w: number, h: number): Promise<Mask | null> {
+async function loadMask(src: string, w: number): Promise<Mask | null> {
   const im = await loadImg(src);
   if (!im.width) return null;
-  const k = 3;
+  const k = w / im.width;
   const c = document.createElement("canvas");
-  c.width = Math.ceil(w / k);
-  c.height = Math.ceil(h / k);
+  c.width = im.width;
+  c.height = im.height;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   ctx.drawImage(im, 0, 0, c.width, c.height);
@@ -87,8 +91,8 @@ function samplePoint(m: Mask | null, r: () => number, w: number, h: number, near
 
 export function startLife(input: LifeInput): LifeHandle {
   const { canvas, width: W, height: H } = input;
+  const R = input.scale;
   const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
   let running = input.animate;
   let stopped = false;
   let raf = 0;
@@ -104,10 +108,10 @@ export function startLife(input: LifeInput): LifeHandle {
   let tick = 0;
 
   const setup = async () => {
-    const [natural, mixta, economica] = await Promise.all([
-      loadMask("/art/mapa/zona-natural.png", W, H),
-      loadMask("/art/mapa/zona-mixta.png", W, H),
-      loadMask("/art/mapa/zona-economica.png", W, H),
+    const [natural, agricola, economica] = await Promise.all([
+      loadMask("/art/mapa/zona-natural.png", W),
+      loadMask("/art/mapa/zona-agricola.png", W),
+      loadMask("/art/mapa/zona-economica.png", W),
     ]);
     await Promise.all([
       ...SPRITES.map(async (s) => (img[s] = await loadImg(`/art/mapa/vida/${s}.png`))),
@@ -115,9 +119,9 @@ export function startLife(input: LifeInput): LifeHandle {
     ]);
     if (stopped) return;
 
-    // Rebaños en la zona mixta (dehesas, almendrehesas) y alguno en la económica
-    for (let i = 0; i < 14; i++) {
-      const m = i < 10 ? mixta : economica;
+    // Rebaños en la zona agrícola (pastos, rastrojos) y alguno en la natural
+    for (let i = 0; i < 260; i++) {
+      const m = i < 210 ? agricola : natural;
       const p = samplePoint(m, r, W, H);
       if (!p) continue;
       const n = 5 + Math.floor(r() * 7);
@@ -127,12 +131,12 @@ export function startLife(input: LifeInput): LifeHandle {
       const mk = (s: SpriteName): Walker => ({ sprite: s, x: p.x, y: p.y, tx: p.x, ty: p.y, speed: 1.2, hx: p.x, hy: p.y, radius: 0, mask: m, frame: 0, flip: false, wait: 0 });
       flocks.push({ cx: p.x, cy: p.y, tx: p.x, ty: p.y, sheep, mask: m, shepherd: mk("pastor"), dog: mk("perro") });
     }
-    // Tractores trabajando en la zona económica
-    for (let i = 0; i < 9; i++) {
-      const p = samplePoint(economica, r, W, H);
+    // Tractores trabajando en la zona agrícola
+    for (let i = 0; i < 200; i++) {
+      const p = samplePoint(agricola, r, W, H);
       if (!p) continue;
-      const ang = r() < 0.5 ? 0.46 : -0.46; // a lo largo de un surco
-      const L = 14 + r() * 14;
+      const ang = (r() - 0.5) * 0.6; // a lo largo de un surco
+      const L = (10 + r() * 10) * R;
       tractors.push({ x0: p.x, y0: p.y, x1: p.x + L, y1: p.y + L * ang, t: r(), dir: 1, dust: [] });
     }
     // Coches y furgonetas por las carreteras
@@ -141,40 +145,47 @@ export function startLife(input: LifeInput): LifeHandle {
       const len: number[] = [0];
       for (let j = 1; j < road.length; j++) len.push(len[j - 1] + Math.hypot(road[j].x - road[j - 1].x, road[j].y - road[j - 1].y));
       const total = len[len.length - 1];
-      const n = Math.max(1, Math.round(total / 220));
+      const n = Math.max(1, Math.round(total / (45 * R)));
       for (let j = 0; j < n; j++) {
         const kinds: SpriteName[] = ["coche", "coche2", "furgoneta", "coche2"];
-        cars.push({ road, len, total, d: r() * total, dir: r() < 0.5 ? 1 : -1, speed: 7 + r() * 6, sprite: kinds[Math.floor(r() * kinds.length)] });
+        cars.push({ road, len, total, d: r() * total, dir: r() < 0.5 ? 1 : -1, speed: (7 + r() * 6) * R * 0.6, sprite: kinds[Math.floor(r() * kinds.length)] });
       }
     }
     // Gente paseando por los pueblos
     const people: SpriteName[] = ["persona1", "persona2", "persona3"];
     for (const tw of input.towns) {
-      const n = tw.size === 3 ? 5 : tw.size === 2 ? 3 : r() < 0.5 ? 1 : 0;
+      const n = tw.size === 3 ? 14 : tw.size === 2 ? 8 : 3;
       for (let j = 0; j < n; j++) {
-        const rad = tw.size * 6 + 4;
+        const rad = (tw.size * 6 + 4) * R * 0.8;
         walkers.push({ sprite: people[Math.floor(r() * 3)], x: tw.x + (r() - 0.5) * rad, y: tw.y + (r() - 0.5) * rad * 0.6, tx: tw.x, ty: tw.y, speed: 1.6, hx: tw.x, hy: tw.y, radius: rad, mask: null, frame: 0, flip: false, wait: r() * 20 });
       }
-      if (tw.size >= 2 || r() < 0.3) smoke.push({ x: tw.x + (r() - 0.5) * 6, y: tw.y - 4, puffs: [] });
+      const nh = tw.size === 3 ? 3 : tw.size === 2 ? 2 : r() < 0.5 ? 1 : 0;
+      for (let j = 0; j < nh; j++) smoke.push({ x: tw.x + (r() - 0.5) * 14 * R, y: tw.y - 4 + (r() - 0.5) * 6 * R, puffs: [] });
     }
     // Socios con su avatar, cerca de su municipio
     for (const a of input.avatars) {
-      walkers.push({ sprite: `av-${a.avatar}`, x: a.x, y: a.y, tx: a.x, ty: a.y, speed: 1.4, hx: a.x, hy: a.y, radius: 9, mask: null, frame: 0, flip: false, wait: r() * 10, avatar: a });
+      walkers.push({ sprite: `av-${a.avatar}`, x: a.x, y: a.y, tx: a.x, ty: a.y, speed: 1.4, hx: a.x, hy: a.y, radius: 9 * R, mask: null, frame: 0, flip: false, wait: r() * 10, avatar: a });
     }
     // Cabras montesas en la zona natural
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 220; i++) {
       const p = samplePoint(natural, r, W, H);
-      if (p) walkers.push({ sprite: "cabra", x: p.x, y: p.y, tx: p.x, ty: p.y, speed: 1.0, hx: p.x, hy: p.y, radius: 10, mask: natural, frame: 0, flip: false, wait: r() * 30 });
+      if (p) walkers.push({ sprite: "cabra", x: p.x, y: p.y, tx: p.x, ty: p.y, speed: 1.0, hx: p.x, hy: p.y, radius: 10 * R, mask: natural, frame: 0, flip: false, wait: r() * 30 });
     }
+    // Gente trabajando en el campo
+    for (let i = 0; i < 260; i++) {
+      const p = samplePoint(agricola, r, W, H);
+      if (p) walkers.push({ sprite: people[Math.floor(r() * 3)], x: p.x, y: p.y, tx: p.x, ty: p.y, speed: 1.0, hx: p.x, hy: p.y, radius: 4 * R, mask: agricola, frame: 0, flip: false, wait: r() * 40 });
+    }
+    void economica;
     // Águilas sobre las sierras
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 40; i++) {
       const p = samplePoint(natural, r, W, H);
-      if (p) eagles.push({ cx: p.x, cy: p.y - 40, rad: 14 + r() * 16, a: r() * 6.28, speed: 0.04 + r() * 0.03 });
+      if (p) eagles.push({ cx: p.x, cy: p.y - 40 * R, rad: (14 + r() * 16) * R, a: r() * 6.28, speed: 0.04 + r() * 0.03 });
     }
     // Bandadas que cruzan el cielo
-    for (let i = 0; i < 3; i++) birds.push({ x: r() * W, y: 40 + r() * (H - 120), vx: 3 + r() * 3, vy: (r() - 0.5) * 0.6, n: 4 + Math.floor(r() * 4) });
-    draw();
-    if (running) loop();
+    for (let i = 0; i < 30; i++) birds.push({ x: r() * W, y: 40 + r() * (H - 120), vx: 3 + r() * 3, vy: (r() - 0.5) * 0.6, n: 4 + Math.floor(r() * 4) });
+    ready = true;
+    lastKey = "";
   };
 
   const step = () => {
@@ -183,7 +194,7 @@ export function startLife(input: LifeInput): LifeHandle {
     for (const f of flocks) {
       const d = Math.hypot(f.tx - f.cx, f.ty - f.cy);
       if (d < 1) {
-        const p = samplePoint(f.mask, r, W, H, { x: f.cx, y: f.cy, d: 30 });
+        const p = samplePoint(f.mask, r, W, H, { x: f.cx, y: f.cy, d: 30 * R });
         if (p) { f.tx = p.x; f.ty = p.y; }
       } else {
         f.cx += ((f.tx - f.cx) / d) * 0.35;
@@ -224,7 +235,7 @@ export function startLife(input: LifeInput): LifeHandle {
     }
     for (const e of eagles) e.a += e.speed;
     for (const b of birds) {
-      b.x += b.vx * 0.3; b.y += b.vy * 0.3;
+      b.x += b.vx * 0.3 * R; b.y += b.vy * 0.3 * R;
       if (b.x > W + 30) { b.x = -30; b.y = 40 + r() * (H - 120); }
     }
     for (const s of smoke) {
@@ -272,11 +283,24 @@ export function startLife(input: LifeInput): LifeHandle {
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, flip: (b.x - a.x) * c.dir < 0 };
   };
 
+  let lastKey = "";
   const draw = () => {
-    ctx.clearRect(0, 0, W, H);
+    const v = input.getView();
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.x, dpr * v.y);
+    ctx.imageSmoothingEnabled = false;
+    // solo lo que se ve (con margen)
+    const vx0 = -v.x / v.s - 40, vy0 = -v.y / v.s - 40;
+    const vx1 = vx0 + canvas.clientWidth / v.s + 80, vy1 = vy0 + canvas.clientHeight / v.s + 80;
+    const seen = (x: number, y: number) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     // de atrás hacia delante (por la y) para que se tapen bien
     const list: { y: number; fn: () => void }[] = [];
     for (const f of flocks) {
+      if (!seen(f.cx, f.cy)) continue;
       for (const s of f.sheep) {
         const x = f.cx + s.dx, y = f.cy + s.dy;
         list.push({ y, fn: () => spr(s.s, x, y, s.f, s.flip) });
@@ -284,10 +308,12 @@ export function startLife(input: LifeInput): LifeHandle {
       for (const w of [f.shepherd, f.dog]) list.push({ y: w.y, fn: () => spr(w.sprite, w.x, w.y, w.frame, w.flip) });
     }
     for (const w of walkers) {
+      if (!seen(w.x, w.y)) continue;
       list.push({ y: w.y, fn: () => spr(w.sprite, w.x, w.y, w.avatar ? 0 : w.frame, w.flip) });
     }
     for (const c of cars) {
       const p = carPos(c);
+      if (!seen(p.x, p.y)) continue;
       list.push({ y: p.y, fn: () => spr(c.sprite, p.x, p.y + 1, 0, p.flip) });
     }
     for (const t of tractors) {
@@ -325,26 +351,31 @@ export function startLife(input: LifeInput): LifeHandle {
   };
 
   let last = 0;
+  let ready = false;
   const loop = () => {
     raf = requestAnimationFrame((now) => {
-      if (stopped || !running) return;
-      if (now - last > 80 && !document.hidden) {
+      if (stopped) return;
+      let dirty = false;
+      if (running && ready && now - last > 80 && !document.hidden) {
         last = now;
         step();
-        draw();
+        dirty = true;
       }
+      const v = input.getView();
+      const key = `${v.s}|${v.x}|${v.y}|${canvas.clientWidth}|${canvas.clientHeight}`;
+      if (key !== lastKey) { lastKey = key; dirty = true; }
+      if (dirty && ready) draw();
       loop();
     });
   };
 
   setup();
+  loop();
 
   return {
     stop: () => { stopped = true; cancelAnimationFrame(raf); },
     setRunning: (on) => {
-      const was = running;
       running = on && input.animate;
-      if (running && !was) loop();
     },
     hitAvatar: (x, y, rad) => {
       let best: Walker | null = null, bd = rad;

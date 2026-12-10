@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { RETORNO_COLOR, type Retorno } from "@/lib/types";
 import { startLife, type LifeHandle, type LifeInput } from "./vida";
+import { MAP_LEVELS, MAP_S, MAP_TILE } from "@/lib/mapa/projection";
 
 export type KindInfo = {
   name: string;
@@ -16,7 +17,7 @@ export type MapPlace = { key: string; name: string; about: string; x: number; y:
 export type MapTown = { name: string; x: number; y: number; size: number };
 
 type Layer = Retorno | "noticias" | "proyectos";
-type Zone = "natural" | "mixta" | "economica";
+type Zone = "natural" | "agricola" | "economica";
 type Selected =
   | { t: "item"; item: MapItem }
   | { t: "avatar"; a: MapAvatar }
@@ -24,8 +25,9 @@ type Selected =
 
 const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "noticias", "proyectos"];
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
-const ZONES: Zone[] = ["natural", "mixta", "economica"];
-const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", mixta: "#D9A441", economica: "#9A4124" };
+const ZONES: Zone[] = ["natural", "agricola", "economica"];
+const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
+const MAX_S = 3;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -37,8 +39,13 @@ function layerOf(i: MapItem): Layer {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, places,
+  width, height, items, kinds, avatars, towns, roads, places, title, subtitle, hud, goals, legend,
 }: {
+  title: string;
+  subtitle: string;
+  hud?: React.ReactNode;
+  goals?: React.ReactNode;
+  legend?: React.ReactNode;
   width: number;
   height: number;
   items: MapItem[];
@@ -67,7 +74,7 @@ export function MapaVivo({
   // ---------- encuadre ----------
   const clamp = useCallback(
     (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => {
-      const s = Math.min(Math.max(v.s, f * 0.9), 4);
+      const s = Math.min(Math.max(v.s, f * 0.9), MAX_S);
       const mw = width * s, mh = height * s;
       const padX = w * 0.35, padY = h * 0.35;
       const x = mw + padX * 2 < w ? (w - mw) / 2 : Math.min(padX, Math.max(w - mw - padX, v.x));
@@ -86,8 +93,8 @@ export function MapaVivo({
       setSize({ w, h });
       setFit(f);
       // En móvil se empieza más cerca, centrado en el altiplano
-      const s0 = w < 640 ? Math.max(f, (h / height) * 1.05) : Math.max(f, (h / height) * 0.82);
-      const cx = width * 0.47, cy = height * 0.5;
+      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f * 1.04;
+      const cx = width * 0.5, cy = height * 0.52;
       setView((v) => (v.s === 0.5 && v.x === 0 ? { s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 } : v));
     };
     measure();
@@ -99,7 +106,7 @@ export function MapaVivo({
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
       setView((v) => {
-        const s = Math.min(Math.max(v.s * factor, fit * 0.9), 4);
+        const s = Math.min(Math.max(v.s * factor, fit * 0.9), MAX_S);
         const k = s / v.s;
         return clamp({ s, x: px - (px - v.x) * k, y: py - (py - v.y) * k });
       });
@@ -178,6 +185,7 @@ export function MapaVivo({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const input: LifeInput = {
       canvas: canvas.current, width, height, towns, roads, avatars,
+      getView: () => viewRef.current, scale: MAP_S / 13.5,
       bees: items.filter((i) => i.kind === "finca_apicola").map((i) => ({ x: i.x, y: i.y })),
       animate: !reduced,
     };
@@ -210,7 +218,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 1.5; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.9; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -221,16 +229,123 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 0.75 : 0.6);
+      const s2 = Math.max(v.s, mobile ? 1.1 : 0.9);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
 
+  const [panel, setPanel] = useState<"goals" | "legend" | null>(null);
+  const hudBox = "border-2 border-[#26261F] bg-[rgb(255_252_244/0.94)] shadow-[3px_3px_0_rgb(38_38_31/0.45)]";
+  const hudBtn = `${hudBox} flex h-10 min-w-10 items-center justify-center gap-1.5 px-2.5 font-pixel text-[17px] leading-none text-[#26261F] active:translate-y-[1px]`;
+  const NAV = "calc(76px + env(safe-area-inset-bottom))";
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* Capas */}
-      <div className="flex flex-col gap-2 px-4">
-        <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t("layers")}>
+    <div
+      ref={stage}
+      className="fixed inset-0 z-30 touch-none select-none overflow-hidden"
+      style={{ background: "linear-gradient(#5E9FDB 0 18%, #74B4E8 18% 40%, #8FC6F0 40% 62%, #B5DBF6 62% 82%, #D3EBFA 82%)", cursor: "grab" }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      aria-label={t("mapLabel")}
+      role="region"
+    >
+      <Nubes />
+      <div
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/art/mapa/mapa-base.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
+          className="pixelated absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]" style={{ width, height }} />
+        <Baldosas view={view} w={size.w} h={size.h} />
+        {ZONES.map((z) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
+            className="pixelated absolute inset-0 transition-opacity duration-300"
+            style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
+        ))}
+      </div>
+      <canvas ref={canvas} className="pixelated pointer-events-none absolute inset-0 h-full w-full" />
+      <div
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
+      >
+        {/* Pueblos y lugares */}
+        {showLabels
+          ? towns.filter((tw) => tw.size >= (s > 0.34 ? 1 : s > 0.2 ? 2 : 3)).map((tw) => (
+              <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
+                <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
+                  style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
+              </span>
+            ))
+          : null}
+        {places.filter((p) => p.big || showLabels).map((p) => (
+          <span key={p.key} className="absolute" style={{ left: p.x, top: p.y }}>
+            <button type="button" data-nodrag
+              onClick={() => { setSel({ t: "place", p }); }}
+              className="block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[3px] bg-[rgb(38_38_31/0.55)] px-1.5 py-0.5 font-pixel text-[15px] leading-none text-[#F3F7E6] hover:bg-[rgb(38_38_31/0.8)]"
+              style={{ transform: `translate(-50%, -50%) scale(${1 / s})` }}>
+              {p.name}
+            </button>
+          </span>
+        ))}
+
+        {/* Chinchetas */}
+        {visible.map((i) => {
+          const small = SMALL_KINDS.has(i.kind) && !near;
+          const pinScale = (near ? 1.35 : 1.1) / s;
+          const color = i.retorno ? RETORNO_COLOR[i.retorno] : LAYER_COLOR[layerOf(i)];
+          const active = sel?.t === "item" && sel.item.key === i.key;
+          return (
+            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y) }}>
+              <button
+                type="button"
+                data-nodrag
+                onClick={() => { setSel({ t: "item", item: i }); }}
+                aria-label={`${kinds[i.kind]?.name}: ${i.title}`}
+                className="absolute block"
+                style={{ transform: `scale(${small ? 1 / s : pinScale})`, transformOrigin: small ? "center" : "bottom center",
+                  left: small ? -3 : -9, top: small ? -3 : -22, width: small ? 6 : 18, height: small ? 6 : 22 }}
+              >
+                {small ? (
+                  <span className="block h-1.5 w-1.5 shadow-[0_0_0_1px_rgb(255_252_244/0.85)]" style={{ background: color }} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/art/mapa/iconos/${i.kind}.png`} alt="" width={18} height={22} draggable={false}
+                    className={`pixelated block ${i.fresh ? "animate-bounce" : ""} ${active ? "brightness-110" : ""}`} />
+                )}
+              </button>
+            </span>
+          );
+        })}
+      </div>
+
+      {/* ===== Interfaz del «juego» ===== */}
+      {/* Arriba: título, capas y botones */}
+      <div data-nodrag className="pointer-events-none absolute inset-x-0 top-0 z-[55] flex flex-col gap-2 p-2 pt-[max(8px,env(safe-area-inset-top))]">
+        <div className="flex items-start gap-2">
+          <div className={`${hudBox} pointer-events-auto flex items-center gap-2 px-2.5 py-1.5`}>
+            <Brujula />
+            <div className="leading-none">
+              <h1 className="font-pixel text-[22px] leading-none text-[#26261F]">{title}</h1>
+              <p className="hidden text-[12px] text-gris sm:block">{subtitle}</p>
+            </div>
+          </div>
+          <div className="pointer-events-auto ml-auto flex gap-1.5">
+            <button type="button" onClick={() => setPanel((p) => (p === "goals" ? null : "goals"))} aria-pressed={panel === "goals"} className={`${hudBtn} ${panel === "goals" ? "!bg-[#FFE7A8]" : ""}`}>
+              <span aria-hidden>★</span><span className="hidden sm:inline">{t("hudGoals")}</span>
+            </button>
+            <button type="button" onClick={() => setPanel((p) => (p === "legend" ? null : "legend"))} aria-pressed={panel === "legend"} className={`${hudBtn} ${panel === "legend" ? "!bg-[#FFE7A8]" : ""}`}>
+              <span aria-hidden>?</span><span className="hidden sm:inline">{t("legendTitle")}</span>
+            </button>
+            <button type="button" onClick={() => setLifeOn((v) => !v)} aria-pressed={lifeOn} className={hudBtn} title={lifeOn ? t("lifeOn") : t("lifeOff")}>
+              <span aria-hidden>{lifeOn ? "❚❚" : "▶"}</span><span className="hidden sm:inline">{lifeOn ? t("lifeOn") : t("lifeOff")}</span>
+            </button>
+          </div>
+        </div>
+        <div className="pointer-events-auto -mx-2 flex gap-1.5 overflow-x-auto px-2 pb-1" role="group" aria-label={t("layers")}>
           {LAYERS.map((l) => {
             const on = layers.has(l) && !kindFilter;
             return (
@@ -239,171 +354,128 @@ export function MapaVivo({
                 type="button"
                 onClick={() => toggleLayer(l)}
                 aria-pressed={on}
-                className="pixel-box-sm flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[14px] font-bold"
-                style={on ? { background: LAYER_COLOR[l], color: "#FFFCF4", borderColor: LAYER_COLOR[l] } : { background: "#FFFCF4", color: LAYER_COLOR[l] }}
+                className="flex h-9 shrink-0 items-center gap-1.5 border-2 border-[#26261F] px-2.5 font-pixel text-[16px] leading-none shadow-[2px_2px_0_rgb(38_38_31/0.45)]"
+                style={on ? { background: LAYER_COLOR[l], color: "#FFFCF4" } : { background: "rgb(255 252 244 / 0.92)", color: LAYER_COLOR[l] }}
               >
                 {t(`layer.${l}`)}
-                <span className="text-[12px] opacity-80">{counts[l] ?? 0}</span>
+                <span className="text-[13px] opacity-80">{counts[l] ?? 0}</span>
               </button>
             );
           })}
         </div>
-        <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t("zones")}>
-          <span className="shrink-0 text-[14px] font-bold text-gris">{t("zones")}:</span>
-          {ZONES.map((z) => (
-            <button
-              key={z}
-              type="button"
-              onClick={() => setZone((c) => (c === z ? null : z))}
-              aria-pressed={zone === z}
-              className="pixel-box-sm flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[14px] font-bold"
-              style={zone === z ? { background: ZONE_COLOR[z], color: "#FFFCF4", borderColor: ZONE_COLOR[z] } : { background: "#FFFCF4" }}
-            >
-              <span className="inline-block h-3 w-3" style={{ background: ZONE_COLOR[z] }} aria-hidden />
-              {t(`zone.${z}.name`)}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setLifeOn((v) => !v)}
-            aria-pressed={lifeOn}
-            className="pixel-box-sm ml-auto flex h-9 shrink-0 items-center px-2.5 text-[14px] font-bold"
-            style={{ background: lifeOn ? "#E3EAD6" : "#FFFCF4" }}
-          >
-            {lifeOn ? t("lifeOn") : t("lifeOff")}
-          </button>
-        </div>
-        {zone ? <p className="pixel-box-sm bg-papel px-3 py-2 text-[15px]">{t(`zone.${zone}.about`)}</p> : null}
+      </div>
+
+      {/* Izquierda: barras de los cuatro retornos (como las barras de vida) */}
+      {hud ? (
+        <button type="button" data-nodrag onClick={() => setPanel((p) => (p === "goals" ? null : "goals"))}
+          className={`${hudBox} absolute left-2 top-[108px] z-[54] hidden w-[230px] p-2 text-left md:block`} aria-label={t("hudGoals")}>
+          {hud}
+        </button>
+      ) : null}
+
+      {/* Derecha: zoom */}
+      <div data-nodrag className="absolute right-2 top-1/2 z-[54] flex -translate-y-1/2 flex-col gap-1.5">
+        <button type="button" onClick={() => zoomAt(1.5, size.w / 2, size.h / 2)} aria-label={t("zoomIn")} className={`${hudBtn} w-10 !px-0 text-[24px]`}>+</button>
+        <button type="button" onClick={() => zoomAt(1 / 1.5, size.w / 2, size.h / 2)} aria-label={t("zoomOut")} className={`${hudBtn} w-10 !px-0 text-[24px]`}>−</button>
+        <button type="button" onClick={() => { setSel(null); setView(clamp({ s: fit, x: (size.w - width * fit) / 2, y: (size.h - height * fit) / 2 })); }}
+          aria-label={t("zoomAll")} className={`${hudBtn} w-10 !px-0 !font-sans !text-[12px] font-bold`}>{t("all")}</button>
+      </div>
+
+      {/* Abajo: zonas del paisaje */}
+      <div data-nodrag className="absolute left-2 z-[54] flex max-w-[calc(100%-16px)] flex-col items-start gap-1.5" style={{ bottom: NAV }}>
+        {zone ? <p className={`${hudBox} max-w-[420px] px-3 py-2 text-[14px] leading-snug`}>{t(`zone.${zone}.about`)}</p> : null}
         {kindFilter ? (
-          <p className="flex items-center gap-2 text-[15px]">
+          <p className={`${hudBox} flex items-center gap-2 px-3 py-1.5 text-[14px]`}>
             {t("onlyKind", { kind: kinds[kindFilter]?.name ?? "" })}
             <button type="button" onClick={() => setKindFilter(null)} className="font-bold text-oliva underline underline-offset-4">{t("showAll")}</button>
           </p>
         ) : null}
-      </div>
-
-      {/* El mapa */}
-      <div
-        ref={stage}
-        className="relative h-[68vh] min-h-[380px] touch-none select-none overflow-hidden border-y-2 border-linea md:mx-4 md:h-[72vh] md:border-2"
-        style={{ background: "linear-gradient(#5E9FDB 0 18%, #74B4E8 18% 40%, #8FC6F0 40% 62%, #B5DBF6 62% 82%, #D3EBFA 82%)", cursor: "grab" }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        aria-label={t("mapLabel")}
-        role="region"
-      >
-        <Nubes />
-        <div
-          className="absolute left-0 top-0 origin-top-left"
-          style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/art/mapa/mapa-base.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
-            className="pixelated absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]" />
+        <div className={`${hudBox} flex items-center gap-1 p-1`} role="group" aria-label={t("zones")}>
+          <span className="hidden px-1.5 font-pixel text-[15px] sm:inline">{t("zones")}</span>
           {ZONES.map((z) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
-              className="pixelated absolute inset-0 transition-opacity duration-300"
-              style={{ opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
+            <button key={z} type="button" onClick={() => setZone((c) => (c === z ? null : z))} aria-pressed={zone === z}
+              className="flex h-8 items-center gap-1.5 px-2 font-pixel text-[15px] leading-none"
+              style={zone === z ? { background: ZONE_COLOR[z], color: "#FFFCF4" } : undefined}>
+              <span className="inline-block h-3 w-3 border border-[#26261F]" style={{ background: ZONE_COLOR[z] }} aria-hidden />
+              {t(`zone.${z}.name`)}
+            </button>
           ))}
-          <canvas ref={canvas} width={width} height={height} className="pixelated pointer-events-none absolute inset-0" style={{ width, height }} />
-
-          {/* Pueblos y lugares */}
-          {showLabels
-            ? towns.filter((tw) => tw.size >= (s > 0.85 ? 1 : s > 0.4 ? 2 : 3)).map((tw) => (
-                <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
-                  <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
-                    style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
-                </span>
-              ))
-            : null}
-          {places.filter((p) => p.big || showLabels).map((p) => (
-            <span key={p.key} className="absolute" style={{ left: p.x, top: p.y }}>
-              <button type="button" data-nodrag
-                onClick={() => { setSel({ t: "place", p }); }}
-                className="block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[3px] bg-[rgb(38_38_31/0.55)] px-1.5 py-0.5 font-pixel text-[15px] leading-none text-[#F3F7E6] hover:bg-[rgb(38_38_31/0.8)]"
-                style={{ transform: `translate(-50%, -50%) scale(${1 / s})` }}>
-                {p.name}
-              </button>
-            </span>
-          ))}
-
-          {/* Chinchetas */}
-          {visible.map((i) => {
-            const small = SMALL_KINDS.has(i.kind) && !near;
-            const pinScale = (near ? 1.35 : 1.1) / s;
-            const color = i.retorno ? RETORNO_COLOR[i.retorno] : LAYER_COLOR[layerOf(i)];
-            const active = sel?.t === "item" && sel.item.key === i.key;
-            return (
-              <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y) }}>
-                <button
-                  type="button"
-                  data-nodrag
-                  onClick={() => { setSel({ t: "item", item: i }); }}
-                  aria-label={`${kinds[i.kind]?.name}: ${i.title}`}
-                  className="absolute block"
-                  style={{ transform: `scale(${small ? 1 / s : pinScale})`, transformOrigin: small ? "center" : "bottom center",
-                    left: small ? -3 : -9, top: small ? -3 : -22, width: small ? 6 : 18, height: small ? 6 : 22 }}
-                >
-                  {small ? (
-                    <span className="block h-1.5 w-1.5 shadow-[0_0_0_1px_rgb(255_252_244/0.85)]" style={{ background: color }} />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/art/mapa/iconos/${i.kind}.png`} alt="" width={18} height={22} draggable={false}
-                      className={`pixelated block ${i.fresh ? "animate-bounce" : ""} ${active ? "brightness-110" : ""}`} />
-                  )}
-                </button>
-              </span>
-            );
-          })}
         </div>
-
-        {/* Zoom */}
-        <div data-nodrag className="absolute right-2 top-2 flex flex-col gap-1.5">
-          <button type="button" onClick={() => zoomAt(1.5, size.w / 2, size.h / 2)} aria-label={t("zoomIn")}
-            className="pixel-box-sm flex h-10 w-10 items-center justify-center bg-papel font-pixel text-[24px]">+</button>
-          <button type="button" onClick={() => zoomAt(1 / 1.5, size.w / 2, size.h / 2)} aria-label={t("zoomOut")}
-            className="pixel-box-sm flex h-10 w-10 items-center justify-center bg-papel font-pixel text-[24px]">−</button>
-          <button type="button" onClick={() => { setSel(null); setView(clamp({ s: fit, x: (size.w - width * fit) / 2, y: (size.h - height * fit) / 2 })); }}
-            aria-label={t("zoomAll")} className="pixel-box-sm flex h-10 w-10 items-center justify-center bg-papel text-[13px] font-bold">{t("all")}</button>
-        </div>
-        <Brujula />
-        {!sel ? <p className="pointer-events-none absolute bottom-2 left-2 rounded-[3px] bg-[rgb(255_252_244/0.85)] px-2 py-1 text-[13px] text-gris">{t("hint")}</p> : null}
-
-        {/* Globo de información */}
-        {sel && selPos ? (
-          <Globo
-            mobile={mobile}
-            x={selPos.x * s + view.x}
-            y={selPos.y * s + view.y}
-            stageW={size.w}
-            onClose={() => setSel(null)}
-          >
-            {sel.t === "item" ? (
-              <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
-                onKind={() => { setKindFilter(sel.item.kind); setSel(null); }} onFocus={() => focus(sel.item.x, sel.item.y)} />
-            ) : sel.t === "avatar" ? (
-              <div className="flex items-center gap-3 p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={44} className="pixelated h-11 w-7" />
-                <div>
-                  <p className="font-bold">{sel.a.name}</p>
-                  <p className="text-[14px] text-gris">{t("avatarNear", { place: sel.a.place })}</p>
-                </div>
-              </div>
-            ) : (
-              <PlaceCard p={sel.p} photoOk={photoOk} setPhotoOk={setPhotoOk} />
-            )}
-          </Globo>
-        ) : null}
       </div>
+      {!sel && !panel ? (
+        <p className="pointer-events-none absolute right-2 z-[54] hidden rounded-[3px] bg-[rgb(38_38_31/0.6)] px-2 py-1 text-[13px] text-crema md:block" style={{ bottom: NAV }}>{t("hint")}</p>
+      ) : null}
+
+      {/* Paneles: objetivos y leyenda */}
+      {panel ? (
+        <div data-nodrag role="dialog" aria-label={panel === "goals" ? t("hudGoals") : t("legendTitle")}
+          className={`${hudBox} absolute inset-x-2 z-[70] flex flex-col overflow-hidden md:inset-x-auto md:right-14 md:top-[108px] md:w-[420px]`}
+          style={{ bottom: NAV, top: mobile ? "38%" : undefined }}>
+          <div className="flex items-center justify-between bg-[#26261F] px-3 py-1.5">
+            <h2 className="font-pixel text-[20px] leading-none text-[#FFE7A8]">{panel === "goals" ? t("hudGoals") : t("legendTitle")}</h2>
+            <button type="button" onClick={() => setPanel(null)} aria-label={t("close")} className="font-pixel text-[22px] leading-none text-crema">×</button>
+          </div>
+          <div className="overflow-y-auto overscroll-contain p-3">{panel === "goals" ? goals : legend}</div>
+        </div>
+      ) : null}
+
+      {/* Globo de información */}
+      {sel && selPos ? (
+        <Globo
+          mobile={mobile}
+          x={selPos.x * s + view.x}
+          y={selPos.y * s + view.y}
+          stageW={size.w}
+          bottom={NAV}
+          onClose={() => setSel(null)}
+        >
+          {sel.t === "item" ? (
+            <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
+              onKind={() => { setKindFilter(sel.item.kind); setSel(null); }} onFocus={() => focus(sel.item.x, sel.item.y)} />
+          ) : sel.t === "avatar" ? (
+            <div className="flex items-center gap-3 p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={44} className="pixelated h-11 w-7" />
+              <div>
+                <p className="font-bold">{sel.a.name}</p>
+                <p className="text-[14px] text-gris">{t("avatarNear", { place: sel.a.place })}</p>
+              </div>
+            </div>
+          ) : (
+            <PlaceCard p={sel.p} photoOk={photoOk} setPhotoOk={setPhotoOk} />
+          )}
+        </Globo>
+      ) : null}
     </div>
   );
 }
 
-function Globo({ mobile, x, y, stageW, onClose, children }: { mobile: boolean; x: number; y: number; stageW: number; onClose: () => void; children: React.ReactNode }) {
+/** Las baldosas de detalle que caen en pantalla, según lo cerca que se mire. */
+function Baldosas({ view, w, h }: { view: { s: number; x: number; y: number }; w: number; h: number }) {
+  const s = view.s;
+  const f = s > 0.55 ? 1 : s > 0.26 ? 2 : 0;
+  const level = MAP_LEVELS.find((l) => l.f === f);
+  const have = useMemo(() => new Set(level?.tiles ?? []), [level]);
+  if (!level) return null;
+  const T = MAP_TILE * f;
+  const x0 = Math.max(0, Math.floor(-view.x / s / T)), x1 = Math.min(level.cols - 1, Math.floor((w - view.x) / s / T));
+  const y0 = Math.max(0, Math.floor(-view.y / s / T)), y1 = Math.min(level.rows - 1, Math.floor((h - view.y) / s / T));
+  const out = [];
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      const k = `${tx}_${ty}`;
+      if (!have.has(k)) continue;
+      const tw = Math.min(MAP_TILE, level.w - tx * MAP_TILE) * f, th = Math.min(MAP_TILE, level.h - ty * MAP_TILE) * f;
+      out.push(
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={`${f}-${k}`} src={`/art/mapa/t/${f}/${k}.webp`} alt="" draggable={false} decoding="async"
+          className="pixelated absolute max-w-none" style={{ left: tx * T, top: ty * T, width: tw + 0.5, height: th + 0.5 }} />,
+      );
+    }
+  }
+  return <>{out}</>;
+}
+function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: boolean; x: number; y: number; stageW: number; bottom: string; onClose: () => void; children: React.ReactNode }) {
   const t = useTranslations("mapa");
   const W = 300;
   const close = (
@@ -412,7 +484,7 @@ function Globo({ mobile, x, y, stageW, onClose, children }: { mobile: boolean; x
   );
   if (mobile) {
     return (
-      <div data-nodrag className="absolute inset-x-2 bottom-2 z-[60] max-h-[70%] overflow-y-auto pixel-box bg-papel" role="dialog">
+      <div data-nodrag className="absolute inset-x-2 z-[72] max-h-[62%] overflow-y-auto border-2 border-[#26261F] bg-papel shadow-[3px_3px_0_rgb(38_38_31/0.45)]" style={{ bottom }} role="dialog">
         {close}
         {children}
       </div>
@@ -421,12 +493,12 @@ function Globo({ mobile, x, y, stageW, onClose, children }: { mobile: boolean; x
   const below = y < 300;
   const left = Math.min(Math.max(8, x - W / 2), stageW - W - 8);
   return (
-    <div data-nodrag role="dialog" className="absolute z-[60]" style={{ left, top: below ? y + 14 : undefined, bottom: below ? undefined : `calc(100% - ${y - 30}px)`, width: W }}>
-      <div className="relative pixel-box bg-papel">
+    <div data-nodrag role="dialog" className="absolute z-[72]" style={{ left, top: below ? y + 14 : undefined, bottom: below ? undefined : `calc(100% - ${y - 30}px)`, width: W }}>
+      <div className="relative border-2 border-[#26261F] bg-papel shadow-[3px_3px_0_rgb(38_38_31/0.45)]">
         {close}
         {children}
       </div>
-      <span aria-hidden className="absolute h-3 w-3 rotate-45 border-linea bg-papel"
+      <span aria-hidden className="absolute h-3 w-3 rotate-45 border-[#26261F] bg-papel"
         style={{ left: Math.min(W - 18, Math.max(6, x - left - 6)), ...(below ? { top: -5, borderLeftWidth: 2, borderTopWidth: 2 } : { bottom: -5, borderRightWidth: 2, borderBottomWidth: 2 }) }} />
     </div>
   );
@@ -504,17 +576,15 @@ function PlaceCard({ p, photoOk, setPhotoOk }: { p: MapPlace; photoOk: Record<st
 }
 
 function Brujula() {
-  // En la vista isométrica el norte queda arriba a la derecha
+  // Norte arriba, sur abajo (vista desde el sur)
   return (
-    <div aria-label="N" className="pointer-events-none absolute left-2 top-2 flex h-12 w-12 items-center justify-center">
-      <svg viewBox="0 0 48 48" width={48} height={48} shapeRendering="crispEdges" aria-hidden>
-        <g transform="rotate(60 24 24)">
-          <path d="M24 6 L29 24 L24 22 L19 24 Z" fill="#B24E2B" stroke="#26261F" strokeWidth="1.5" />
-          <path d="M24 42 L29 24 L24 26 L19 24 Z" fill="#FFFCF4" stroke="#26261F" strokeWidth="1.5" />
-        </g>
-        <text x="38" y="12" fontFamily="monospace" fontWeight="bold" fontSize="12" fill="#26261F">N</text>
+    <span aria-label="N" className="flex h-10 w-7 shrink-0 flex-col items-center">
+      <span className="font-pixel text-[13px] leading-none text-[#26261F]">N</span>
+      <svg viewBox="0 0 24 32" width={18} height={26} shapeRendering="crispEdges" aria-hidden>
+        <path d="M12 2 L17 16 L12 14 L7 16 Z" fill="#B24E2B" stroke="#26261F" strokeWidth="1.5" />
+        <path d="M12 30 L17 16 L12 18 L7 16 Z" fill="#FFFCF4" stroke="#26261F" strokeWidth="1.5" />
       </svg>
-    </div>
+    </span>
   );
 }
 

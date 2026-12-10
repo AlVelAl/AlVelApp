@@ -101,3 +101,6 @@ Cada decisión tomada, con su motivo. Las que aún esperan respuesta de Miguel e
 | Las fotos de los globos son de Wikimedia Commons (con su autor); si una no carga, sale el icono. Se cambiarán por fotos propias de AlVelAl. | Lo pidió Miguel (imágenes reales del territorio). | Claude |
 | Las noticias con tipo de mapa (plantación, restauración, evento…) salen en el mapa 30 días. | Lo pidió Miguel: que lo que se publica tenga reflejo en el mapa. | Miguel |
 | Los avatares de socios pasean cerca de su pueblo, nunca en su finca exacta, y solo si el socio lo activa en Mi espacio. | Privacidad. | Claude |
+| Mapa v2: norte arriba y sur abajo, visto desde el sur con el suelo inclinado; mucho más detalle (40 px por km) y zoom hasta ×3, cargando el mapa por baldosas según lo que se ve. | Lo pidió Miguel con imágenes de referencia. | Miguel |
+| Zonas del mapa según la filosofía de AlVelAl: natural (lo no cultivado, también cárcavas y zonas degradadas), agrícola (cultivos y pastos) y económica (pueblos y polígonos). Sustituye a «mixta». | Lo pidió Miguel (alvelal.es/nuestra-filosofia). | Miguel |
+| El mapa ocupa toda la pantalla, con la información como en un videojuego: barras de los retornos, botones de capas, paneles de Retornos y Leyenda, zonas abajo y globos con marco. | Lo pidió Miguel. | Miguel |

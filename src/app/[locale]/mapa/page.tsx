@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { SectionHeader } from "@/components/SectionHeader";
 import { MapaVivo, type KindInfo, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
 import { MapGoals } from "@/components/mapa/MapGoals";
+import { GoalsHud } from "@/components/mapa/GoalsHud";
 import { MapLegend } from "@/components/mapa/MapLegend";
 import { getMapAvatars, getMapGoals, getMapItems } from "@/lib/data-mapa";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
@@ -41,26 +41,26 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
   const round = <T extends { x: number; y: number }>(o: T) => ({ ...o, x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
 
   return (
-    <>
-      <SectionHeader bubble="mapa" title={t("title")} subtitle={t("subtitle")} />
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 pt-4">
-        <p className="mx-auto max-w-3xl px-4 text-[17px] leading-snug">{t("intro")}</p>
-        <MapaVivo
-          width={MAP_W}
-          height={MAP_H}
-          items={items.map(round)}
-          kinds={kinds}
-          avatars={avatars.map(round)}
-          towns={towns.map(round)}
-          roads={roads}
-          places={places.map(round)}
-        />
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4">
-          <MapGoals goals={goals} />
+    <MapaVivo
+      title={t("title")}
+      subtitle={t("subtitle")}
+      width={MAP_W}
+      height={MAP_H}
+      items={items.map(round)}
+      kinds={kinds}
+      avatars={avatars.map(round)}
+      towns={towns.map(round)}
+      roads={roads}
+      places={places.map(round)}
+      hud={<GoalsHud goals={goals} />}
+      goals={<MapGoals goals={goals} />}
+      legend={
+        <div className="flex flex-col gap-4">
+          <p className="text-[15px] leading-snug">{t("intro")}</p>
           <MapLegend items={items} />
-          <p className="text-[13px] text-gris">{t("credits")}</p>
+          <p className="text-[12px] text-gris">{t("credits")}</p>
         </div>
-      </main>
-    </>
+      }
+    />
   );
 }

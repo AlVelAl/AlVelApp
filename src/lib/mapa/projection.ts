@@ -1,14 +1,17 @@
 import P from "./proyeccion.json";
 
 /**
- * Proyección del mapa isométrico (la misma que scripts/art/mapa.py).
- * Pasa una latitud/longitud a píxeles de la ilustración mapa-base.webp,
- * teniendo en cuenta la altura del terreno en ese punto.
+ * Proyección del mapa (la misma que scripts/art/mapa.py): vista desde el sur,
+ * norte arriba, con el suelo inclinado (factor k) y el relieve levantado.
+ * Pasa una latitud/longitud a píxeles del mapa a tamaño completo, teniendo en
+ * cuenta la altura del terreno en ese punto.
  */
 
-const C30 = Math.cos(Math.PI / 6);
-const S30 = Math.sin(Math.PI / 6);
 const G = P.grid;
+export const MAP_TILE = P.tile;
+export const MAP_BASE = P.base;
+export const MAP_LEVELS = P.levels as { f: number; cols: number; rows: number; w: number; h: number; tiles: string[] }[];
+export const MAP_S = P.s;
 
 export const MAP_W = P.width;
 export const MAP_H = P.height;
@@ -40,8 +43,8 @@ export function project(lat: number, lng: number): { x: number; y: number } {
   const v = (lat - P.latO) * P.ky;
   const h = heightAt(lat, lng);
   return {
-    x: (u + v) * C30 * P.s + P.ox,
-    y: (u - v) * S30 * P.s - ((h - P.h0) / 1000) * P.exag * P.s + P.oy,
+    x: u * P.s + P.ox,
+    y: -v * P.s * P.k - ((h - P.h0) / 1000) * P.exag * P.s + P.oy,
   };
 }
 
@@ -50,9 +53,8 @@ export function unproject(x: number, y: number): { lat: number; lng: number } {
   let h = P.h0;
   let lat = P.latO, lng = P.lngO;
   for (let i = 0; i < 6; i++) {
-    const a = (x - P.ox) / (C30 * P.s); // u + v
-    const t = (y - P.oy + ((h - P.h0) / 1000) * P.exag * P.s) / (S30 * P.s); // u - v
-    const u = (a + t) / 2, v = (a - t) / 2;
+    const u = (x - P.ox) / P.s;
+    const v = -(y - P.oy + ((h - P.h0) / 1000) * P.exag * P.s) / (P.s * P.k);
     lng = P.lngO + u / P.kx;
     lat = P.latO + v / P.ky;
     h = heightAt(lat, lng);
