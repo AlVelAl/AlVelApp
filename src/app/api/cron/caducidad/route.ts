@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConfigured, emailLayout, escapeHtml, sendEmail, siteUrl } from "@/lib/email";
+import { sendPendingNotificationEmails } from "@/lib/notification-emails";
 
 /**
  * Tarea diaria (Vercel Cron, ver vercel.json): avisa por correo a quien tenga
@@ -61,5 +62,7 @@ export async function GET(req: Request) {
     await admin.from("listings").update({ expiry_notified_at: new Date().toISOString() }).eq("id", l.id);
     if (res.ok) sent++;
   }
-  return NextResponse.json({ checked: listings?.length ?? 0, sent });
+  // Por si algún aviso de la campanita se quedó sin enviar por correo.
+  const avisos = await sendPendingNotificationEmails();
+  return NextResponse.json({ checked: listings?.length ?? 0, sent, avisos: avisos.sent });
 }

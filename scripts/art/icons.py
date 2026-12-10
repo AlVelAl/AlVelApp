@@ -100,6 +100,8 @@ CREAM = ["#7C6A50", "#D8C6A2", "#E8D9B8", "#F3E8D0", "#FCF7EA"]
 TERRA = ["#6E2A17", "#93391F", "#B24E2B", "#CE6A3E", "#E38E5F"]
 SKYG = ["#3D6E93", "#7FB1D8", "#A3CCEB", "#C8E2F5", "#E8F4FC"]
 GOLD = ["#7A5A12", "#A87D1C", "#CF9F2C", "#E8C24D", "#F7DF86"]
+OLIVE = ["#3B4519", "#4C5A22", "#5D6D2B", "#728436", "#8A9D45"]
+STONE = ["#6F6A5E", "#9C978A", "#B8B3A6", "#D2CEC2", "#E6E3DA"]
 STEEL = ["#2E3540", "#4A5360", "#66707E", "#8790A0", "#AAB3C2"]
 TRACTOR = ["#2F5A22", "#3F7A2C", "#559A38", "#71B54A", "#94CC69"]
 BRIEF = ["#4E2E1C", "#6F4127", "#8E5632", "#AE7042", "#C98F5B"]
@@ -268,13 +270,11 @@ def icon_otros():
 
 
 def icon_servicios():
-    """Caja de herramientas con una llave y un brote."""
+    """Maletín de herramientas."""
     img = canvas()
     shadow(img, 12, 22, 10, 1.4)
     handle = rect(8, 4, 16, 9) & ~rect(10, 6, 14, 9)
     paint(img, handle, STEEL)
-    paint(img, rect(14.5, 2.5, 16.5, 9), LEAF, outline=False)
-    paint(img, ellipse(18, 3.5, 2.2, 1.3), LEAF)
     paint(img, rect(2.5, 8.5, 21.5, 20.5), RED)
     paint(img, rect(2.5, 12.5, 21.5, 14), ["#5E1A12", "#7A2318", "#8E2B1F", "#A1342A"], outline=False)
     paint(img, rect(10, 11.5, 14, 15), GOLD)
@@ -313,46 +313,43 @@ def icon_maquinaria():
 
 
 def icon_certificacion():
-    """Árbol con órbitas de átomo, como el sello de la certificación ecorregenerativa."""
+    """Sello de la certificación ecorregenerativa: árbol de tres copas dentro de un círculo de flechas."""
     img = canvas()
     xs, ys = grid()
-    orbits = []
-    for ang in (0.62, -0.62):
-        c, s_ = np.cos(ang), np.sin(ang)
-        u = (xs - 12) * c + (ys - 12.5) * s_
-        v = -(xs - 12) * s_ + (ys - 12.5) * c
-        r = np.sqrt((u / 10.6) ** 2 + (v / 4.0) ** 2)
-        orbits.append(np.abs(r - 1) < 0.13)
-    orbit = orbits[0] | orbits[1]
-    img[orbit, :3] = hex2rgb("#245873")
-    img[orbit, 3] = 255
-    paint(img, poly([(11.2, 20.5), (12.8, 20.5), (12.6, 14), (11.4, 14)]), WOOD, outline=False)
-    crown = canvas()
-    for cx, cy, r in ((9.4, 11.2, 3.2), (12, 8.8, 3.9), (14.6, 11.2, 3.2)):
-        ball(crown, cx, cy, r, LEAF, outline=False)
-    m = crown[..., 3] > 0
-    img[m] = crown[m]
-    front = orbit & (ys > 12.5) & ~m
-    front |= orbit & (ys > 12.5)
-    img[front, :3] = hex2rgb("#245873")
-    img[front, 3] = 255
-    ball(img, 20.6, 7.6, 1.5, GOLD, outline=False)
-    ball(img, 3.6, 17.4, 1.5, GOLD, outline=False)
+    dx, dy = xs - 12, ys - 12
+    r = np.sqrt(dx ** 2 + dy ** 2)
+    ang = (np.degrees(np.arctan2(dy, dx)) + 360) % 360
+    ring = (r > 9.7) & (r < 10.9)
+    gap = np.zeros_like(ring)
+    for a in (45, 135, 225, 315):  # cuatro huecos en diagonal
+        gap |= np.abs(((ang - a + 180) % 360) - 180) < 16
+    img[ring & ~gap, :3] = hex2rgb(OLIVE[1])
+    img[ring & ~gap, 3] = 255
+    # punta de flecha al final de cada tramo (sentido horario)
+    for a in (45, 135, 225, 315):
+        t = np.radians(a - 16)
+        tx, ty = 12 + 10.3 * np.cos(t), 12 + 10.3 * np.sin(t)
+        nx, ny = np.cos(t), np.sin(t)          # hacia fuera
+        fx, fy = -np.sin(t), np.cos(t)         # sentido de avance
+        tri = poly([(tx + fx * 1.9, ty + fy * 1.9), (tx + nx * 1.9 - fx * 0.4, ty + ny * 1.9 - fy * 0.4), (tx - nx * 1.9 - fx * 0.4, ty - ny * 1.9 - fy * 0.4)])
+        img[tri, :3] = hex2rgb(OLIVE[1])
+        img[tri, 3] = 255
+    trunk = poly([(11.3, 18.2), (12.7, 18.2), (12.4, 12), (11.6, 12)]) | poly([(10.3, 18.6), (13.7, 18.6), (12.7, 16.8), (11.3, 16.8)])
+    crown = ellipse(12, 7.9, 3.3, 3.1) | ellipse(8.3, 11.3, 3.1, 2.6) | ellipse(15.7, 11.3, 3.1, 2.6) | ellipse(12, 11.6, 1.8, 1.6)
+    paint(img, crown | trunk, OLIVE, outline=False, flat=True)
     return img
 
 
 def icon_ciar():
-    """Edificio: el CIAR."""
+    """El CIAR: edificio moderno de cubierta plana con su cartel oscuro."""
     img = canvas()
     shadow(img, 12, 22, 10.5, 1.4)
-    paint(img, rect(3, 10, 21, 21.5), CREAM)
-    paint(img, poly([(1.5, 11), (12, 3.5), (22.5, 11), (20.5, 11.5), (12, 5.8), (3.5, 11.5)]) | poly([(3.5, 11.5), (12, 5.8), (20.5, 11.5)]), TERRA, lift=0.05)
-    for x0 in (4.5, 8, 14, 17.5):
-        paint(img, rect(x0, 12.5, x0 + 2.5, 15.5), SKYG, outline=False)
-    paint(img, rect(10, 15, 14, 21.5), WOOD)
-    paint(img, rect(4.5, 17, 7, 19.5), SKYG, outline=False)
-    paint(img, rect(17, 17, 19.5, 19.5), SKYG, outline=False)
-    paint(img, rect(11, 7.5, 13, 9.5), SKYG, outline=False)
+    paint(img, rect(3, 8.5, 21, 21.5), CREAM)
+    paint(img, rect(2.5, 7.5, 21.5, 9), STONE, outline=False)
+    paint(img, rect(3.5, 13, 9.5, 21.5), STEEL, lift=0.05)
+    paint(img, rect(12, 11.5, 15, 14.5), SKYG, outline=False)
+    paint(img, rect(16.5, 11.5, 19.5, 14.5), SKYG, outline=False)
+    paint(img, rect(14, 16.5, 17.5, 21.5), WOOD)
     return img
 
 
@@ -410,7 +407,7 @@ SECTIONS = {
     "convocatorias": (("#F0C46C", "#FAE6B4", "#C2933A"), icon_convocatorias),
     "asesoramiento": (("#8FC7B8", "#D2ECE4", "#5E9E8C"), icon_asesoramiento),
     "maquinaria": (("#A9C97A", "#DCEBC4", "#7A9E4E"), icon_maquinaria),
-    "certificacion": (("#8EC3D9", "#D3EAF3", "#5A97B3"), icon_certificacion),
+    "certificacion": (("#D7E3B5", "#F3F7E6", "#A9BC7E"), icon_certificacion),
     "ciar": (("#D9A98C", "#F1D9C9", "#B07A5C"), icon_ciar),
 }
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}

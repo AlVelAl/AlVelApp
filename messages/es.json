@@ -538,6 +538,25 @@
       "featuredOn": "★ Destacado",
       "featuredOff": "☆ Destacar",
       "featuredHelp": "Los avisos destacados van pasando uno tras otro en el rectángulo del inicio. Si no hay ninguno destacado, salen los 3 últimos."
+    },
+    "testEmail": {
+      "title": "Probar los correos",
+      "help": "Manda un correo de prueba. Si no llega, aquí verás el motivo exacto que da el servicio de correo (Resend).",
+      "to": "Enviar a (vacío = a tu correo)",
+      "toPlaceholder": "nombre@ejemplo.com",
+      "send": "Enviar correo de prueba",
+      "sending": "Enviando…",
+      "ok": "Enviado a {to}. Mira la bandeja de entrada y la carpeta de spam.",
+      "resendSays": "Respuesta de Resend: {detail}",
+      "domainHint": "Esto pasa porque aún no hay un dominio propio verificado en Resend: mientras tanto solo puede enviar al correo con el que se creó la cuenta de Resend.",
+      "errors": {
+        "notConfigured": "La app no está conectada a la base de datos.",
+        "notLoggedIn": "Entra en tu cuenta.",
+        "forbidden": "Solo el equipo puede usar esta prueba.",
+        "noKey": "Falta la clave RESEND_API_KEY en Vercel.",
+        "badEmail": "Ese correo no parece válido.",
+        "sendFailed": "Resend no ha aceptado el correo."
+      }
     }
   },
   "legal": {
@@ -567,6 +586,12 @@
       "intro": "Tu anuncio «{title}» dejará de verse en el tablón el {date}.",
       "howTo": "Si quieres que siga publicado, entra en Mi espacio y pulsa Renovar.",
       "renew": "Ir a Mi espacio"
+    },
+    "avisos": {
+      "where": "En {municipality}.",
+      "footer": "Te llega porque pediste los avisos por correo. Puedes quitarlo en",
+      "settings": "Ajustes",
+      "open": "Verlo en Alvelapp"
     }
   },
   "avisos": {
@@ -647,7 +672,8 @@
       "save": "Guardar avisos",
       "saving": "Guardando…",
       "saved": "¡Guardado!",
-      "error": "No se ha podido guardar. Inténtalo otra vez."
+      "error": "No se ha podido guardar. Inténtalo otra vez.",
+      "email_avisos": "Recibir también por correo los avisos de la campanita (anuncios nuevos que elija, avisos de AlVelAl y mi alta de socio)"
     },
     "phone": {
       "title": "Mi teléfono",
@@ -737,12 +763,14 @@
       "title": "Certificación ecorregenerativa",
       "label": "Certificación",
       "short": "El sello para fincas y productos regenerativos",
-      "text": "La certificación ecorregenerativa reconoce a las fincas y empresas que regeneran el suelo, el agua y la biodiversidad.",
+      "text": "Este sello tutela, valida y protege el manejo regenerativo y lo diferencia de otros modelos agrícolas. Reconoce a las fincas que aplican un manejo regenerativo y ofrece una garantía de compromiso para agricultores, empresas y consumidores que apuestan por una agricultura más sostenible y regenerativa.",
       "points": [
         "Requisitos y pasos para conseguirla",
         "Acompañamiento durante el proceso",
+        "Productos certificados: con historia, raíces e impacto positivo en el campo",
         "Tu empresa destacada en el tablón y en Empresas 4R"
-      ]
+      ],
+      "logoAlt": "Sello de agricultura ecorregenerativa"
     },
     "ciar": {
       "title": "CIAR",
@@ -750,18 +778,60 @@
       "short": "Centro de Interpretación de la Agricultura Regenerativa, en Chirivel",
       "text": "El Centro de Interpretación de la Agricultura Regenerativa es un espacio para aprender, inspirarse y conectar con la naturaleza, la ciencia y las personas que están regenerando el paisaje. Aquí se ve cómo la agricultura regenerativa mejora el suelo, cuida el agua, aumenta la biodiversidad y crea oportunidades en el medio rural.",
       "points": [
-        "Visitas para descubrir el paisaje y la agricultura regenerativa",
-        "Productos regenerativos de la zona",
-        "Atención a socios y visitantes: asesoramiento agrícola, apoyo a iniciativas, reuniones e información",
-        "Formación y talleres",
-        "Catas y showcooking",
-        "Encuentros y participación"
+        "Visita y descubre: cómo la restauración del paisaje y la agricultura regenerativa están transformando el territorio",
+        "Productos regenerativos de agricultores y productores vinculados a AlVelAl",
+        "Atención y servicios: puesto de atención para socios, visitantes y personas interesadas (asesoramiento agrícola, apoyo a iniciativas, reuniones e información)",
+        "Formación y talleres sobre agricultura regenerativa, restauración del paisaje, suelo, agua y biodiversidad",
+        "Catas y showcooking con productos del territorio",
+        "Encuentro y participación: un espacio para reunirse y compartir conocimiento"
       ],
       "visitTitle": "Visita el CIAR",
-      "visitText": "Para reservar una visita o preguntar por las actividades, escribe al equipo del centro.",
+      "visitText": "Para reservar una visita o preguntar por las actividades y la agenda del centro, escribe al equipo del CIAR.",
       "address": "Avenida de Andalucía, Chirivel (Almería)",
       "email": "CIAR@alvelal.es",
-      "write": "Escribir al CIAR"
+      "write": "Escribir al CIAR",
+      "tagline": "Donde el paisaje cuenta su historia y el futuro de la agricultura cobra vida.",
+      "pillars": [
+        {
+          "title": "Aprender",
+          "text": "Conoce los procesos naturales y las soluciones regenerativas."
+        },
+        {
+          "title": "Inspirarse",
+          "text": "Historias reales que demuestran que otro modelo agrario es posible."
+        },
+        {
+          "title": "Conectar",
+          "text": "Un punto de encuentro para el cambio y la colaboración."
+        }
+      ],
+      "whatTitle": "¿Qué es la agricultura ecorregenerativa?",
+      "whatText": "Una forma de producir que cuida a los productores, el suelo, el agua y la biodiversidad, produciendo alimentos y productos que restauran el paisaje.",
+      "what": [
+        {
+          "title": "Suelo fértil",
+          "text": "Gracias al aporte de materia orgánica con las cubiertas vegetales."
+        },
+        {
+          "title": "Disponibilidad de agua",
+          "text": "Infiltración natural en el suelo gracias a un manejo eficiente de los recursos hídricos."
+        },
+        {
+          "title": "Biodiversidad",
+          "text": "Equilibrio natural del ecosistema con la creación de hábitats para los polinizadores."
+        },
+        {
+          "title": "Innovación y tradición",
+          "text": "Combinación del conocimiento local con técnicas modernas."
+        },
+        {
+          "title": "Futuro",
+          "text": "Contribución a mitigar el cambio climático y al desarrollo rural con empleo digno."
+        }
+      ],
+      "labTitle": "Un laboratorio vivo",
+      "labText": "AlVelAl es uno de los seis laboratorios vivos del proyecto europeo GOV4ALL, en el Altiplano Estepario del Sureste de España. Conecta a agricultores, empresas, consumidores y actores públicos en torno a la agricultura regenerativa, el CIAR y la certificación ecorregenerativa, para demostrar que la agricultura regenerativa mejora la resiliencia ambiental, social y económica del territorio (iniciativa «Misión Suelo»).",
+      "labFunding": "Financiado por la Unión Europea y la Confederación Suiza."
     }
   },
   "alvelalNews": {

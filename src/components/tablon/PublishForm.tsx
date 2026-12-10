@@ -1,5 +1,6 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
+import { flushNotificationEmails } from "@/lib/actions/settings";
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -118,6 +119,8 @@ export function PublishForm({
           throw insErr;
         }
         id = data.id;
+        // Avisos por correo a quien siga esta categoría (no hace falta esperar).
+        flushNotificationEmails().catch(() => {});
       }
       const phone = str("phone");
       if (phone) {

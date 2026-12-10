@@ -105,6 +105,7 @@ export type UserSettings = {
   notify_contact: boolean;
   notify_member: boolean;
   email_expiry: boolean;
+  email_avisos: boolean;
   phone_default: string | null;
 };
 
@@ -118,6 +119,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   notify_contact: true,
   notify_member: true,
   email_expiry: true,
+  email_avisos: false,
   phone_default: null,
 };
 

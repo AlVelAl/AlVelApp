@@ -64,6 +64,19 @@ export default async function ServicioPage({
             height={114}
             className="pixelated"
           />
+          {s.id === "certificacion" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src="/brand/certificacion-ecorregenerativa.png"
+              alt={t("certificacion.logoAlt")}
+              width={346}
+              height={113}
+              className="h-auto w-[min(80%,240px)]"
+            />
+          ) : null}
+          {s.id === "ciar" ? (
+            <p className="max-w-md font-bold italic text-oliva">{t("ciar.tagline")}</p>
+          ) : null}
           <p className="max-w-md text-[17px] leading-relaxed">
             {t(`${s.id}.text`)}
           </p>
@@ -92,6 +105,40 @@ export default async function ServicioPage({
               </p>
             )}
           </section>
+        ) : null}
+
+        {s.id === "ciar" ? (
+          <>
+            <section className="grid gap-3 sm:grid-cols-3">
+              {(t.raw("ciar.pillars") as { title: string; text: string }[]).map((p) => (
+                <div key={p.title} className="rounded-2xl border-[1.5px] border-linea bg-papel p-4 text-center">
+                  <h2 className="font-pixel text-[19px] text-oliva">{p.title}</h2>
+                  <p className="text-[15px]">{p.text}</p>
+                </div>
+              ))}
+            </section>
+            <section className="flex flex-col gap-2">
+              <h2 className="font-pixel text-[20px]">{t("ciar.whatTitle")}</h2>
+              <p className="text-[16px]">{t("ciar.whatText")}</p>
+              <ul className="flex flex-col gap-2 text-[16px]">
+                {(t.raw("ciar.what") as { title: string; text: string }[]).map((w) => (
+                  <li key={w.title} className="flex gap-2">
+                    <span className="mt-1 shrink-0">
+                      <PixelIcon name="check" px={2} color="#3E5C2F" />
+                    </span>
+                    <span>
+                      <b>{w.title}.</b> {w.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-linea bg-papel p-4">
+              <h2 className="font-pixel text-[20px]">{t("ciar.labTitle")}</h2>
+              <p className="text-[16px]">{t("ciar.labText")}</p>
+              <p className="text-[14px] text-gris">{t("ciar.labFunding")}</p>
+            </section>
+          </>
         ) : null}
 
         {s.id === "ciar" ? (
