@@ -29,9 +29,9 @@ export default async function MapPointPage({ params }: { params: Promise<{ local
   const ph = own ? null : photoFor(kind.photo);
   const place = muniCoords(p.municipality_id)?.name;
   const related = KIND_LINK[p.kind];
-  // Recorte del mapa alrededor del punto (al doble de tamaño)
+  // Recorte del mapa alrededor del punto
   const { x, y } = project(p.lat, p.lng);
-  const Z = 2.5, BW = 320, BH = 180;
+  const Z = 0.6, BW = 320, BH = 180;
   return (
     <>
       <SectionHeader bubble="mapa" title={kind.name[lang]} subtitle={place ?? undefined} />

@@ -6,10 +6,9 @@ export async function MapGoals({ goals }: { goals: MapGoal[] }) {
   const [t, tr, locale] = await Promise.all([getTranslations("mapa"), getTranslations("asociacion.returns"), getLocale()]);
   const fmt = new Intl.NumberFormat(locale === "en" ? "en-GB" : "es-ES");
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="objetivos">
-      <h2 id="objetivos" className="font-pixel text-[26px] leading-tight">{t("goalsTitle")}</h2>
+    <section className="flex flex-col gap-3" aria-label={t("goalsTitle")}>
       <p className="text-[15px] text-gris">{t("goalsIntro")}</p>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3">
         {goals.map((g) => {
           const pct = Math.max(0, Math.min(100, Math.round((g.current / g.target) * 100)));
           const color = RETORNO_COLOR[g.retorno];

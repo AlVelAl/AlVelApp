@@ -1345,15 +1345,15 @@
     "zone": {
       "natural": {
         "name": "Natural",
-        "about": "Mountains, forests, protected areas and riverbanks: the zone cared for so there is water, soil and wildlife."
+        "about": "What is not farmed: mountains, forests, scrubland, riverbanks and protected areas, and also the most degraded land (badlands, eroded areas). This is where ecosystems are restored."
       },
-      "mixta": {
-        "name": "Combined",
-        "about": "The transition belt: dehesas, almond dehesas with livestock, hedges, aromatic herbs and slopes, where producing and regenerating mix. The most degraded land, like the badlands, is here too."
+      "agricola": {
+        "name": "Agricultural",
+        "about": "What is farmed: almonds, olives, vines, cereals, aromatic herbs and irrigated land, plus the pastures where livestock graze. Healthy food is produced here with regenerative methods that care for soil and landscape."
       },
       "economica": {
         "name": "Economic",
-        "about": "The farmed plains: almonds, olives, cereals, vines and lavender. Where farms make a living, with ever healthier soil."
+        "about": "Villages and their business parks: where services are, farm products are processed and sold with added value, and jobs are created."
       }
     },
     "lifeOn": "Life: on",
@@ -1387,7 +1387,8 @@
     "related": "See in the app",
     "web": "Website",
     "whereOnMap": "Where it is",
-    "approx": "The position is approximate."
+    "approx": "The position is approximate.",
+    "hudGoals": "Returns"
   },
   "panelMapa": {
     "intro": "What shows on the living map: the four goal bars and the legend points. News shows on the map if you give it a place when publishing it in 'Notices'.",

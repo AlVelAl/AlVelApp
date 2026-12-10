@@ -1,49 +1,52 @@
-"""Mapa vivo del territorio AlVelAl (Fase 4): ilustración isométrica en pixel art.
+"""Mapa vivo del territorio AlVelAl: ilustración en pixel art con relieve.
 
-Dibuja el territorio como una «isla» de tierra vista en perspectiva isométrica,
-con el relieve real (modelo de elevación libre de AWS Terrain Tiles), los
-espacios protegidos (pinar), embalses, campos de cultivo, almendros, pueblos y
-carreteras principales. Los cortes del borde enseñan las capas del suelo.
+Vista desde el sur, con el norte arriba, en perspectiva caballera (el suelo se
+ve inclinado y las montañas se levantan hacia arriba). El relieve es real
+(modelo de elevación libre de AWS Terrain Tiles) y los ríos salen de él.
 
-Entradas: las capas de mapa-datos/ (sacadas con mapa_prep.py) y las cotas.
-Salidas:
-  public/art/mapa/mapa-base.webp     la ilustración (fondo transparente)
-  src/lib/mapa/proyeccion.json        datos para colocar puntos encima
+El terreno se divide en las tres zonas de la filosofía de AlVelAl:
+  - natural: lo no cultivado (sierras, bosque, matorral, cárcavas, riberas,
+    zonas degradadas que restaurar),
+  - agrícola: lo cultivado (almendro, olivo, viña, cereal, aromáticas,
+    regadío) y los pastos con encinas donde pasta el ganado,
+  - económica: los pueblos, polígonos y servicios.
 
-Uso: python3 mapa.py <carpeta public/art/mapa> <archivo proyeccion.json>
+Se dibuja a mucho detalle (S píxeles por km) y se trocea en baldosas para
+que la app solo cargue lo que se ve:
+  public/art/mapa/mapa-base.webp          todo el mapa a 1/4 (siempre se carga)
+  public/art/mapa/t/<f>/<col>_<fila>.webp baldosas a 1/1 y 1/2
+  public/art/mapa/zona-*.png              las tres zonas a 1/4
+  src/lib/mapa/proyeccion.json            datos para colocar puntos encima
+
+Uso: python3 mapa.py <carpeta public/art/mapa> <archivo proyeccion.json> [S]
 """
-import io, json, math, os, sys, urllib.request
+import heapq, json, math, os, shutil, sys, time, urllib.request
 import numpy as np
 from PIL import Image
-from common import BAYER4, hex2rgb, value_noise_2d
+from common import BAYER4, hex2rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "mapa-datos")
 GRID = json.load(open(os.path.join(DATA, "puntos-mapa-resumen.json")))["grid"]
 MUNIS = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "municipios.json")))
 
-# ---- Proyección isométrica (la misma que src/lib/mapa/projection.ts) ----
 LAT_O, LNG_O = 37.70, -2.50
 KX = 111.32 * math.cos(math.radians(LAT_O))  # km por grado de longitud
 KY = 110.95                                  # km por grado de latitud
-S = 13.5         # píxeles por km
-C30, S30 = math.cos(math.radians(30)), math.sin(math.radians(30))
-EXAG = 4.2       # exageración del relieve
+S = 40.0         # píxeles por km (en horizontal)
+K = 0.62         # cuánto se «aplasta» el suelo al verlo inclinado
+EXAG = 3.6       # exageración del relieve
 H0 = 900.0       # cota (m) que queda «a ras» del papel
-BASE = 250.0     # cota del fondo de la isla (donde acaba el corte de tierra)
+BASE = 300.0     # cota del fondo de la isla (donde acaba el corte de tierra)
+TILE = 512
+T0 = time.time()
 
 
-def to_uv(lat, lng):
-    return (lng - LNG_O) * KX, (lat - LAT_O) * KY
+def log(*a):
+    print(f"[{time.time() - T0:6.1f}s]", *a, flush=True)
 
 
-def iso(u, v, h):
-    x = (u + v) * C30 * S
-    y = (u - v) * S30 * S - (h - H0) / 1000.0 * EXAG * S
-    return x, y
-
-
-# ---- Cotas (AWS Terrain Tiles, formato «terrarium») ----
+# ------------------------------------------------------------------ utilidades
 Z = 10
 
 
@@ -81,7 +84,7 @@ def load_dem():
 
 def bilinear(img, x, y):
     x = np.clip(x, 0, img.shape[1] - 1.001); y = np.clip(y, 0, img.shape[0] - 1.001)
-    xi, yi = x.astype(int), y.astype(int)
+    xi, yi = x.astype(np.int32), y.astype(np.int32)
     fx, fy = x - xi, y - yi
     return (img[yi, xi] * (1 - fx) * (1 - fy) + img[yi, xi + 1] * fx * (1 - fy)
             + img[yi + 1, xi] * (1 - fx) * fy + img[yi + 1, xi + 1] * fx * fy)
@@ -92,7 +95,64 @@ def mask(name):
 
 
 def hexs(*cs):
-    return np.stack([hex2rgb(c) for c in cs])
+    return np.stack([hex2rgb(c) for c in cs]).astype(np.float32)
+
+
+def h32(a, b, k):
+    a = np.asarray(a, np.int64); b = np.asarray(b, np.int64)
+    x = (a * 73856093) ^ (b * 19349663) ^ (k * 83492791)
+    x = (x ^ (x >> 13)) * 1274126177
+    return ((x ^ (x >> 16)) & 0xFFFF) / 65535.0
+
+
+def vnoise(x, y, seed):
+    """Ruido de valor suave en coordenadas cualesquiera (escala 1 = una celda)."""
+    xi = np.floor(x).astype(np.int64); yi = np.floor(y).astype(np.int64)
+    fx = x - xi; fy = y - yi
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+    a = h32(xi, yi, seed); b = h32(xi + 1, yi, seed)
+    c = h32(xi, yi + 1, seed); d = h32(xi + 1, yi + 1, seed)
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(x, y, seed, oct_=3):
+    t = 0.0; amp = 1.0; tot = 0.0
+    for o in range(oct_):
+        t = t + vnoise(x * 2 ** o, y * 2 ** o, seed + o * 17) * amp
+        tot += amp; amp *= 0.5
+    return t / tot
+
+
+def box(m, k):
+    """Media en una ventana (2k+1)² (para «crecer» máscaras)."""
+    H, W = m.shape
+    c = np.cumsum(np.cumsum(np.pad(m.astype(np.float64), ((1, 0), (1, 0))), 0), 1)
+    y0 = np.clip(np.arange(H) - k, 0, H); y1 = np.clip(np.arange(H) + k + 1, 0, H)
+    x0 = np.clip(np.arange(W) - k, 0, W); x1 = np.clip(np.arange(W) + k + 1, 0, W)
+    s = c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]
+    return s / ((y1 - y0)[:, None] * (x1 - x0)[None, :])
+
+
+def pick(pal, t):
+    return pal[np.clip((t * len(pal)).astype(np.int32), 0, len(pal) - 1)]
+
+
+def sprite(rows_, pal):
+    h_ = len(rows_); w_ = max(len(r_) for r_ in rows_)
+    s_ = np.zeros((h_, w_, 4), np.uint8)
+    for j, r_ in enumerate(rows_):
+        for i, ch in enumerate(r_):
+            if ch != ".":
+                s_[j, i, :3] = hex2rgb(pal[ch]); s_[j, i, 3] = 255
+    return s_
+
+
+# Clases del suelo
+OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO = range(14)
+ZONE_OF = np.array([0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 1, 3, 1], np.uint8)   # 1 natural, 2 agrícola, 3 económica
+
+# Cultivos
+ALMENDRO, OLIVO, VINA, CEREAL, CEREAL_V, BARBECHO, LAVANDA, REGADIO = range(1, 9)
 
 
 def main(out_dir, proj_path):
@@ -101,464 +161,610 @@ def main(out_dir, proj_path):
     prot = mask("protegido")
     agua = mask("agua")
     H, W = terr.shape
-    lats = GRID["lat1"] - np.arange(H) * GRID["step"]
-    lngs = GRID["lng0"] + np.arange(W) * GRID["step"]
+    step = GRID["step"]
+    lats = GRID["lat1"] - np.arange(H) * step
+    lngs = GRID["lng0"] + np.arange(W) * step
     LN, LA = np.meshgrid(lngs, lats)
-    U, V = to_uv(LA, LN)
 
     dem, tx0, ty0 = load_dem()
     mx, my = mercator(LA, LN)
-    elev = bilinear(dem, (mx - tx0) * 256, (my - ty0) * 256)
-    # agua: el embalse queda plano a su cota
-    if agua.any():  # el agua queda plana a la cota de su orilla (sin pozos)
-        k = 10
-        cs = np.cumsum(np.cumsum(np.pad(elev.astype(np.float64), ((1, 0), (1, 0))), 0), 1)
-        Hh, Ww = elev.shape
-        y0 = np.clip(np.arange(Hh) - k, 0, Hh); y1 = np.clip(np.arange(Hh) + k + 1, 0, Hh)
-        x0 = np.clip(np.arange(Ww) - k, 0, Ww); x1 = np.clip(np.arange(Ww) + k + 1, 0, Ww)
-        mean = (cs[y1][:, x1] - cs[y0][:, x1] - cs[y1][:, x0] + cs[y0][:, x0]) / ((y1 - y0)[:, None] * (x1 - x0)[None, :])
+    elev = np.clip(bilinear(dem, (mx - tx0) * 256, (my - ty0) * 256).astype(np.float64), 200, 3500)
+    if agua.any():  # el agua queda plana a la cota de su orilla
+        mean = box(elev, 10)
         elev = np.where(agua, np.minimum(elev, mean) - 4, elev)
+    log("cotas", elev.min(), elev.max())
 
-    # ---- Iluminación: luz desde el oeste-noroeste y arriba ----
-    du = GRID["step"] * KX * 1000; dv = GRID["step"] * KY * 1000
+    # ---------------- relieve: pendiente e iluminación (luz del noroeste) -----
+    du = step * KX * 1000; dv = step * KY * 1000
     gx = (np.roll(elev, -1, 1) - np.roll(elev, 1, 1)) / (2 * du)   # hacia el este
     gy = (np.roll(elev, 1, 0) - np.roll(elev, -1, 0)) / (2 * dv)   # hacia el norte
-    gx *= EXAG * 0.8; gy *= EXAG * 0.8
-    n = np.stack([-gx, -gy, np.ones_like(gx)], -1)
+    slope = np.hypot(gx, gy)
+    ex = EXAG * 0.7
+    n = np.stack([-gx * ex, -gy * ex, np.ones_like(gx)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    L = np.array([-0.62, 0.38, 0.69]); L /= np.linalg.norm(L)
+    L = np.array([-0.55, 0.35, 0.76]); L /= np.linalg.norm(L)
     light = np.clip(n @ L, 0, 1)
-    flat = L[2]
-    shade = 1 + (light - flat) * 1.25   # 1 = llano
-    slope = np.hypot(gx, gy) / (EXAG * 0.8)
+    shade = (1 + (light - L[2]) * 1.35).astype(np.float32)
+    # las caras que miran al sur (hacia nosotros) un poco más claras
+    shade *= (1 + np.clip(-gy * ex, -0.3, 0.3) * 0.25).astype(np.float32)
 
-    # ---- Usos del suelo y las tres zonas del paisaje (natural, mixta, económica) ----
-    # parcelas: Voronoi alargado de ~0,9 km
-    cell = 0.9
-    cu, cv = np.floor(U / cell).astype(int), np.floor(V / cell).astype(int)
-    best = np.full(U.shape, 1e9); bid = np.zeros(U.shape, np.int64); second = np.full(U.shape, 1e9)
-    pang = np.zeros(U.shape)
-
-    def h32(a, b, k):
-        x = (a * 73856093) ^ (b * 19349663) ^ (k * 83492791)
-        x = (x ^ (x >> 13)) * 1274126177
-        return ((x ^ (x >> 16)) & 0xFFFF) / 65535.0
-
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            a, b = cu + dx, cv + dy
-            px = (a + 0.15 + 0.7 * h32(a, b, 1)) * cell
-            py = (b + 0.15 + 0.7 * h32(a, b, 2)) * cell
-            ang = h32(a, b, 3) * math.pi
-            ddx, ddy = U - px, V - py
-            r1 = ddx * np.cos(ang) + ddy * np.sin(ang)
-            r2 = -ddx * np.sin(ang) + ddy * np.cos(ang)
-            d = r1 * r1 + (r2 * 1.8) ** 2
-            upd = d < best
-            second = np.where(upd, best, np.minimum(second, d))
-            best = np.where(upd, d, best)
-            bid = np.where(upd, a * 100003 + b, bid)
-            pang = np.where(upd, ang, pang)
-    margin = (np.sqrt(second) - np.sqrt(best)) < 0.05
-    pr = h32(bid, bid // 7, 5)   # tipo de parcela
-    pr2 = h32(bid, bid // 3, 9)  # matiz
-
-    nz = value_noise_2d(W, H, 40, 3, 3)
-    nz2 = value_noise_2d(W, H, 9, 11, 2)
-    nzr = value_noise_2d(W, H, 70, 21, 2)   # variación regional
-    west = LN < -2.85
-
-    def pick(pal, t):
-        return pal[np.clip((t * len(pal)).astype(int), 0, len(pal) - 1)]
-
-    ALMENDRO_SUELO = hexs("#C9A46E", "#D2AE78", "#BE9762")
-    OLIVAR_SUELO = hexs("#C7A57A", "#BD9B70", "#D0B088")
-    VINA_SUELO = hexs("#B98E66", "#AF845C", "#C39A70")
-    CEREAL = hexs("#E3C47C", "#DDB866", "#E8CF90", "#D6AE5C")
-    CEREAL_VERDE = hexs("#A9B865", "#9BAE58", "#B6C276")
-    REGADIO = hexs("#7FA24C", "#8BAE55", "#729644")
-    LABRADO = hexs("#B9875C", "#AE7A50", "#C39468")
-    ROJO = hexs("#C47A52", "#B86B45", "#CF8A60")
-    LAVANDA = hexs("#9C86C4", "#8A73B6", "#AE9AD2")
-    PASTO = hexs("#B4B172", "#A9A866", "#BDB97E", "#A2A05E")
-    PINAR = hexs("#3E5C2F", "#4C6F3B", "#456838", "#355128")
-    MATORRAL = hexs("#8E9358", "#9B9C62", "#7F8750", "#A7A36C")
-    ROCA = hexs("#B8AF9C", "#A79E8A", "#C8C0AE")
-    NIEVE = hexs("#F4F3EE", "#E6E8EC")
-    AGUA = hexs("#5FA8DC", "#74C0FC", "#4E95CB")
-    CARCAVA = hexs("#D2A274", "#BE855B", "#DDB287", "#B07650")
-    ARIDO = hexs("#DCC69A", "#D2B98A", "#E3D0A8")
-
-    # --- zona natural: espacios protegidos, sierras altas y laderas fuertes ---
-    rock = (elev > 1950) | ((slope > 0.6) & (elev > 1300))
-    snow = elev > 2750
-    forest = ((prot & (elev < 1950)) | ((slope > 0.30) & (elev > 1150) & (nz > 0.42))) & ~rock
-    natural = forest | rock | snow | (prot & ~agua) | ((elev > 1700) & ~agua)
-    # --- zona mixta: franja de transición junto a lo natural y laderas suaves ---
-    def grow(m, k):
-        c = np.cumsum(np.cumsum(np.pad(m.astype(np.float64), ((1, 0), (1, 0))), 0), 1)
-        y0 = np.clip(np.arange(H) - k, 0, H); y1 = np.clip(np.arange(H) + k + 1, 0, H)
-        x0 = np.clip(np.arange(W) - k, 0, W); x1 = np.clip(np.arange(W) + k + 1, 0, W)
-        return (c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]) > 0
-    near_nat = grow(natural, 9) & ~natural            # ~1,3 km alrededor
-    badl = west & (slope > 0.10) & (elev < 1250) & ~natural   # cárcavas de Guadix-Gorafe
-    arid = (elev < 650) & (LN > -2.35) & ~natural & (nz2 > 0.35)  # bajo Almanzora, seco
-    mixed = (near_nat | (slope > 0.13) | badl | ((elev > 1350) & ~natural)) & ~natural & ~agua
-    economic = ~natural & ~mixed & ~agua
-    # por parcelas: una parcela no se reparte entre zonas (salvo bordes naturales)
-    zone = np.zeros((H, W), np.int8)       # 1 natural, 2 mixta, 3 económica
-    zone[natural] = 1; zone[mixed] = 2; zone[economic] = 3
-
-    col = np.zeros((H, W, 3))
-    kind = np.zeros((H, W), np.int8)
-    # 1 almendro, 2 pinar, 3 matorral, 4 olivo, 5 viña, 6 lavanda, 7 dehesa (encinas sueltas), 8 almendrehesa
-    t = pr2
-    # --- económica: según la comarca y la cota ---
-    nordeste = (LA > 37.93) & (LN > -2.05)          # Noroeste de Murcia: viña
-    bajo = elev < 850
-    p = pr + (nzr - 0.5) * 0.25
-    eco_vina = economic & ((nordeste & (p < 0.30)) | (~nordeste & (p > 0.965)))
-    eco_olivo = economic & ~eco_vina & ((bajo & (p < 0.40)) | (~bajo & (p > 0.90) & (p <= 0.965)))
-    eco_lav = economic & ~eco_vina & ~eco_olivo & (elev > 900) & (p > 0.86) & (p <= 0.895)
-    eco_alm = economic & ~eco_vina & ~eco_olivo & ~eco_lav & (p < 0.62)
-    eco_cer = economic & ~eco_vina & ~eco_olivo & ~eco_lav & ~eco_alm & (p < 0.78)
-    eco_reg = economic & bajo & (slope < 0.03) & (pr2 > 0.72) & ~eco_vina
-    eco_rest = economic & ~(eco_vina | eco_olivo | eco_lav | eco_alm | eco_cer | eco_reg)
-    col[:] = pick(CEREAL, t)
-    col[eco_alm] = pick(ALMENDRO_SUELO, t)[eco_alm]; kind[eco_alm] = 1
-    col[eco_olivo] = pick(OLIVAR_SUELO, t)[eco_olivo]; kind[eco_olivo] = 4
-    col[eco_vina] = pick(VINA_SUELO, t)[eco_vina]; kind[eco_vina] = 5
-    col[eco_lav] = pick(CEREAL_VERDE, t)[eco_lav]; kind[eco_lav] = 6
-    verde = eco_cer & (pr2 > 0.6)
-    col[eco_cer & ~verde] = pick(CEREAL, t)[eco_cer & ~verde]
-    col[verde] = pick(CEREAL_VERDE, t)[verde]
-    col[eco_reg] = pick(REGADIO, t)[eco_reg]
-    col[eco_rest] = np.where(west[..., None], pick(ROJO, t), pick(LABRADO, t))[eco_rest]
-    # surcos según la orientación de cada parcela
-    along = U * np.cos(pang) + V * np.sin(pang)
-    across = -U * np.sin(pang) + V * np.cos(pang)
-    stripes = (np.floor(across * 9) % 2) == 0
-    sel = (eco_cer | eco_rest | eco_reg) & stripes
-    col[sel] *= 0.94
-    lav_rows = eco_lav & ((np.floor(across * 7) % 2) == 0)
-    col[lav_rows] = pick(LAVANDA, nz2)[lav_rows]
-    vine_rows = eco_vina & ((np.floor(across * 8) % 2) == 0)
-    col[vine_rows] = col[vine_rows] * 0.55 + hex2rgb("#4F6B2E") * 0.45
-    # --- mixta: dehesa y pastos con encinas, almendrehesa, aromáticas, setos ---
-    m_alm = mixed & (pr < 0.35) & ~badl
-    m_lav = mixed & (pr >= 0.35) & (pr < 0.39) & ~badl
-    m_dehesa = mixed & ~m_alm & ~m_lav & ~badl
-    col[m_dehesa] = pick(PASTO, nz2)[m_dehesa]; kind[m_dehesa] = 7
-    col[m_alm] = pick(PASTO, t)[m_alm] * 0.6 + pick(ALMENDRO_SUELO, t)[m_alm] * 0.4; kind[m_alm] = 8
-    col[m_lav] = pick(PASTO, t)[m_lav]; kind[m_lav] = 6
-    lav2 = m_lav & ((np.floor(across * 7) % 2) == 0)
-    col[lav2] = pick(LAVANDA, nz2)[lav2]
-    # tierras castigadas: cárcavas y secanos áridos (se ven más pálidas y peladas)
-    gully = (np.floor((U * 0.7 + V * 2.3 + nz2 * 2.5) * 6) % 3) == 0
-    col[badl] = pick(CARCAVA, nz2)[badl]
-    col[badl & gully] *= 0.86
-    kind[badl] = 0
-    col[arid] = col[arid] * 0.35 + pick(ARIDO, nz2)[arid] * 0.65
-    # lindes de hierba en todas las parcelas cultivadas
-    farm = economic | (mixed & ~badl)
-    col[margin & farm] = col[margin & farm] * 0.80 + hex2rgb("#6F7E3E") * 0.20
-    # --- natural ---
-    col[natural & ~forest & ~rock] = pick(MATORRAL, nz2)[natural & ~forest & ~rock]; kind[natural & ~forest & ~rock] = 3
-    col[forest] = pick(PINAR, nz2)[forest]; kind[forest] = 2
-    col[rock] = pick(ROCA, nz2)[rock]; kind[rock] = 0
-    col[snow] = pick(NIEVE, nz2)[snow]; kind[snow] = 0
-    col[agua] = pick(AGUA, nz2 * 0.4)[agua]; kind[agua] = 0; zone[agua] = 1
-
-    # sombreado del relieve con tramado ordenado
-    yy, xx = np.mgrid[0:H, 0:W]
-    q = np.clip(shade, 0.55, 1.3)
-    qd = np.round((q - 1) * 7 + (BAYER4[yy % 4, xx % 4] - 0.5)) / 7 + 1
-    qd = np.where(agua, 1.0, qd)
-    top = np.clip(col * qd[..., None], 0, 255)
-
-    # ---- Dibujo en isométrico (de delante hacia atrás, columna a columna) ----
-    inside = terr
-    Ui, Vi = U[inside], V[inside]
-    ai = Ui + Vi; ti = Ui - Vi
-    xs_all, ys_all = iso(Ui, Vi, elev[inside])
-    xmin, xmax = xs_all.min() - 4, xs_all.max() + 4
-    ymin_scr = ys_all.min() - 30
-    ybase_all = iso(Ui, Vi, np.full_like(Ui, BASE))[1]
-    ymax_scr = ybase_all.max() + 4
-    OXS, OYS = -xmin, -ymin_scr
-    WS, HS = int(math.ceil(xmax - xmin)), int(math.ceil(ymax_scr - ymin_scr))
-    print("lienzo", WS, HS)
-
-    img = np.zeros((HS, WS, 4), np.float32)
-    depth = np.full((HS, WS), -1e9, np.float32)  # t del suelo dibujado (para tapar árboles)
-    zimg = np.zeros((HS, WS), np.uint8)              # zona de cada píxel (1 natural, 2 mixta, 3 económica)
-    ycur = np.full(WS, HS, np.float32)
-    X = np.arange(WS) - OXS
-    a_col = X / (C30 * S)                 # u+v de cada columna
-    tmax, tmin = ti.max() + 0.5, ti.min() - 0.5
-    dt = 0.45 / (S30 * S)
-    rows = np.arange(HS)[:, None]
-    # estratos del corte: por cota
-    STRATA = hexs("#8B5E3A", "#9A6A42", "#7D5233", "#A57650", "#6E4A2E")
-    lat_of = lambda v: LAT_O + v / KY
-    lng_of = lambda u: LNG_O + u / KX
-    step = GRID["step"]
-    front_out = np.zeros_like(terr)
-    front_out[:-1] |= ~terr[1:]       # al sur, fuera
-    front_out[:, :-1] |= ~terr[:, 1:]  # al este, fuera
-    front_out &= terr
-    tt = tmax
-    while tt > tmin:
-        u = (a_col + tt) / 2; v = (a_col - tt) / 2
-        la, ln = lat_of(v), lng_of(u)
-        r = np.rint((GRID["lat1"] - la) / step).astype(int)
-        c = np.rint((ln - GRID["lng0"]) / step).astype(int)
-        ok = (r >= 0) & (r < H) & (c >= 0) & (c < W)
-        r = np.clip(r, 0, H - 1); c = np.clip(c, 0, W - 1)
-        ok &= terr[r, c]
-        if ok.any():
-            # cota con interpolación suave
-            fr = (GRID["lat1"] - la) / step; fc = (ln - GRID["lng0"]) / step
-            h = bilinear(elev, fc, fr)
-            ytop = (u - v) * S30 * S - (h - H0) / 1000 * EXAG * S + OYS
-            ybot = (u - v) * S30 * S - (BASE - H0) / 1000 * EXAG * S + OYS
-            lim = np.minimum(ycur, ybot)
-            y0 = np.floor(ytop).astype(int)
-            draw = ok & (y0 < lim)
-            if draw.any():
-                cols = np.where(draw)[0]
-                m = (rows >= y0[cols][None, :]) & (rows < lim[cols][None, :])
-                # color: cara de arriba (2 px) y laterales
-                tc = top[r[cols], c[cols]]
-                # ¿borde de la isla? mira un poco más hacia delante
-                uf = (a_col[cols] + tt + 0.35) / 2; vf = (a_col[cols] - tt - 0.35) / 2
-                rf = np.rint((GRID["lat1"] - lat_of(vf)) / step).astype(int)
-                cf = np.rint((lng_of(uf) - GRID["lng0"]) / step).astype(int)
-                inb = (rf >= 0) & (rf < H) & (cf >= 0) & (cf < W)
-                is_edge = ~(inb & terr[np.clip(rf, 0, H - 1), np.clip(cf, 0, W - 1)])
-                dpx = rows - y0[cols][None, :]
-                ctop = np.broadcast_to(tc[None], (HS, len(cols), 3))
-                side_terr = tc[None] * 0.74
-                # estratos: cota de cada píxel
-                e = H0 + ((u[cols] - v[cols])[None, :] * S30 * S + OYS - rows) / (EXAG * S) * 1000
-                band = np.clip(((e - BASE) / 140).astype(int), 0, 50) % len(STRATA)
-                strata = STRATA[band]
-                bay = BAYER4[rows % 4, cols[None, :] % 4]
-                strata = strata * (0.92 + 0.1 * (bay > 0.5))[..., None]
-                topsoil = hexs("#5D6B35")[0]
-                side = np.where(is_edge[None, :, None],
-                                np.where((dpx < 3)[..., None], topsoil, strata),
-                                side_terr)
-                # cara iluminada a la izquierda del corte: un poco más clara
-                colr = np.where((dpx < 2)[..., None], ctop, side)
-                sub = img[:, cols]
-                sub[m] = np.concatenate([colr[m], np.full((m.sum(), 1), 255)], 1)
-                img[:, cols] = sub
-                dsub = depth[:, cols]; dsub[m] = tt; depth[:, cols] = dsub
-                zc = np.broadcast_to(zone[r[cols], c[cols]][None, :], m.shape)
-                soil = is_edge[None, :] & (dpx >= 2)
-                zsub = zimg[:, cols]; zsub[m] = np.where(soil, 0, zc)[m]; zimg[:, cols] = zsub
-                ycur[cols] = np.where(draw[cols], np.minimum(ycur[cols], y0[cols]), ycur[cols])
-        tt -= dt
-
-    # ---- Objetos: árboles, almendros, pueblos, carreteras ----
-    def proj(lat, lng, h=None):
-        u, v = to_uv(lat, lng)
-        if h is None:
-            fr = (GRID["lat1"] - lat) / step; fc = (lng - GRID["lng0"]) / step
-            h = bilinear(elev, np.asarray(fc, float), np.asarray(fr, float))
-        x, y = iso(u, v, h)
-        return x + OXS, y + OYS, u - v
-
-    def put(spr, x, y, t):
-        """Pega un sprite (RGBA) con su «pie» en (x, y), respetando lo que lo tapa."""
-        hgt, wid = spr.shape[:2]
-        x0 = int(round(x)) - wid // 2; y0 = int(round(y)) - hgt + 1
-        if x0 < 0 or y0 < 0 or x0 + wid > WS or y0 + hgt > HS:
-            return
-        a = spr[..., 3] > 0
-        reg = img[y0:y0 + hgt, x0:x0 + wid]; dreg = depth[y0:y0 + hgt, x0:x0 + wid]
-        vis = a & (dreg <= t + 0.35)
-        reg[vis] = spr[vis]
-        dreg[vis] = t
-
-    def sprite(rows_, pal):
-        h_ = len(rows_); w_ = max(len(r_) for r_ in rows_)
-        s_ = np.zeros((h_, w_, 4), np.float32)
-        for j, r_ in enumerate(rows_):
-            for i, ch in enumerate(r_):
-                if ch != ".":
-                    s_[j, i, :3] = hex2rgb(pal[ch]); s_[j, i, 3] = 255
-        return s_
-
-    PINO = [
-        sprite(["..a..", ".abb.", ".abbc", "aabbc", ".abc.", "abbbc", "..t.."], {"a": "#5E8A45", "b": "#3E6431", "c": "#2B4722", "t": "#5A3D25"}),
-        sprite(["..a..", ".abc.", "aabbc", ".abc.", "..t.."], {"a": "#6A9550", "b": "#466F37", "c": "#2F4D25", "t": "#5A3D25"}),
-        sprite([".a.", "abc", "abc", ".t."], {"a": "#5E8A45", "b": "#3E6431", "c": "#2B4722", "t": "#5A3D25"}),
-    ]
-    ENCINA = sprite([".ab.", "abbc", "bbcc", ".t.."], {"a": "#7F9C4E", "b": "#5C7A3A", "c": "#41592B", "t": "#5A3D25"})
-    ALMENDRO = [
-        sprite(["ab", "bc"], {"a": "#8FAE5A", "b": "#62813D", "c": "#4A6430"}),
-        sprite([".a.", "abc", ".c."], {"a": "#97B462", "b": "#6A8A42", "c": "#4D6932"}),
-    ]
-    MATA = sprite(["ab"], {"a": "#7C8A4A", "b": "#5F6C38"})
-    OLIVO = [
-        sprite([".ab.", "abbc", ".bc.", "..t."], {"a": "#A7B585", "b": "#7F9160", "c": "#5E6E45", "t": "#6B5236"}),
-        sprite(["ab.", "bbc", ".t."], {"a": "#A2B07F", "b": "#7A8C5B", "c": "#5A6A42", "t": "#6B5236"}),
-    ]
-    CORTIJO = [
-        sprite(["..rrrR.", ".rrrRRR", "wwwwwWW", "wdwwdWW", "wwwwwWW"], {"r": "#C8643E", "R": "#A44E30", "w": "#FBF6EA", "W": "#D9D0BE", "d": "#6E5038"}),
-        sprite([".rrR...", "rrRR...", "wwWWrrR", "wdWWwwW", "wwWWwdW"], {"r": "#C8643E", "R": "#A44E30", "w": "#FBF6EA", "W": "#D9D0BE", "d": "#6E5038"}),
-    ]
-
-    # pinares y matorral
-    fr_, fc_ = np.where((kind == 2) & terr)
-    edge_f = ~grow(~forest, 3)[fr_, fc_]  # dentro del pinar, lejos del borde
-    sel = rng.random(len(fr_)) < np.where(edge_f, 0.16, 0.07)
+    # ---------------- ríos: acumulación de flujo sobre el relieve -------------
+    log("ríos")
+    filled = elev.copy()
+    seen = np.zeros((H, W), bool)
+    hp = []
+    for r_ in range(H):
+        for c_ in (0, W - 1):
+            heapq.heappush(hp, (filled[r_, c_], r_, c_)); seen[r_, c_] = True
+    for c_ in range(1, W - 1):
+        for r_ in (0, H - 1):
+            heapq.heappush(hp, (filled[r_, c_], r_, c_)); seen[r_, c_] = True
     order = []
-    for r_, c_ in zip(fr_[sel], fc_[sel]):
-        order.append((lats[r_] + rng.uniform(-step / 2, step / 2), lngs[c_] + rng.uniform(-step / 2, step / 2), "pino"))
-    sr_, sc_ = np.where((kind == 3) & terr)
-    sel = rng.random(len(sr_)) < 0.05
-    for r_, c_ in zip(sr_[sel], sc_[sel]):
-        order.append((lats[r_], lngs[c_], "mata" if rng.random() < 0.7 else "encina"))
-    # dehesa: encinas sueltas sobre pasto
-    dr_, dc_ = np.where((kind == 7) & terr)
-    sel = rng.random(len(dr_)) < 0.018
-    for r_, c_ in zip(dr_[sel], dc_[sel]):
-        order.append((lats[r_], lngs[c_], "encina" if rng.random() < 0.8 else "mata"))
-    # cárcavas y secanos: alguna mata suelta
-    br_, bc_ = np.where((kind == 0) & (zone == 2) & terr)
-    sel = rng.random(len(br_)) < 0.006
-    for r_, c_ in zip(br_[sel], bc_[sel]):
-        order.append((lats[r_], lngs[c_], "mata"))
-    # cortijos sueltos en el campo
-    fr2, fc2 = np.where(((zone == 3) | (zone == 2)) & terr & ~margin)
-    sel = rng.random(len(fr2)) < 0.0007
-    for r_, c_ in zip(fr2[sel], fc2[sel]):
-        order.append((lats[r_], lngs[c_], "cortijo"))
-    # almendros en hileras dentro de sus parcelas
-    sp = 0.33  # km entre árboles
-    gu = np.arange(U[terr].min(), U[terr].max(), sp)
-    gv = np.arange(V[terr].min(), V[terr].max(), sp)
-    GU, GV = np.meshgrid(gu, gv)
-    GU = GU.ravel(); GV = GV.ravel()
-    gla, gln = lat_of(GV), lng_of(GU)
-    rr = np.clip(np.rint((GRID["lat1"] - gla) / step).astype(int), 0, H - 1)
-    cc = np.clip(np.rint((gln - GRID["lng0"]) / step).astype(int), 0, W - 1)
-    kk = kind[rr, cc]
-    keep = terr[rr, cc] & (kk == 1) & ~margin[rr, cc]
-    for la_, ln_ in zip(gla[keep], gln[keep]):
-        order.append((la_, ln_, "almendro"))
-    keep = terr[rr, cc] & (kk == 4) & ~margin[rr, cc]
-    for la_, ln_ in zip(gla[keep], gln[keep]):
-        order.append((la_, ln_, "olivo"))
-    # almendrehesa: almendros más espaciados (uno de cada dos)
-    keep = terr[rr, cc] & (kk == 8) & ~margin[rr, cc] & (((np.arange(len(rr)) // 1) % 2) == 0)
-    for la_, ln_ in zip(gla[keep], gln[keep]):
-        order.append((la_, ln_, "almendro"))
+    NB = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+    while hp:
+        e_, r_, c_ = heapq.heappop(hp)
+        order.append(r_ * W + c_)
+        for dr, dc in NB:
+            rr, cc = r_ + dr, c_ + dc
+            if 0 <= rr < H and 0 <= cc < W and not seen[rr, cc]:
+                seen[rr, cc] = True
+                if filled[rr, cc] <= e_:
+                    filled[rr, cc] = e_ + 0.01
+                heapq.heappush(hp, (filled[rr, cc], rr, cc))
+    order = np.array(order[::-1])          # de lo más alto a lo más bajo
+    fl = filled.ravel()
+    best = np.full(H * W, -1, np.int64); bdrop = np.zeros(H * W)
+    idx = np.arange(H * W); rr0, cc0 = idx // W, idx % W
+    for dr, dc in NB:
+        rr, cc = rr0 + dr, cc0 + dc
+        ok = (rr >= 0) & (rr < H) & (cc >= 0) & (cc < W)
+        j = np.where(ok, rr * W + cc, 0)
+        drop = np.where(ok, (fl - fl[j]) / math.hypot(dr * dv, dc * du), -1)
+        upd = drop > bdrop
+        best = np.where(upd, j, best); bdrop = np.where(upd, drop, bdrop)
+    acc = np.ones(H * W)
+    for i in order:
+        j = best[i]
+        if j >= 0:
+            acc[j] += acc[i]
+    acc = acc.reshape(H, W) * (step * KX) * (step * KY)   # km² de cuenca
+    river = np.clip((np.log10(acc + 1e-9) - 1.6) / 1.6, 0, 1)   # 40 km² → 0, 1600 km² → 1
+    river[agua] = 0
+    log("ríos listos", int((river > 0).sum()))
 
-    # carreteras (trazado aproximado)
-    ROADS = [
-        [(37.30, -3.13), (37.34, -3.05), (37.40, -2.93), (37.45, -2.85), (37.49, -2.77), (37.53, -2.70), (37.575, -2.60), (37.59, -2.50), (37.60, -2.40), (37.60, -2.27), (37.62, -2.18), (37.645, -2.08), (37.63, -1.97), (37.60, -1.85)],
-        [(37.30, -3.13), (37.33, -3.22), (37.33, -3.34)],
-        [(37.49, -2.77), (37.44, -2.70), (37.40, -2.62), (37.36, -2.52), (37.345, -2.44), (37.35, -2.36), (37.356, -2.30), (37.37, -2.22), (37.39, -2.15), (37.38, -2.05)],
-        [(37.809, -2.54), (37.75, -2.56), (37.65, -2.58), (37.585, -2.57)],
-        [(37.809, -2.54), (37.88, -2.48), (37.958, -2.437), (38.03, -2.20), (38.08, -1.98), (38.106, -1.861), (38.093, -1.798), (38.06, -1.72), (38.047, -1.67)],
-        [(38.106, -1.861), (38.189, -1.892)],
-        [(38.093, -1.798), (38.17, -1.75), (38.23, -1.70)],
-        [(37.648, -2.072), (37.692, -2.097), (37.71, -2.165)],
-    ]
-    road_px = []
+    # ---------------- clases gruesas del suelo --------------------------------
+    nzA = fbm(LN * 60, LA * 60, 3)
+    nzB = fbm(LN * 140, LA * 140, 11)
+    west = LN < -2.85
+    cls = np.full((H, W), CULTIVO, np.uint8)
+    badl = west & (slope > 0.09) & (elev < 1250) & ~prot
+    natural = prot | (elev > 1650) | (slope > 0.24) | ((slope > 0.16) & (nzA > 0.5)) | badl
+    natural &= ~agua
+    # limpia motas sueltas: una celda natural aislada en el campo se cultiva
+    natural = np.where(box(natural, 2) > 0.35, natural, False) | prot | (elev > 1650)
+    rock = natural & ((elev > 2000) | (slope > 0.75))
+    snow = (elev > 2700) | ((elev > 2150) & (nzB > 0.45))
+    forest = natural & ~rock & ~badl & (((prot | (elev > 1350)) & (nzA > 0.42) & (elev < 1900)) | ((slope > 0.28) & (nzB > 0.5)))
+    arid = ~natural & (elev < 720) & (LN > -2.40) & (nzB > 0.62)
+    cls[natural] = MATORRAL
+    cls[forest] = BOSQUE
+    cls[badl] = CARCAVA
+    cls[arid] = ARIDO
+    cls[rock] = ROCA
+    cls[snow] = NIEVE
+    near_nat = (box(natural, 6) > 0.02) & ~natural & ~arid
+    dehesa = near_nat & ((nzB > 0.55) | (slope > 0.10))
+    cls[dehesa] = DEHESA
+    cls[agua] = AGUA
+    cls[~terr] = OUT
+    log("clases", {k: int((cls == k).sum()) for k in range(14)})
+
+    # ---------------- lienzo ---------------------------------------------------
+    U = (LN - LNG_O) * KX; V = (LA - LAT_O) * KY
+    Ui, Vi = U[terr], V[terr]
+    u0, u1 = Ui.min() - 0.3, Ui.max() + 0.3
+    v0, v1 = Vi.min() - 0.3, Vi.max() + 0.3
+    hmax = elev[terr].max()
+    OX = -u0 * S
+    ytop_min = -v1 * S * K - (hmax - H0) / 1000 * EXAG * S
+    OY = -ytop_min + 40
+    WS = int(math.ceil((u1 - u0) * S))
+    HS = int(math.ceil(-v0 * S * K - (elev[terr].min() - 450 - H0) / 1000 * EXAG * S + OY + 4))
+    log("lienzo", WS, HS)
+
+    def toscreen(u, v, h):
+        return u * S + OX, -v * S * K - (h - H0) / 1000 * EXAG * S + OY
+
+    # ---------------- textura fina del suelo (vista desde arriba) -------------
+    TU = S; TV = S
+    TW = int(math.ceil((u1 - u0) * TU)); TH = int(math.ceil((v1 - v0) * TV))
+    log("textura", TW, TH)
+    tex = np.zeros((TH, TW, 3), np.uint8)
+    tzone = np.zeros((TH, TW), np.uint8)
+    tcls = np.zeros((TH, TW), np.uint8)
+    spr_u, spr_v, spr_k = [], [], []     # objetos (árboles, casas…) en km
+
+    PAL = {
+        "alm": hexs("#CFA873", "#C79E68", "#D6B27E"),
+        "oli": hexs("#C9A87C", "#BFA072", "#D3B488"),
+        "vin": hexs("#BE8D63", "#B48158", "#C6976C"),
+        "cer": hexs("#E6C67A", "#DDB964", "#EBD08E", "#D8AE58"),
+        "cerv": hexs("#A9BA62", "#9AAE55", "#B5C473"),
+        "bar": hexs("#B9875C", "#AE7A50", "#C39468"),
+        "rojo": hexs("#C47A52", "#B86B45", "#CF8A60"),
+        "lav": hexs("#9F88C8", "#8C74B9", "#B19DD6"),
+        "reg": hexs("#7FAA48", "#8DB653", "#6F9A3E"),
+        "pasto": hexs("#B6B472", "#A9A866", "#C0BC80", "#A2A05E"),
+        "bosque": hexs("#3A5A2C", "#44663A", "#324F27", "#2B4522"),
+        "mat": hexs("#9A9A5E", "#8D9055", "#A8A56A", "#83884C"),
+        "roca": hexs("#B9B09C", "#A89F8B", "#C9C1AF", "#9A917E"),
+        "nieve": hexs("#F6F5F0", "#E7E9EE"),
+        "agua": hexs("#4F9AD6", "#5AA8E0", "#4690CC"),
+        "carcava": hexs("#D9A87A", "#C99064", "#E2B98E", "#BC8058"),
+        "arido": hexs("#DECBA0", "#D3BE90", "#E6D5AE"),
+        "pueblo": hexs("#E8DCC2", "#DED0B2", "#EFE5CF"),
+        "poli": hexs("#B8B4A8", "#ADA99C"),
+        "ribera": hexs("#6E9A45", "#7EA850", "#5F8A3C"),
+    }
+
+    towns = []
+    for m_ in MUNIS:
+        tu_, tv_ = (m_["lng"] - LNG_O) * KX, (m_["lat"] - LAT_O) * KY
+        size = m_.get("size", 1)
+        towns.append((tu_, tv_, {1: 0.42, 2: 0.72, 3: 1.2}[size], size, m_["name"]))
+    # polígonos: al lado de los pueblos grandes, hacia la carretera
+    polis = []
+    for tu_, tv_, rad, size, name in towns:
+        if size >= 2:
+            a = h32(int(tu_ * 100), int(tv_ * 100), 41) * 2 * math.pi
+            polis.append((tu_ + math.cos(a) * (rad + 0.45), tv_ + math.sin(a) * (rad + 0.45), 0.35 if size == 3 else 0.22))
+
+    CH = 192
+    cell = 0.55   # km: tamaño medio de las parcelas
+    for r0 in range(0, TH, CH):
+        r1 = min(TH, r0 + CH)
+        tvv = np.arange(r0, r1)[:, None]; tuu = np.arange(TW)[None, :]
+        Vf = v1 - (tvv + 0.5) / TV          # fila 0 = norte
+        Uf = u0 + (tuu + 0.5) / TU
+        Vf = np.broadcast_to(Vf, (r1 - r0, TW)); Uf = np.broadcast_to(Uf, (r1 - r0, TW))
+        lat = LAT_O + Vf / KY; lng = LNG_O + Uf / KX
+        fr = (GRID["lat1"] - lat) / step; fc = (lng - GRID["lng0"]) / step
+        # bordes orgánicos: se desplaza un poco la consulta a la rejilla gruesa
+        jr = (fbm(Uf * 3.1, Vf * 3.1, 5) - 0.5) * 2.6
+        jc = (fbm(Uf * 3.1, Vf * 3.1, 9) - 0.5) * 2.6
+        ri = np.clip(np.rint(fr + jr).astype(np.int32), 0, H - 1)
+        ci = np.clip(np.rint(fc + jc).astype(np.int32), 0, W - 1)
+        c = cls[ri, ci].copy()
+        inside = terr[np.clip(np.rint(fr).astype(np.int32), 0, H - 1), np.clip(np.rint(fc).astype(np.int32), 0, W - 1)]
+        c[~inside] = OUT
+        c[inside & (c == OUT)] = CULTIVO
+        e = bilinear(elev, fc, fr)
+        sh = bilinear(shade, fc, fr)
+        rv = bilinear(river, fc + jc * 0.7, fr + jr * 0.7)
+        lnr = lng
+        # ríos (el agua de verdad solo en los grandes; ramblas secas en los pequeños)
+        rv_n = rv * (0.85 + 0.3 * vnoise(Uf * 9, Vf * 9, 77))
+        is_river = (rv_n > 0.42) & (c != AGUA) & (c != OUT)
+        rambla = (rv_n > 0.30) & ~is_river & (c != AGUA) & (c != OUT)
+        riber = (rv > 0.22) & ~is_river & ~rambla & (c != AGUA) & (c != OUT) & (c != PUEBLO)
+        # pueblos y polígonos
+        urban = np.zeros_like(inside); udist = np.full(Uf.shape, 9.0)
+        for tu_, tv_, rad, size, name in towns:
+            if not (Vf[-1, 0] - 1.5 < tv_ < Vf[0, 0] + 1.5):
+                continue
+            d = np.hypot(Uf - tu_, (Vf - tv_) * 1.0)
+            wob = 1 + 0.35 * (vnoise(Uf * 6 + tu_, Vf * 6, 13) - 0.5)
+            urban |= d < rad * wob
+            udist = np.minimum(udist, d / rad)
+        poli = np.zeros_like(inside)
+        for pu, pv, pr_ in polis:
+            poli |= (np.abs(Uf - pu) < pr_) & (np.abs(Vf - pv) < pr_ * 0.6)
+        # parcelas: Voronoi alargado
+        cu = np.floor(Uf / cell).astype(np.int64); cv = np.floor(Vf / cell).astype(np.int64)
+        bestd = np.full(Uf.shape, 1e9); second = np.full(Uf.shape, 1e9)
+        bid = np.zeros(Uf.shape, np.int64); pang = np.zeros(Uf.shape)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                a, b = cu + dx, cv + dy
+                px = (a + 0.1 + 0.8 * h32(a, b, 1)) * cell
+                py = (b + 0.1 + 0.8 * h32(a, b, 2)) * cell
+                ang = h32(a, b, 3) * math.pi
+                ddx, ddy = Uf - px, Vf - py
+                q1 = ddx * np.cos(ang) + ddy * np.sin(ang)
+                q2 = -ddx * np.sin(ang) + ddy * np.cos(ang)
+                d = q1 * q1 + (q2 * 2.0) ** 2
+                upd = d < bestd
+                second = np.where(upd, bestd, np.minimum(second, d))
+                bestd = np.where(upd, d, bestd)
+                bid = np.where(upd, a * 100003 + b, bid)
+                pang = np.where(upd, ang, pang)
+        edge_w = np.sqrt(second) - np.sqrt(bestd)
+        q1_side = (bid % 2) * 2 - 1
+        margin = edge_w < 1.2 / TU
+        pr = h32(bid, bid // 7, 5); pr2 = h32(bid, bid // 3, 9); pr3 = h32(bid, bid // 11, 21)
+        along = Uf * np.cos(pang) + Vf * np.sin(pang)
+        across = -Uf * np.sin(pang) + Vf * np.cos(pang)
+        camino = margin & (h32(bid, bid // 5, 31) > 0.86)
+        # cultivo de cada parcela según la comarca y la cota
+        nordeste = (lat > 37.93) & (lnr > -2.05)
+        bajo = e < 850
+        p = pr + (fbm(Uf * 0.08, Vf * 0.08, 55) - 0.5) * 0.35
+        crop = np.full(Uf.shape, CEREAL, np.uint8)
+        crop[p < 0.50] = ALMENDRO
+        crop[(p >= 0.50) & (p < 0.64)] = CEREAL
+        crop[(p >= 0.64) & (p < 0.74)] = CEREAL_V
+        crop[(p >= 0.74) & (p < 0.86)] = BARBECHO
+        crop[(p >= 0.86) & (p < 0.90) & (e > 900)] = LAVANDA
+        crop[bajo & (p < 0.42)] = OLIVO
+        crop[(p > 0.93)] = OLIVO
+        crop[nordeste & (pr2 < 0.40)] = VINA
+        crop[(~nordeste) & (pr2 > 0.975)] = VINA
+        crop[bajo & (rv > 0.12) & (pr2 > 0.35)] = REGADIO
+        # colores
+        t = pr2
+        col = np.zeros(Uf.shape + (3,), np.float32)
+        nz_f = vnoise(Uf * 22, Vf * 22, 3)
+        speck = h32((Uf * TU).astype(np.int64), (Vf * TV).astype(np.int64), 61)
+        cul = c == CULTIVO
+        for cid, pal in ((ALMENDRO, "alm"), (OLIVO, "oli"), (VINA, "vin"), (CEREAL, "cer"), (CEREAL_V, "cerv"),
+                         (BARBECHO, "bar"), (LAVANDA, "cerv"), (REGADIO, "reg")):
+            m = cul & (crop == cid)
+            if m.any():
+                col[m] = pick(PAL[pal], t)[m]
+        m = cul & (crop == BARBECHO) & (lnr < -2.85)
+        col[m] = pick(PAL["rojo"], t)[m]
+        rowp = (across * TU)  # en píxeles
+        rows3 = (np.floor(rowp) % 3) == 0
+        rows2 = (np.floor(rowp) % 2) == 0
+        m = cul & np.isin(crop, (CEREAL, CEREAL_V, REGADIO)) & rows2
+        col[m] *= 0.92
+        m = cul & (crop == BARBECHO) & rows2
+        col[m] *= 0.86
+        m = cul & (crop == LAVANDA) & ~rows3
+        col[m] = pick(PAL["lav"], nz_f)[m]
+        m = cul & (crop == VINA) & rows3 & ((np.floor(along * TU) % 2) == 0)
+        col[m] = hex2rgb("#4E6E2C")
+        m = cul & (crop == REGADIO) & rows3
+        col[m] = col[m] * 0.85 + np.array(hex2rgb("#4F7F2E")) * 0.15
+        # árboles de cultivo en marco real, alineados con la parcela
+        sp = {ALMENDRO: 0.10, OLIVO: 0.12}
+        for cid, kname in ((ALMENDRO, 1), (OLIVO, 2)):
+            spc = sp[cid]
+            m = cul & (crop == cid) & ~margin & (edge_w > 2.2 / TU)
+            if m.any():
+                fa = np.mod(along, spc) < 1.0 / TU
+                fb = np.mod(across, spc) < 1.0 / TV
+                tr = m & fa & fb
+                if tr.any():
+                    kk = np.where(pr3[tr] > 0.88, 3 if cid == ALMENDRO else kname, kname)  # 3 = almendro en flor
+                    spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(kk.astype(np.uint8))
+        # balas de paja en algún cereal
+        m = cul & (crop == CEREAL) & (pr3 > 0.8) & (speck > 0.985) & ~margin
+        spr_u.append(Uf[m]); spr_v.append(Vf[m]); spr_k.append(np.full(m.sum(), 20, np.uint8))
+        # lindes y caminos
+        m = cul & margin
+        col[m] = col[m] * 0.62 + np.array(hex2rgb("#55602E"), np.float32) * 0.38
+        # el otro lado de la linde, un poco más claro (efecto de bancal)
+        m2 = cul & ~margin & (edge_w < 2.2 / TU) & (q1_side > 0)
+        col[m2] = np.clip(col[m2] * 1.07, 0, 255)
+        col[camino & cul] = pick(hexs("#E3CFA4", "#D9C394"), speck)[camino & cul]
+        # setos y lindes arboladas en algunas parcelas (biodiversidad)
+        seto = cul & margin & ~camino & (h32(bid, bid // 13, 47) > 0.72) & (speck > 0.55)
+        spr_u.append(Uf[seto]); spr_v.append(Vf[seto]); spr_k.append(np.where(speck[seto] > 0.8, 5, 6).astype(np.uint8))
+        # dehesa y pastos con encinas
+        m = c == DEHESA
+        col[m] = pick(PAL["pasto"], nz_f)[m]
+        tr = m & (speck > 0.965)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 5, np.uint8))
+        # monte
+        m = c == BOSQUE
+        col[m] = pick(PAL["bosque"], nz_f)[m]
+        tr = m & (speck > 0.80)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.where(h32((Uf[tr] * 977).astype(np.int64), 3, 3) > 0.25, 4, 5).astype(np.uint8))
+        m = c == MATORRAL
+        col[m] = pick(PAL["mat"], nz_f)[m]
+        col[m & (speck > 0.80)] *= 0.82
+        tr = m & (speck > 0.955)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.where(speck[tr] > 0.985, 4, np.where(speck[tr] > 0.975, 5, 6)).astype(np.uint8))
+        tr = m & (speck < 0.004)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 7, np.uint8))
+        m = c == ROCA
+        col[m] = pick(PAL["roca"], nz_f)[m]
+        strata_r = (np.floor(e / 22 + vnoise(Uf * 30, Vf * 30, 19) * 1.5) % 3) == 0
+        col[m & strata_r] *= 0.82
+        col[m & (speck > 0.9)] *= 0.75
+        col[m & (speck < 0.06)] = col[m & (speck < 0.06)] * 0.7 + 70
+        m = c == NIEVE
+        col[m] = pick(PAL["nieve"], nz_f)[m]
+        m = c == CARCAVA
+        gully = vnoise(Uf * 14 + 3 * vnoise(Uf * 4, Vf * 4, 8), Vf * 3, 12)
+        col[m] = pick(PAL["carcava"], gully)[m]
+        col[m & (gully < 0.3)] *= 0.84
+        col[m & (gully > 0.78)] = col[m & (gully > 0.78)] * 0.8 + 32
+        tr = m & (speck > 0.993)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 6, np.uint8))
+        # cuevas de Guadix: chimeneas blancas en las cárcavas junto a los pueblos
+        tr = m & (udist < 2.6) & (speck < 0.02) & (lnr < -2.9)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 21, np.uint8))
+        m = c == ARIDO
+        col[m] = pick(PAL["arido"], nz_f)[m]
+        col[m & (speck > 0.9)] *= 0.86
+        tr = m & (speck > 0.992)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 6, np.uint8))
+        # agua
+        m = c == AGUA
+        col[m] = pick(PAL["agua"], nz_f * 0.5)[m]
+        rip = m & ((np.floor(Uf * TU + np.floor(Vf * TV) * 3) % 11) == 0) & (speck > 0.6)
+        col[rip] = hex2rgb("#9CD3F5")
+        # ríos, ramblas y riberas
+        col[riber] = pick(PAL["ribera"], nz_f)[riber]
+        tr = riber & (speck > 0.90)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 8, np.uint8))
+        col[rambla] = pick(hexs("#E4D6B6", "#D8C8A4", "#EADFC4"), speck)[rambla]
+        col[is_river] = pick(PAL["agua"], nz_f)[is_river]
+        col[is_river & (speck > 0.9)] = hex2rgb("#8FCBF2")
+        # pueblos y polígonos
+        urb = urban & inside & (c != AGUA)
+        col[urb] = pick(PAL["pueblo"], speck)[urb]
+        pol = poli & inside & ~urb & (c != AGUA)
+        col[pol] = pick(PAL["poli"], speck)[pol]
+        # casas: rejilla de manzanas con calles
+        hs = 0.15
+        gx_ = np.mod(Uf + 0.5 * np.floor(Vf / hs) * hs, hs) < 1.0 / TU
+        gy_ = np.mod(Vf, hs) < 1.0 / TV
+        tr = urb & gx_ & gy_ & (speck < 0.92)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 10, np.uint8))
+        gx2 = np.mod(Uf, 0.16) < 1.0 / TU; gy2 = np.mod(Vf, 0.11) < 1.0 / TV
+        tr = pol & gx2 & gy2
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 12, np.uint8))
+        # cortijos sueltos por el campo
+        tr = (cul | (c == DEHESA)) & (speck > 0.99985) & ~margin
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 11, np.uint8))
+
+        # clases finas
+        cc = c.copy()
+        cc[riber] = RIBERA; cc[rambla | is_river] = RIO
+        cc[urb] = PUEBLO; cc[pol] = POLIGONO
+        cc[~inside] = OUT
+        # sombreado del relieve con tramado ordenado
+        yy = np.arange(r0, r1)[:, None] % 4; xx = np.arange(TW)[None, :] % 4
+        q = np.clip(sh, 0.55, 1.35)
+        qd = np.round((q - 1) * 6 + (BAYER4[yy, xx] - 0.5) * 0.55) / 6 + 1   # bandas planas, tramado solo en el borde
+        qd = np.where((cc == AGUA) | (cc == RIO), 1.0, qd)
+        col = np.clip(col * qd[..., None], 0, 255)
+        tex[r0:r1] = col.astype(np.uint8)
+        tcls[r0:r1] = cc
+        tzone[r0:r1] = ZONE_OF[cc]
+        if r0 % (CH * 8) == 0:
+            log("textura fila", r0, "/", TH)
+    su = np.concatenate(spr_u); sv = np.concatenate(spr_v); sk = np.concatenate(spr_k)
+    log("objetos", len(su))
+
+    # iglesias en el centro de los pueblos medianos y grandes
+    extra = [(tu_, tv_ + 0.02, 13) for tu_, tv_, rad, size, name in towns if size >= 2]
+    if extra:
+        su = np.concatenate([su, [e_[0] for e_ in extra]]); sv = np.concatenate([sv, [e_[1] for e_ in extra]])
+        sk = np.concatenate([sk, np.array([e_[2] for e_ in extra], np.uint8)])
+    # carreteras (trazado aproximado) en la textura
+    from mapa_vias import ROADS
     for line in ROADS:
         for (la1, ln1), (la2, ln2) in zip(line[:-1], line[1:]):
-            n_ = int(max(abs(la2 - la1), abs(ln2 - ln1)) / 0.0007) + 1
-            for k in range(n_):
-                f = k / n_
-                road_px.append((la1 + (la2 - la1) * f, ln1 + (ln2 - ln1) * f))
-    for la_, ln_ in road_px:
-        x, y, t_ = proj(la_, ln_)
-        xi, yi = int(round(x)), int(round(y))
-        if 0 <= yi < HS - 1 and 0 <= xi < WS - 1 and depth[yi, xi] <= t_ + 0.35 and img[yi, xi, 3] > 0:
-            img[yi, xi, :3] = hex2rgb("#EFE2C2")
-            img[yi + 1, xi, :3] = img[yi + 1, xi, :3] * 0.85
+            ua, va = (ln1 - LNG_O) * KX, (la1 - LAT_O) * KY
+            ub, vb = (ln2 - LNG_O) * KX, (la2 - LAT_O) * KY
+            n_ = int(max(abs(ub - ua) * TU, abs(vb - va) * TV) * 2) + 1
+            f = np.linspace(0, 1, n_)
+            uu = ua + (ub - ua) * f + (vnoise(f * 8, ua, 4) - 0.5) * 0.15
+            vv = va + (vb - va) * f + (vnoise(f * 8, va, 6) - 0.5) * 0.15
+            ci = np.clip(((uu - u0) * TU).astype(int), 1, TW - 2)
+            ri = np.clip(((v1 - vv) * TV).astype(int), 1, TH - 2)
+            for dr, dc, colr in ((1, 0, "#8E8A7C"), (0, 1, "#8E8A7C"), (0, 0, "#E9E3D2")):
+                ok = tcls[ri + dr, ci + dc] != OUT
+                tex[ri[ok] + dr, ci[ok] + dc] = hex2rgb(colr)
+            ok = tcls[ri, ci] != OUT
+            tcls[ri[ok], ci[ok]] = RIO + 1  # 14 = carretera (para los coches no hace falta)
+            # quita objetos encima de la carretera
+    road_mask = tcls == RIO + 1
+    tcls[road_mask] = CULTIVO
+    if len(su):
+        ti = np.clip(((v1 - sv) * TV).astype(int), 0, TH - 1); tj = np.clip(((su - u0) * TU).astype(int), 0, TW - 1)
+        near_road = road_mask[ti, tj] | road_mask[np.clip(ti + 1, 0, TH - 1), tj] | road_mask[np.clip(ti - 1, 0, TH - 1), tj]
+        keep = ~near_road | (sk == 13)
+        su, sv, sk = su[keep], sv[keep], sk[keep]
+    del road_mask
 
-    # pueblos
-    CASA = [
-        sprite([".rr.", "rrRR", "wwWW", "wdWW"], {"r": "#C8643E", "R": "#A44E30", "w": "#FBF6EA", "W": "#D9D0BE", "d": "#7A5634"}),
-        sprite(["rrR", "wwW", "wdW"], {"r": "#C8643E", "R": "#A44E30", "w": "#FBF6EA", "W": "#D9D0BE", "d": "#7A5634"}),
-        sprite(["..rrR", ".rrRR", "wwwWW", "wwdWW"], {"r": "#B85A38", "R": "#94462B", "w": "#F7F1E2", "W": "#D2C8B4", "d": "#7A5634"}),
+    # ---------------- sprites -------------------------------------------------
+    SPR = {}
+    G1 = {"a": "#62904A", "b": "#466F35", "c": "#335426", "d": "#20351A", "t": "#5A3D25"}
+    SPR[4] = [  # pino
+        sprite(["..a..", ".aab.", ".abc.", "aabbc", "abbcc", ".bcd.", "..t.."], G1),
+        sprite(["..a..", ".abc.", "aabbc", ".bcd.", "..t.."], G1),
+        sprite([".a..", "aabc", "abcd", ".bd.", ".t.."], G1),
     ]
-    IGLESIA = sprite([".c..", ".w..", "rwrR", "wwWW", "wdWW", "wdWW"], {"c": "#6B6654", "r": "#C8643E", "R": "#A44E30", "w": "#FBF6EA", "W": "#D9D0BE", "d": "#7A5634"})
-    for m_ in MUNIS:
-        size = m_.get("size", 1)
-        nh = {1: 12, 2: 30, 3: 60}[size]
-        rad = {1: 0.5, 2: 0.9, 3: 1.4}[size]
-        for k in range(nh):
-            ang = rng.uniform(0, 2 * math.pi); d_ = rad * math.sqrt(rng.random())
-            la_ = m_["lat"] + d_ * math.sin(ang) / KY; ln_ = m_["lng"] + d_ * math.cos(ang) / KX
-            order.append((la_, ln_, "casa"))
-        if size >= 2:
-            order.append((m_["lat"], m_["lng"], "iglesia"))
+    G2 = {"a": "#8FAE5A", "b": "#6C8C40", "c": "#4F6B30", "d": "#384D22", "t": "#5A3D25"}
+    SPR[5] = [  # encina
+        sprite([".ab.", "abbc", "bbcd", ".cd.", "..t."], G2),
+        sprite([".aab.", "abbbc", "abbcd", ".ccd.", "..t.."], G2),
+    ]
+    SH = "#7A6A44"   # sombra en el suelo
+    SPR[1] = [sprite([".a..", "abc.", ".cs."], {"a": "#9DBB64", "b": "#719140", "c": "#526E2E", "s": SH}),
+              sprite(["ab.", "bcs"], {"a": "#98B660", "b": "#6C8C3E", "c": "#4E6A2C", "s": SH})]   # almendro
+    SPR[3] = [sprite([".a..", "abc.", ".ts."], {"a": "#FFFFFF", "b": "#F4D6E2", "c": "#D9A9BC", "t": "#6B4A30", "s": SH}),
+              sprite(["ab.", "bcs"], {"a": "#FFF6FA", "b": "#EEC4D4", "c": "#C99AAE", "s": SH})]   # almendro en flor
+    SPR[2] = [sprite([".ab.", "abc.", ".ts."], {"a": "#B6C394", "b": "#899B68", "c": "#66764A", "t": "#6B5236", "s": SH}),
+              sprite(["ab.", "bcs"], {"a": "#ADBB8A", "b": "#7F915E", "c": "#5E6E44", "s": SH})]  # olivo
+    SPR[6] = [sprite(["ab"], {"a": "#7F8C4B", "b": "#5B6834"}), sprite([".a", "ab"], {"a": "#86924F", "b": "#5E6A36"})]  # mata
+    SPR[7] = [sprite([".ab", "abc"], {"a": "#D8D2C4", "b": "#B0A898", "c": "#857D6E"})]  # roca
+    SPR[8] = [sprite(["a", "a", "b", "b", "t"], {"a": "#A9C255", "b": "#7E9C3C", "t": "#6B5236"}),
+              sprite(["a.", "ab", "ab", "bb", ".t"], {"a": "#B9C964", "b": "#86A142", "t": "#6B5236"})]  # chopo
+    HOUSE = {"r": "#D06A40", "R": "#A9502F", "s": "#8A3E25", "w": "#FBF7EC", "W": "#DCD3C0", "d": "#6E5038", "v": "#5E7FA0"}
+    SPR[10] = [
+        sprite(["rrrrR", "rrrRR", "sssss", "wwwwW", "wdwvW"], HOUSE),
+        sprite(["rrrR", "rrRR", "ssss", "wwwW", "wvdW"], HOUSE),
+        sprite([".rrrR.", "rrrrRR", "ssssss", "wvwwvW", "wwdwwW"], HOUSE),
+        sprite(["rrR", "sss", "wwW", "wdW"], HOUSE),
+        sprite(["rrrrR", "rrrRR", "sssss", "wvwvW", "wwwwW", "wdwwW"], HOUSE),
+    ]
+    SPR[11] = [  # cortijo con su era
+        sprite(["rrrrrrR..", "rrrrrRR..", "sssssss..", "wwvwwdWrR", "wwwwwwWwW"], HOUSE),
+        sprite(["..rrrR", ".rrrRR", "rssssss", "rwwvwwW", "swwdwwW"], HOUSE),
+    ]
+    SPR[12] = [sprite(["gggggggG", "gggggggG", "hhhhhhhh", "kkkkkkkK", "kdkkkkdK"],
+                      {"g": "#9FB0BE", "G": "#7F909E", "h": "#6A7884", "k": "#D9D6CC", "K": "#B9B5AA", "d": "#5D6670"})]
+    SPR[13] = [sprite(["..c..", ".rRr.", ".wwW.", ".wvW.", "rrwWrR", "rwwWWR", "sssssss", "wwwwwwW", "wvwdwvW"],
+                      {**HOUSE, "c": "#6B6654"})]   # iglesia
+    SPR[20] = [sprite(["ab"], {"a": "#F0D27A", "b": "#C9A54E"})]   # bala de paja
+    SPR[21] = [sprite(["a", "b"], {"a": "#FFFFFF", "b": "#D6CFC2"})]  # chimenea de cueva
 
-    # de atrás hacia delante
-    tvals = []
-    for la_, ln_, kd in order:
-        u_, v_ = to_uv(la_, ln_)
-        tvals.append(u_ - v_)
-    idx = np.argsort(tvals)
-    las = np.array([o[0] for o in order]); lns = np.array([o[1] for o in order])
-    xs_, ys_, ts_ = proj(las, lns)
-    rr_o = np.clip(np.rint((GRID["lat1"] - las) / step).astype(int), 0, H - 1)
-    cc_o = np.clip(np.rint((lns - GRID["lng0"]) / step).astype(int), 0, W - 1)
-    dentro = terr[rr_o, cc_o]
-    for i in idx:
-        if not dentro[i]:
-            continue
-        kd = order[i][2]
-        if kd == "pino":
-            spr = PINO[rng.integers(0, 3)]
-        elif kd == "encina":
-            spr = ENCINA
-        elif kd == "mata":
-            spr = MATA
-        elif kd == "almendro":
-            spr = ALMENDRO[rng.integers(0, 2)]
-        elif kd == "olivo":
-            spr = OLIVO[rng.integers(0, 2)]
-        elif kd == "cortijo":
-            spr = CORTIJO[rng.integers(0, 2)]
-        elif kd == "casa":
-            spr = CASA[rng.integers(0, 3)]
-        else:
-            spr = IGLESIA
-        put(spr, xs_[i], ys_[i] + 1, ts_[i])
+    # ---------------- dibujo: columnas, de delante (sur) hacia atrás ----------
+    img = np.zeros((HS, WS, 4), np.uint8)
+    zimg = np.zeros((HS, WS), np.uint8)
+    STRATA = hexs("#8B5E3A", "#9A6A42", "#7D5233", "#A57650", "#6E4A2E")
+    TOPSOIL = np.array(hex2rgb("#5D6B35"), np.float32)
+    CLIFF = 0.45 * EXAG * S   # 450 m de corte de tierra
+    dvs = 0.5 / (S * K)
+    vsteps = np.arange(v0, v1, dvs)
+    sx_all = su * S + OX
+    STRIP = 1024
+    for c0 in range(0, WS, STRIP):
+        c1 = min(WS, c0 + STRIP)
+        nc = c1 - c0
+        xs = np.arange(c0, c1)
+        uc = (xs + 0.5 - OX) / S
+        fc = (LNG_O + uc / KX - GRID["lng0"]) / step
+        tj = np.clip(((uc - u0) * TU).astype(int), 0, TW - 1)
+        ycur = np.full(nc, HS, np.int32)
+        depth = np.full((HS, nc), 1e9, np.float32)   # v del suelo dibujado (menor = más cerca)
+        simg = img[:, c0:c1]
+        szim = zimg[:, c0:c1]
+        for vv in vsteps:
+            ti = int((v1 - vv) * TV)
+            if ti < 0 or ti >= TH:
+                continue
+            row_cls = tcls[ti, tj]
+            ok = row_cls != OUT
+            if not ok.any():
+                continue
+            fr = (GRID["lat1"] - (LAT_O + vv / KY)) / step
+            h = bilinear(elev, fc, np.full(nc, fr))
+            ytop = -vv * S * K - (h - H0) / 1000 * EXAG * S + OY
+            yb = np.floor(ytop + CLIFF).astype(np.int32)   # el corte del borde, de alto fijo
+            lim = np.minimum(ycur, yb)
+            y0 = np.floor(ytop).astype(np.int32)
+            draw = ok & (y0 < lim)
+            if not draw.any():
+                continue
+            cols = np.where(draw)[0]
+            y0c = y0[cols]; limc = lim[cols]
+            tc = tex[ti, tj[cols]].astype(np.float32)
+            # ¿borde de la isla? mira un poco hacia el sur
+            tif = min(TH - 1, ti + int(0.25 * TV))
+            is_edge = tcls[tif, tj[cols]] == OUT
+            zc = tzone[ti, tj[cols]]
+            span = limc - y0c
+            maxspan = int(span.max())
+            for d in range(maxspan):
+                sel = span > d
+                if not sel.any():
+                    break
+                cs = cols[sel]; yy = y0c[sel] + d
+                if d < 2:
+                    colr = tc[sel]
+                    zz = zc[sel]
+                else:
+                    band = np.clip(((yy - y0c[sel]) / (0.09 * EXAG * S)).astype(int), 0, 60) % len(STRATA)
+                    st = STRATA[band] * (0.92 + 0.1 * (BAYER4[yy % 4, (cs + c0) % 4] > 0.5))[:, None]
+                    edge = is_edge[sel]
+                    face = tc[sel] * 0.72
+                    # caras altas (barrancos y laderas muy fuertes): tierra y roca
+                    if d > 4:
+                        face = face * 0.7 + st * 0.3
+                    colr = np.where(edge[:, None], np.where(d < 4, TOPSOIL, st), face)
+                    zz = np.where(edge, 0, zc[sel])
+                simg[yy, cs, :3] = np.clip(colr, 0, 255).astype(np.uint8)
+                simg[yy, cs, 3] = 255
+                depth[yy, cs] = vv
+                szim[yy, cs] = zz
+            ycur[cols] = np.minimum(ycur[cols], y0c)
+        # objetos de esta franja, de atrás (norte) hacia delante (sur)
+        selo = np.where((sx_all > c0 - 12) & (sx_all < c1 + 12))[0]
+        if len(selo):
+            uo, vo, ko = su[selo], sv[selo], sk[selo]
+            fro = (GRID["lat1"] - (LAT_O + vo / KY)) / step
+            fco = (LNG_O + uo / KX - GRID["lng0"]) / step
+            ho = bilinear(elev, fco, fro)
+            xo = uo * S + OX - c0
+            yo = -vo * S * K - (ho - H0) / 1000 * EXAG * S + OY
+            ordn = np.argsort(-vo)
+            rsel = rng.integers(0, 1000, len(selo))
+            for i in ordn:
+                lst = SPR[int(ko[i])]
+                spr = lst[rsel[i] % len(lst)]
+                hh, ww = spr.shape[:2]
+                x0 = int(round(xo[i])) - ww // 2; yb0 = int(round(yo[i])) + 1
+                y0_ = yb0 - hh
+                xa, xb = max(0, x0), min(nc, x0 + ww)
+                ya, yb_ = max(0, y0_), min(HS, yb0)
+                if xa >= xb or ya >= yb_:
+                    continue
+                sp_ = spr[ya - y0_:yb_ - y0_, xa - x0:xb - x0]
+                a = sp_[..., 3] > 0
+                dreg = depth[ya:yb_, xa:xb]
+                vis = a & (dreg >= vo[i] - 0.03)
+                reg = simg[ya:yb_, xa:xb]
+                reg[vis] = sp_[vis]
+                dreg[vis] = vo[i]
+        log("franja", c0, "/", WS)
 
-    out = np.clip(img, 0, 255).astype(np.uint8)
-    im = Image.fromarray(out, "RGBA")
+    # ---------------- salida --------------------------------------------------
     os.makedirs(out_dir, exist_ok=True)
-    im.save(os.path.join(out_dir, "mapa-base.webp"), "WEBP", lossless=True, method=6)
-    # capa de zonas (para resaltarlas desde la leyenda): un color por zona
+    full = Image.fromarray(img, "RGBA")
+    tdir = os.path.join(out_dir, "t")
+    if os.path.isdir(tdir):
+        shutil.rmtree(tdir)
+    levels = []
+    for f in (1, 2):
+        im = full if f == 1 else full.reduce(f)
+        os.makedirs(os.path.join(tdir, str(f)), exist_ok=True)
+        cols_ = math.ceil(im.width / TILE); rows_ = math.ceil(im.height / TILE)
+        have = []
+        for ty in range(rows_):
+            for tx in range(cols_):
+                tile = im.crop((tx * TILE, ty * TILE, min(im.width, (tx + 1) * TILE), min(im.height, (ty + 1) * TILE)))
+                if tile.getchannel("A").getbbox() is None:
+                    continue
+                tile.save(os.path.join(tdir, str(f), f"{tx}_{ty}.webp"), "WEBP", lossless=True, method=4)
+                have.append(f"{tx}_{ty}")
+        levels.append({"f": f, "cols": cols_, "rows": rows_, "w": im.width, "h": im.height, "tiles": have})
+        log("nivel", f, cols_, rows_, len(have))
+    base = full.reduce(4)
+    base.save(os.path.join(out_dir, "mapa-base.webp"), "WEBP", lossless=True, method=6)
+    # zonas a 1/4
+    zq = zimg[::4, ::4]
     ZC = {1: (46, 125, 50), 2: (217, 164, 65), 3: (154, 65, 36)}
-    for zid, name in ((1, "natural"), (2, "mixta"), (3, "economica")):
-        zm = np.zeros((HS, WS, 4), np.uint8)
-        zm[zimg == zid] = (*ZC[zid], 255)
+    for old in ("zona-mixta.png",):
+        if os.path.exists(os.path.join(out_dir, old)):
+            os.remove(os.path.join(out_dir, old))
+    for zid, name in ((1, "natural"), (2, "agricola"), (3, "economica")):
+        zm = np.zeros(zq.shape + (4,), np.uint8)
+        zm[zq == zid] = (*ZC[zid], 255)
         Image.fromarray(zm, "RGBA").save(os.path.join(out_dir, f"zona-{name}.png"), optimize=True)
 
-    # rejilla gruesa de cotas para colocar los puntos encima (cada 6 celdas)
     k = 6
     coarse = np.round(elev[::k, ::k]).astype(int)
     tcoarse = terr[::k, ::k]
     proj_data = {
-        "latO": LAT_O, "lngO": LNG_O, "kx": KX, "ky": KY, "s": S, "exag": EXAG, "h0": H0,
-        "ox": OXS, "oy": OYS, "width": WS, "height": HS,
+        "latO": LAT_O, "lngO": LNG_O, "kx": KX, "ky": KY, "s": S, "k": K, "exag": EXAG, "h0": H0,
+        "ox": OX, "oy": OY, "width": WS, "height": HS, "tile": TILE, "base": 4,
+        "levels": levels,
         "grid": {"lat1": GRID["lat1"], "lng0": GRID["lng0"], "step": GRID["step"] * k,
                  "rows": int(coarse.shape[0]), "cols": int(coarse.shape[1]),
                  "h": coarse.ravel().tolist(), "inside": "".join("1" if b else "0" for b in tcoarse.ravel())},
     }
     json.dump(proj_data, open(proj_path, "w"), separators=(",", ":"))
-    print("ok", im.size)
+    log("ok", WS, HS)
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 3:
+        S = float(sys.argv[3])
     main(sys.argv[1], sys.argv[2])

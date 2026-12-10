@@ -1345,15 +1345,15 @@
     "zone": {
       "natural": {
         "name": "Natural",
-        "about": "Sierras, bosques, espacios protegidos y riberas: la zona que se cuida para que haya agua, suelo y vida silvestre."
+        "about": "Lo que no se cultiva: sierras, bosques, matorral, riberas y espacios protegidos, y también las tierras más castigadas (cárcavas, zonas erosionadas). Aquí se restauran los ecosistemas."
       },
-      "mixta": {
-        "name": "Mixta",
-        "about": "La franja de transición: dehesas, almendrehesas con ganado, setos, aromáticas y laderas. Aquí se mezcla producir y regenerar. También están aquí las tierras más castigadas, como las cárcavas."
+      "agricola": {
+        "name": "Agrícola",
+        "about": "Lo que se cultiva: almendros, olivos, viña, cereal, aromáticas y regadíos, y los pastos donde pasta el ganado. Aquí se produce comida sana con técnicas regenerativas que cuidan el suelo y el paisaje."
       },
       "economica": {
         "name": "Económica",
-        "about": "Los llanos de cultivo: almendros, olivos, cereal, viña y lavanda. Donde las fincas se ganan la vida, cada vez con más suelo vivo."
+        "about": "Los pueblos y sus polígonos: donde están los servicios, se transforman y venden los productos del campo con valor añadido y se crea empleo."
       }
     },
     "lifeOn": "Vida: sí",
@@ -1387,7 +1387,8 @@
     "related": "Ver en la app",
     "web": "Web",
     "whereOnMap": "Dónde está",
-    "approx": "La posición es aproximada."
+    "approx": "La posición es aproximada.",
+    "hudGoals": "Retornos"
   },
   "panelMapa": {
     "intro": "Lo que sale en el mapa vivo: las cuatro barras de objetivos y los puntos de la leyenda. Las noticias salen en el mapa si al publicarlas en «Avisos» les pones un lugar.",
