@@ -9,6 +9,7 @@ import { demoMunicipalities } from "../src/lib/demo/municipalities";
 import { demoCategories } from "../src/lib/demo/categories";
 import { buildDemoListings, DEMO_EXPIRING_ID, DEMO_REPORTS } from "../src/lib/demo/listings";
 import { demoSettings } from "../src/lib/data-defaults";
+import { demoCallSetos, demoCallsExtra, demoCompanies, demoMachines, demoProjects } from "../src/lib/demo/fase3";
 
 const q = (v: string | null | undefined) => (v == null ? "null" : `'${v.replace(/'/g, "''")}'`);
 const arr = (a: string[]) => `array[${a.map(q).join(",")}]::text[]`;
@@ -83,6 +84,40 @@ const m3 = readFileSync("supabase/migrations/0003_ajustes_avisos.sql", "utf8");
 const m4 = readFileSync("supabase/migrations/0004_avisos_alvelal.sql", "utf8");
 const m5 = readFileSync("supabase/migrations/0005_avisos_destacados.sql", "utf8");
 const m6 = readFileSync("supabase/migrations/0006_avisos_por_correo.sql", "utf8");
+const m7 = readFileSync("supabase/migrations/0007_fase3.sql", "utf8");
+
+// Datos de ejemplo de la Fase 3 (solo se meten si las tablas están vacías).
+const num = (v: number | null) => (v == null ? "null" : String(v));
+const f3 = [
+  "-- Datos de ejemplo de la Fase 3 (FICTICIOS: empiezan por «Ejemplo»). Solo si las tablas están vacías.",
+  "do $$",
+  "begin",
+  "  if not exists (select 1 from machines) then",
+  ...demoMachines.map(
+    (m) => `    insert into machines (name, description, municipality_id, available, position) values (${q(m.name)}, ${q(m.description)}, (select id from municipalities where id = ${q(m.municipality_id)}), ${m.available}, ${m.position});`,
+  ),
+  "  end if;",
+  "  if not exists (select 1 from projects) then",
+  ...demoProjects.map(
+    (p) => `    insert into projects (title, summary, body, retornos, municipality_id, place, lat, lng, url, published, created_at) values (${q(p.title)}, ${q(p.summary)}, ${q(p.body)}, ${arr(p.retornos)}, (select id from municipalities where id = ${q(p.municipality_id)}), ${q(p.place)}, ${num(p.lat)}, ${num(p.lng)}, ${q(p.url)}, ${p.published}, now() - interval '${p.daysAgo} days');`,
+  ),
+  "  end if;",
+  "  if not exists (select 1 from companies) then",
+  ...demoCompanies.map(
+    (c) => `    insert into companies (name, summary, description, products, product_types, municipality_id, certifications, web_url, shop_url, email, phone, profile_id, status) values (${q(c.name)}, ${q(c.summary)}, ${q(c.description)}, ${q(c.products)}, ${arr(c.product_types)}, (select id from municipalities where id = ${q(c.municipality_id)}), ${arr(c.certifications)}, ${q(c.web_url)}, ${q(c.shop_url)}, ${q(c.email)}, ${q(c.phone)}, ${c.demoAuthor ? `(select id from profiles where id = '${uuid(c.demoAuthor)}')` : "null"}, 'publicada');`,
+  ),
+  "  end if;",
+  "  -- Convocatorias de ejemplo con fecha de cierre (sin mandar avisos a nadie).",
+  `  update announcements set closes_at = current_date + ${demoCallSetos.closesInDays}, audience = ${q(demoCallSetos.audience)} where title = ${q(demoCallSetos.title)} and closes_at is null;`,
+  `  if not exists (select 1 from announcements where title = ${q(demoCallsExtra.title)}) then`,
+  "    alter table announcements disable trigger notify_announcement;",
+  `    insert into announcements (title, body, url, kind, featured, closes_at, audience) values (${q(demoCallsExtra.title)}, ${q(demoCallsExtra.body)}, '/servicios/convocatorias', 'convocatoria', true, current_date + ${demoCallsExtra.closesInDays}, ${q(demoCallsExtra.audience)});`,
+  "    alter table announcements enable trigger notify_announcement;",
+  "  end if;",
+  "end $$;",
+  "-- Los datos de ejemplo no cuentan como actividad del equipo.",
+  "delete from activity_log where actor_id is null and table_name in ('machines', 'projects', 'companies');",
+].join("\n");
 const seed = out.join("\n");
 const header = (what: string) =>
   [
@@ -95,7 +130,7 @@ const header = (what: string) =>
   ].join("\n");
 writeFileSync(
   "supabase/pegar-en-supabase.sql",
-  [header("todo: estructura (0001 a 0006) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed].join(sep),
+  [header("todo: estructura (0001 a 0007) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed, m7, f3].join(sep),
 );
 writeFileSync(
   "supabase/pegar-fase2.sql",
@@ -116,5 +151,9 @@ writeFileSync(
 writeFileSync(
   "supabase/pegar-avisos-por-correo.sql",
   [header("los avisos por correo (0006). Para el proyecto que ya tiene la 0005"), m6].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-fase3.sql",
+  [header("la Fase 3 (0007: solicitudes, convocatorias, proyectos y Empresas 4R) y sus datos de ejemplo, más los avisos por correo (0006) por si faltaban. Para el proyecto que ya tiene la 0005"), m6, m7, f3].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

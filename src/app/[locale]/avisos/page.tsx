@@ -9,8 +9,12 @@ import { deleteNotification } from "@/lib/actions/settings";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { formatDate, timeAgo } from "@/lib/format";
 import type { AppNotification } from "@/lib/types";
+import { fase3NotificationText } from "@/lib/notification-text";
 
-const ICON: Record<AppNotification["kind"], "star" | "heart" | "pin" | "phone" | "check"> = {
+const ICON: Record<AppNotification["kind"], "star" | "heart" | "pin" | "phone" | "check" | "bell" | "mail"> = {
+  solicitud: "mail",
+  convocatoria: "bell",
+  empresa: "star",
   anuncio: "pin",
   alvelal: "heart",
   caducidad: "star",
@@ -52,6 +56,10 @@ export default async function AvisosPage({ params }: { params: Promise<{ locale:
         };
       case "socio":
         return { title: t("kinds.socio.title"), body: t("kinds.socio.body") };
+      case "solicitud":
+      case "convocatoria":
+      case "empresa":
+        return fase3NotificationText(n, (k, v) => t(`kinds.${k}` as "kinds.socio.title", v as never), lang)!;
       default:
         return { title: n.title ?? "", body: n.body };
     }

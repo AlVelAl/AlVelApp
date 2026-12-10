@@ -5,13 +5,24 @@ import { Notice } from "@/components/ui/Notice";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import { countPendingReports, getSessionUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import { countNewRequests } from "@/lib/data-fase3";
+
+async function countPendingCompanies() {
+  const sb = await createClient();
+  if (!sb) return 0;
+  const { count } = await sb.from("companies").select("id", { count: "exact", head: true }).eq("status", "pendiente");
+  return count ?? 0;
+}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("admin");
   const user = await getSessionUser();
   const role = user?.profile?.role;
   const allowed = role === "equipo" || role === "admin";
-  const pending = allowed ? await countPendingReports() : 0;
+  const [pending, newRequests, pendingCompanies] = allowed
+    ? await Promise.all([countPendingReports(), countNewRequests(), countPendingCompanies()])
+    : [0, 0, 0];
   return (
     <>
       <SectionHeader title={t("title")} subtitle={allowed ? t(`roleNote.${role}`) : undefined} />
@@ -25,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Notice>
         ) : (
           <>
-            <AdminTabs isAdmin={role === "admin"} pendingReports={pending} />
+            <AdminTabs isAdmin={role === "admin"} pendingReports={pending} newRequests={newRequests} pendingCompanies={pendingCompanies} />
             {children}
           </>
         )}

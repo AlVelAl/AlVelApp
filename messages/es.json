@@ -152,7 +152,8 @@
       "edit": "Editar",
       "manage": "Renovar o pausar",
       "demoContact": "En la versión de prueba no se envían mensajes.",
-      "call": "Llamar"
+      "call": "Llamar",
+      "companyLink": "Ver su ficha en Empresas 4R"
     },
     "publish": {
       "heading": "Publicar anuncio",
@@ -378,7 +379,8 @@
     "settings": {
       "title": "Ajustes",
       "text": "Idioma, avisos, teléfono, contraseña y tus datos"
-    }
+    },
+    "myRequests": "Mis solicitudes"
   },
   "admin": {
     "title": "Panel de gestión",
@@ -400,7 +402,11 @@
       "activity": "Actividad",
       "reports": "Denuncias",
       "pending": "{count} pendientes",
-      "announcements": "Avisos"
+      "announcements": "Avisos",
+      "requests": "Solicitudes",
+      "companies": "Empresas",
+      "projects": "Proyectos",
+      "machines": "Maquinaria"
     },
     "users": {
       "search": "Buscar por nombre",
@@ -492,7 +498,11 @@
         "profile_badges": "un distintivo",
         "listings": "un anuncio",
         "reports": "una denuncia",
-        "announcements": "un aviso de AlVelAl"
+        "announcements": "un aviso de AlVelAl",
+        "machines": "una máquina",
+        "projects": "un proyecto",
+        "companies": "una empresa",
+        "service_requests": "una solicitud"
       }
     },
     "reports": {
@@ -612,7 +622,10 @@
       "alvelal": "AlVelAl",
       "caducidad": "Mis anuncios",
       "contacto": "Mensaje",
-      "socio": "Socio"
+      "socio": "Socio",
+      "solicitud": "Solicitud",
+      "convocatoria": "Convocatoria",
+      "empresa": "Empresas 4R"
     },
     "kinds": {
       "anuncio": {
@@ -630,6 +643,31 @@
       "socio": {
         "title": "¡Ya eres socio de AlVelAl!",
         "body": "El equipo ha confirmado tu alta. Tienes tu área de socio en Mi espacio."
+      },
+      "solicitud": {
+        "title": "Tu solicitud de {service}: {status}",
+        "body": "Mira el detalle en Mi espacio.",
+        "services": {
+          "asesoramiento": "asesoramiento",
+          "maquinaria": "maquinaria",
+          "certificacion": "certificación",
+          "ciar": "visita al CIAR"
+        },
+        "status": {
+          "nueva": "recibida",
+          "en_marcha": "en marcha",
+          "resuelta": "resuelta"
+        }
+      },
+      "convocatoria": {
+        "title": "La convocatoria «{title}» cierra pronto",
+        "body": "Último día para presentarse: {date}."
+      },
+      "empresa": {
+        "published": "¡«{name}» ya está en Empresas 4R!",
+        "publishedBody": "Tu ficha ya es visible en el directorio.",
+        "rejected": "«{name}» no se ha publicado en Empresas 4R",
+        "rejectedBody": "Escribe al equipo de AlVelAl si quieres saber más."
       }
     }
   },
@@ -673,7 +711,8 @@
       "saving": "Guardando…",
       "saved": "¡Guardado!",
       "error": "No se ha podido guardar. Inténtalo otra vez.",
-      "email_avisos": "Recibir también por correo los avisos de la campanita (anuncios nuevos que elija, avisos de AlVelAl y mi alta de socio)"
+      "email_avisos": "Recibir también por correo los avisos de la campanita (anuncios nuevos que elija, avisos de AlVelAl y mi alta de socio)",
+      "notify_calls": "Cuando AlVelAl abra una convocatoria nueva"
     },
     "phone": {
       "title": "Mi teléfono",
@@ -718,7 +757,7 @@
   },
   "servicios": {
     "subtitle": "Lo que AlVelAl ofrece a socios y fincas",
-    "intro": "Elige un servicio para ver en qué consiste. Más adelante podrás pedirlo directamente desde aquí.",
+    "intro": "Elige un servicio para ver en qué consiste y pedirlo directamente desde aquí.",
     "close": "Cerrar servicios",
     "back": "Todos los servicios",
     "howTitle": "¿Cómo se pide?",
@@ -730,9 +769,9 @@
       "short": "Fondos y ayudas que abre AlVelAl",
       "text": "AlVelAl abre convocatorias de fondos para proyectos regenerativos en fincas y pueblos del territorio.",
       "points": [
-        "Plazos y requisitos de cada convocatoria",
-        "Aviso en la campanita cuando se abre una nueva",
-        "Más adelante: presentar la solicitud desde la app"
+        "Plazos, requisitos y a quién va dirigida cada convocatoria",
+        "Botón «Avísame»: te avisamos unos días antes de que cierre",
+        "Aviso en la campanita cuando se abre una nueva"
       ],
       "openTitle": "Convocatorias publicadas",
       "none": "Ahora mismo no hay convocatorias publicadas."
@@ -755,8 +794,8 @@
       "text": "Maquinaria compartida que los socios pueden reservar para trabajar sus fincas sin tener que comprarla.",
       "points": [
         "Sembradoras, desbrozadoras y otros aperos",
-        "Reserva por fechas",
-        "Más adelante: calendario de disponibilidad en la app"
+        "Pide la máquina que necesitas y para qué fechas",
+        "El equipo te confirma la reserva en la app"
       ]
     },
     "certificacion": {
@@ -786,7 +825,7 @@
         "Encuentro y participación: un espacio para reunirse y compartir conocimiento"
       ],
       "visitTitle": "Visita el CIAR",
-      "visitText": "Para reservar una visita o preguntar por las actividades y la agenda del centro, escribe al equipo del CIAR.",
+      "visitText": "Pide tu visita con el formulario de arriba, o escribe al equipo del CIAR para preguntar por las actividades y la agenda del centro.",
       "address": "Avenida de Andalucía, Chirivel (Almería)",
       "email": "CIAR@alvelal.es",
       "write": "Escribir al CIAR",
@@ -832,7 +871,10 @@
       "labTitle": "Un laboratorio vivo",
       "labText": "AlVelAl es uno de los seis laboratorios vivos del proyecto europeo GOV4ALL, en el Altiplano Estepario del Sureste de España. Conecta a agricultores, empresas, consumidores y actores públicos en torno a la agricultura regenerativa, el CIAR y la certificación ecorregenerativa, para demostrar que la agricultura regenerativa mejora la resiliencia ambiental, social y económica del territorio (iniciativa «Misión Suelo»).",
       "labFunding": "Financiado por la Unión Europea y la Confederación Suiza."
-    }
+    },
+    "otherWayTitle": "¿Prefieres hablarlo?",
+    "otherWayText": "También puedes ponerte en contacto con el equipo de AlVelAl por correo o teléfono.",
+    "callsHowText": "Las bases completas y cómo presentarse están en el enlace de cada convocatoria. Si tienes dudas, escribe al equipo de AlVelAl."
   },
   "alvelalNews": {
     "title": "Avisos de AlVelAl",
@@ -890,6 +932,331 @@
       "services": "Servicios",
       "colabora": "Colabora",
       "members": "Zona de socios"
+    }
+  },
+  "solicitudes": {
+    "title": {
+      "asesoramiento": "Solicitar asesoramiento",
+      "maquinaria": "Reservar una máquina",
+      "certificacion": "Solicitar la certificación",
+      "ciar": "Reservar visita"
+    },
+    "intro": {
+      "asesoramiento": "Cuéntanos qué necesitas y el equipo técnico se pondrá en contacto contigo.",
+      "maquinaria": "Elige la máquina y dinos para qué fechas la quieres. El equipo revisa la reserva y te confirma.",
+      "certificacion": "Cuéntanos sobre tu finca o empresa y te explicamos los pasos para conseguir el sello.",
+      "ciar": "Dinos cuándo os gustaría venir y cuántas personas sois. El equipo del CIAR te confirmará la visita."
+    },
+    "guest": "Para pedir un servicio necesitas una cuenta gratuita. Así podrás ver cómo va tu solicitud y recibir la respuesta.",
+    "signIn": "Entrar o crear cuenta",
+    "blocked": "Tu cuenta está bloqueada y no puede enviar solicitudes. Si crees que es un error, escribe a AlVelAl.",
+    "form": {
+      "machine": "Máquina",
+      "machineOther": "Otra / no lo sé",
+      "message": {
+        "asesoramiento": "¿En qué te podemos ayudar?",
+        "maquinaria": "¿Para qué la necesitas?",
+        "certificacion": "Cuéntanos sobre tu finca o empresa",
+        "ciar": "¿Qué os gustaría ver o hacer?"
+      },
+      "placeholder": {
+        "asesoramiento": "Ej. Tengo 10 ha de almendro y quiero empezar con cubiertas vegetales.",
+        "maquinaria": "Ej. Sembrar cubierta en 6 ha de almendro.",
+        "certificacion": "Ej. Finca de olivar de 20 ha, en ecológico desde 2018.",
+        "ciar": "Ej. Visita de un grupo de agricultores, con charla sobre suelo."
+      },
+      "dates": "Fechas (si aplica)",
+      "datesVisit": "¿Qué día os viene bien?",
+      "datesPlaceholder": "Ej. del 10 al 15 de marzo",
+      "municipality": "Municipio",
+      "place": "Finca o paraje (opcional)",
+      "placePlaceholder": "Ej. Cortijo Los Llanos",
+      "group": "¿Cuántas personas? (opcional)",
+      "groupPlaceholder": "Ej. 12 personas",
+      "phone": "Teléfono (opcional)",
+      "phoneHelp": "Solo lo verá el equipo de AlVelAl, para llamarte si hace falta.",
+      "send": {
+        "asesoramiento": "Enviar solicitud",
+        "maquinaria": "Pedir la reserva",
+        "certificacion": "Enviar solicitud",
+        "ciar": "Pedir la visita"
+      },
+      "sending": "Enviando…",
+      "sentTitle": "¡Solicitud enviada!",
+      "sentText": "El equipo de AlVelAl la revisará y te responderá. Verás la respuesta en la campanita y en Mi espacio.",
+      "errors": {
+        "notLoggedIn": "Entra en tu cuenta para enviar la solicitud.",
+        "messageShort": "Cuéntanos un poco más (al menos 10 letras).",
+        "phoneFormat": "El teléfono solo puede llevar números y espacios.",
+        "dailyLimit": "Has enviado muchas solicitudes hoy. Prueba mañana.",
+        "saveFailed": "No se ha podido enviar. Inténtalo otra vez."
+      }
+    },
+    "status": {
+      "nueva": "Recibida",
+      "en_marcha": "En marcha",
+      "resuelta": "Resuelta"
+    },
+    "machines": {
+      "title": "Máquinas del banco",
+      "available": "Disponible",
+      "busy": "Ocupada",
+      "none": "El equipo todavía no ha añadido la lista de máquinas. Puedes pedir igualmente la que necesites.",
+      "calendarSoon": "Más adelante: calendario de disponibilidad."
+    },
+    "mine": {
+      "none": "No has pedido ningún servicio todavía.",
+      "browse": "Ver los servicios de AlVelAl",
+      "reply": "Respuesta de AlVelAl:",
+      "cancel": "Retirar solicitud"
+    },
+    "admin": {
+      "intro": "Lo que la gente pide desde la ficha de cada servicio. Cambia el estado y escribe una respuesta corta: le llegará a la persona en la campanita.",
+      "filter": "Filtrar por estado",
+      "all": "Todas",
+      "none": "No hay solicitudes aquí.",
+      "member": "Socio",
+      "when": "Fechas",
+      "where": "Lugar",
+      "reply": "Respuesta (opcional)",
+      "replyPlaceholder": "Ej. Te llamamos esta semana para concretar la visita.",
+      "status": "Estado",
+      "save": "Guardar y avisar",
+      "saving": "Guardando…",
+      "saved": "¡Guardado!",
+      "error": "No se ha podido guardar.",
+      "notifyHelp": "Al guardar, la persona recibe un aviso con el estado y tu respuesta.",
+      "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase."
+    },
+    "machinesAdmin": {
+      "intro": "Las máquinas del banco que ven los socios al pedir una reserva. Marca «Disponible» o quítalo cuando esté prestada o en reparación.",
+      "newTitle": "Añadir máquina",
+      "listTitle": "Máquinas ({count})",
+      "name": "Nombre",
+      "description": "Descripción (opcional)",
+      "where": "Dónde está",
+      "available": "Disponible",
+      "add": "Añadir",
+      "save": "Guardar",
+      "delete": "Borrar máquina"
+    }
+  },
+  "convocatorias": {
+    "label": "Convocatoria",
+    "closed": "Cerrada",
+    "closesToday": "Cierra hoy",
+    "daysLeft": "{count, plural, one {Queda # día} other {Quedan # días}}",
+    "noDeadline": "Sin fecha de cierre",
+    "audience": "Para:",
+    "closes": "Último día:",
+    "remind": "Avísame",
+    "following": "Te avisaremos",
+    "remindHelp": "Te avisamos unos días antes de que cierre.",
+    "followingHelp": "Pulsa otra vez si ya no quieres el aviso.",
+    "remindGuest": "Entra para que te avisemos",
+    "newTitle": "¿Quieres enterarte de las nuevas?",
+    "newText": "Te avisamos en la campanita (y por correo si lo tienes activado) cada vez que AlVelAl abra una convocatoria.",
+    "newOn": "Te avisaremos de las nuevas",
+    "newOff": "Avísame de las nuevas",
+    "admin": {
+      "closes": "Último día para presentarse",
+      "audience": "¿A quién va dirigida?",
+      "audiencePlaceholder": "Ej. Socios con finca en el territorio",
+      "help": "Con fecha de cierre, la gente puede pulsar «Avísame» y le llegará un aviso 5 días antes."
+    }
+  },
+  "empresas": {
+    "subtitle": "Las empresas regenerativas del territorio",
+    "intro": "Productores, elaboradores y empresas que cuidan el suelo, el agua y el paisaje. Busca qué producen y dónde están.",
+    "filters": {
+      "search": "Buscar empresa o producto",
+      "type": "¿Qué producen?",
+      "allTypes": "Todo",
+      "municipality": "Municipio",
+      "allMunicipalities": "Todos",
+      "apply": "Buscar",
+      "clear": "Quitar filtros"
+    },
+    "count": "{count, plural, =0 {Ninguna empresa} one {# empresa} other {# empresas}}",
+    "none": "Todavía no hay empresas en el directorio.",
+    "noneFiltered": "No hay empresas con esos filtros.",
+    "joinTitle": "¿Tienes una empresa regenerativa?",
+    "joinText": "Pide aparecer en el directorio. El equipo de AlVelAl revisa cada ficha antes de publicarla.",
+    "joinButton": "Quiero aparecer en Empresas 4R",
+    "certLink": "Conoce la certificación ecorregenerativa",
+    "types": {
+      "aceite": "Aceite",
+      "almendra": "Almendra",
+      "vino": "Vino",
+      "cereales": "Cereales y harinas",
+      "huerta": "Huerta y fruta",
+      "ganaderia": "Ganadería",
+      "miel": "Miel",
+      "aromaticas": "Aromáticas y plantas",
+      "elaborados": "Elaborados",
+      "turismo": "Turismo",
+      "servicios": "Servicios",
+      "otros": "Otros"
+    },
+    "certs": {
+      "eco_regenerativa": "Sello ecorregenerativo",
+      "empresa_4r": "Homologada 4R",
+      "ecologico": "Ecológico",
+      "socio": "Socia de AlVelAl"
+    },
+    "detail": {
+      "back": "Todas las empresas",
+      "shop": "Tienda online",
+      "web": "Página web",
+      "contact": "Contacto",
+      "products": "Qué produce:",
+      "listings": "Sus anuncios en el tablón",
+      "noListings": "Ahora mismo no tiene anuncios activos en el tablón.",
+      "sealAlt": "Sello de agricultura ecorregenerativa"
+    },
+    "form": {
+      "subtitle": "Pide tu ficha en el directorio",
+      "intro": "Rellena los datos de tu empresa. El equipo de AlVelAl la revisará y, si encaja, la publicará. Tus anuncios del tablón saldrán en tu ficha.",
+      "name": "Nombre de la empresa",
+      "summary": "En una frase, ¿qué hacéis?",
+      "summaryPlaceholder": "Ej. Aceite de oliva de olivares regenerativos de la Sierra de María.",
+      "products": "¿Qué producís o vendéis?",
+      "productsPlaceholder": "Ej. Aceite virgen extra en garrafas y botellas",
+      "types": "Tipo de producto",
+      "description": "Cuéntanos más (opcional)",
+      "descriptionPlaceholder": "Cómo trabajáis, desde cuándo, qué os diferencia…",
+      "municipality": "Municipio",
+      "web": "Página web",
+      "shop": "Tienda online",
+      "email": "Correo de contacto",
+      "phone": "Teléfono de contacto",
+      "help": "Los sellos y certificaciones los añade el equipo de AlVelAl después de revisarlos.",
+      "send": "Enviar petición",
+      "sending": "Enviando…",
+      "sentTitle": "¡Petición enviada!",
+      "sentText": "El equipo de AlVelAl la revisará y te avisará en la campanita.",
+      "guest": "Para pedir una ficha necesitas una cuenta en Alvelapp (mejor de tipo entidad o empresa).",
+      "signIn": "Entrar o crear cuenta",
+      "seeStatus": "Ver en Mi espacio",
+      "demoTitle": "No disponible en la versión de prueba",
+      "demoText": "Las peticiones funcionarán en cuanto conectemos la base de datos.",
+      "errors": {
+        "notLoggedIn": "Entra en tu cuenta.",
+        "nameShort": "El nombre es demasiado corto.",
+        "summaryShort": "Cuéntanos un poco más en la frase (al menos 10 letras).",
+        "badUrl": "Los enlaces tienen que empezar por https://",
+        "badEmail": "El correo no parece correcto.",
+        "phoneFormat": "El teléfono solo puede llevar números y espacios.",
+        "alreadyRequested": "Ya tienes una ficha pedida o publicada. Mírala en Mi espacio.",
+        "saveFailed": "No se ha podido enviar. Inténtalo otra vez."
+      }
+    },
+    "mine": {
+      "title": "Mi empresa en Empresas 4R",
+      "status": {
+        "pendiente": "Pendiente de revisar",
+        "publicada": "Publicada",
+        "rechazada": "No publicada"
+      },
+      "note": "Nota del equipo: {note}",
+      "view": "Ver mi ficha",
+      "withdraw": "Retirar la petición",
+      "requestAgain": "Pedirla otra vez",
+      "editHelp": "Para cambiar algo de tu ficha, escribe al equipo de AlVelAl.",
+      "invite": "¿Tu empresa trabaja de forma regenerativa? Pide aparecer en el directorio de Empresas 4R.",
+      "request": "Pedir mi ficha"
+    }
+  },
+  "proyectos": {
+    "title": "Proyectos de AlVelAl",
+    "subtitle": "Lo que se está haciendo en el territorio, por retornos",
+    "back": "La asociación",
+    "backList": "Todos los proyectos",
+    "intro": "Proyectos que AlVelAl impulsa con agricultores, pueblos y entidades. Filtra por el retorno que trabajan o por municipio.",
+    "filterRetorno": "Filtrar por retorno",
+    "all": "Todos",
+    "filterMunicipality": "Municipio",
+    "allMunicipalities": "Todos los municipios",
+    "apply": "Filtrar",
+    "none": "No hay proyectos con esos filtros.",
+    "mapSoon": "Muy pronto también en el mapa vivo.",
+    "draft": "Este proyecto está oculto: solo lo ve el equipo.",
+    "moreInfo": "Más información",
+    "byRetorno": "{count, plural, =0 {Ver proyectos} one {# proyecto} other {# proyectos}} →",
+    "seeAll": "Ver todos ({count})"
+  },
+  "panel3": {
+    "photos": "Fotos (hasta {max})",
+    "removePhoto": "Quitar",
+    "photosHelp": "Se reducen solas para que carguen rápido.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "errors": {
+      "notLoggedIn": "Entra en tu cuenta.",
+      "titleShort": "El título es demasiado corto.",
+      "summaryShort": "El resumen es demasiado corto (al menos 10 letras).",
+      "nameShort": "El nombre es demasiado corto.",
+      "badUrl": "Los enlaces tienen que empezar por https://",
+      "badEmail": "El correo no parece correcto.",
+      "phoneFormat": "El teléfono solo puede llevar números y espacios.",
+      "accountNotFound": "No hay ninguna cuenta en la app con ese correo.",
+      "accountTaken": "Esa cuenta ya está enlazada con otra empresa.",
+      "uploadFailed": "No se han podido subir las fotos. Inténtalo otra vez.",
+      "saveFailed": "No se ha podido guardar."
+    },
+    "projects": {
+      "intro": "Los proyectos que salen en La asociación. Marca los retornos que trabaja cada uno para que se puedan filtrar.",
+      "new": "Nuevo proyecto",
+      "editTitle": "Editar proyecto",
+      "back": "Proyectos",
+      "edit": "Editar",
+      "view": "Ver",
+      "delete": "Borrar",
+      "hidden": "Oculto",
+      "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase.",
+      "fields": {
+        "title": "Título",
+        "summary": "Resumen (sale en la lista)",
+        "body": "Texto completo (opcional)",
+        "retornos": "Retornos que trabaja",
+        "municipality": "Municipio",
+        "place": "Lugar (opcional)",
+        "lat": "Latitud (opcional)",
+        "lng": "Longitud (opcional)",
+        "coordsHelp": "Para ponerlo en el mapa más adelante. En Google Maps: clic derecho sobre el sitio y copia los dos números.",
+        "url": "Enlace para saber más (opcional)",
+        "published": "Publicado (visible para todo el mundo)"
+      }
+    },
+    "companies": {
+      "intro": "El directorio de Empresas 4R. Revisa las peticiones que llegan desde la app, o crea fichas directamente.",
+      "new": "Nueva empresa",
+      "editTitle": "Editar empresa",
+      "back": "Empresas",
+      "edit": "Editar",
+      "view": "Ver",
+      "delete": "Borrar",
+      "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase.",
+      "pendingTitle": "Peticiones por revisar ({count})",
+      "noPending": "No hay peticiones pendientes.",
+      "allTitle": "Fichas ({count})",
+      "requestedBy": "Pedida por",
+      "note": "Nota para la empresa (opcional)",
+      "notePlaceholder": "Ej. Falta la web; la añadimos cuando nos la paséis.",
+      "approve": "Publicar",
+      "reject": "No publicar",
+      "editFirst": "Editar antes",
+      "status": {
+        "pendiente": "Pendiente",
+        "publicada": "Publicada",
+        "rechazada": "No publicada"
+      },
+      "statusLabel": "Estado",
+      "linked": "enlazada con su cuenta",
+      "certs": "Sellos y certificaciones",
+      "account": "Cuenta de la empresa en la app (opcional)",
+      "accountPlaceholder": "correo@empresa.es",
+      "accountHelp": "El correo con el que la empresa entra en Alvelapp. Sirve para que sus anuncios del tablón salgan en su ficha y al revés."
     }
   }
 }

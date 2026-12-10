@@ -1,0 +1,50 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { cancelServiceRequest } from "@/lib/actions/fase3";
+import { formatDate } from "@/lib/format";
+import type { Machine, ServiceRequest } from "@/lib/types";
+
+export const STATUS_STYLE: Record<ServiceRequest["status"], string> = {
+  nueva: "border-[#9A6A12] text-[#9A6A12]",
+  en_marcha: "border-[#2F6E8E] text-[#2F6E8E]",
+  resuelta: "border-oliva text-oliva",
+};
+
+/** Mis solicitudes de servicios, con su estado y la respuesta del equipo. */
+export async function MyRequests({ requests, machines }: { requests: ServiceRequest[]; machines: Machine[] }) {
+  const [t, ts, locale] = await Promise.all([getTranslations("solicitudes"), getTranslations("servicios"), getLocale()]);
+  if (!requests.length) {
+    return (
+      <>
+        <p className="text-gris">{t("mine.none")}</p>
+        <Link href="/servicios" className="text-[15px] font-bold text-oliva underline underline-offset-4">{t("mine.browse")}</Link>
+      </>
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {requests.map((r) => (
+        <li key={r.id} className="flex flex-col gap-1.5 rounded-xl border-[1.5px] border-linea p-3">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">{ts(`${r.service}.title`)}</span>
+            <span className={`rounded-md border-[1.5px] px-1.5 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>{t(`status.${r.status}`)}</span>
+            <span className="text-[13px] text-gris">{formatDate(r.created_at, locale)}</span>
+          </span>
+          {r.machine_id ? <span className="text-[14px]">{machines.find((m) => m.id === r.machine_id)?.name}</span> : null}
+          <p className="line-clamp-3 whitespace-pre-line text-[15px] text-gris">{r.message}</p>
+          {r.reply ? (
+            <p className="whitespace-pre-line rounded-lg bg-ocre-suave p-2 text-[15px]">
+              <b>{t("mine.reply")}</b> {r.reply}
+            </p>
+          ) : null}
+          {r.status === "nueva" ? (
+            <form action={cancelServiceRequest}>
+              <input type="hidden" name="id" value={r.id} />
+              <button className="text-[14px] font-bold text-tierra underline underline-offset-4">{t("mine.cancel")}</button>
+            </form>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

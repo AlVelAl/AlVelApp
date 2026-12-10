@@ -6,6 +6,9 @@ import { PixelIcon, type LineIconName } from "@/components/pixel/PixelIcon";
 import { getSettings } from "@/lib/data";
 import { HubBoard } from "@/components/hub/HubBoard";
 import type { Locale } from "@/i18n/routing";
+import { getMunicipalities } from "@/lib/data";
+import { getProjects } from "@/lib/data-fase3";
+import { ProjectCard } from "@/components/fase3/ProjectCard";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "sections" });
@@ -18,12 +21,15 @@ const RETORNO_COLOR = { natural: "#4F833B", economico: "#B8681E", social: "#B24E
 /** La asociación: qué es AlVelAl, los 4 Retornos, web, redes y contacto. */
 export default async function AsociacionPage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
-  const [t, ts, th, settings, lang] = await Promise.all([
+  const [t, ts, th, tp, settings, lang, projects, municipalities] = await Promise.all([
     getTranslations("asociacion"),
     getTranslations("sections"),
     getTranslations("hub"),
+    getTranslations("proyectos"),
     getSettings(),
     getLocale() as Promise<Locale>,
+    getProjects(),
+    getMunicipalities(),
   ]);
   const contact: { href: string; icon: LineIconName; label: string }[] = [
     settings.web_url && { href: settings.web_url, icon: "globe" as const, label: t("links.web") },
@@ -58,12 +64,33 @@ export default async function AsociacionPage({ params }: { params: Promise<{ loc
           <h2 className="font-pixel text-[22px]">{t("returnsTitle")}</h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {RETORNOS.map((r) => (
-              <li key={r} className="pixel-box flex flex-col gap-1 bg-papel p-4">
-                <span className="font-pixel text-[19px]" style={{ color: RETORNO_COLOR[r] }}>{t(`returns.${r}.title`)}</span>
-                <span className="text-[15px] text-gris">{t(`returns.${r}.text`)}</span>
+              <li key={r}>
+                <Link href={`/alvelal/proyectos?retorno=${r}`} className="pixel-box flex h-full flex-col gap-1 bg-papel p-4">
+                  <span className="font-pixel text-[19px]" style={{ color: RETORNO_COLOR[r] }}>{t(`returns.${r}.title`)}</span>
+                  <span className="text-[15px] text-gris">{t(`returns.${r}.text`)}</span>
+                  <span className="pt-1 text-[14px] font-bold text-oliva">{tp("byRetorno", { count: projects.filter((p) => p.retornos.includes(r)).length })}</span>
+                </Link>
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-pixel text-[22px]">{tp("title")}</h2>
+            <Link href="/alvelal/proyectos" className="font-bold text-oliva underline underline-offset-4">{tp("seeAll", { count: projects.length })}</Link>
+          </div>
+          {projects.length ? (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {projects.slice(0, 4).map((p) => (
+                <li key={p.id}>
+                  <ProjectCard p={p} municipalities={municipalities} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-gris">{tp("none")}</p>
+          )}
         </section>
 
         <section className="flex flex-col gap-3">

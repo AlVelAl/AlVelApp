@@ -32,13 +32,19 @@ export async function saveNotificationSettings(_: FormState, fd: FormData): Prom
     notify_member: on(fd, "notify_member"),
     email_expiry: on(fd, "email_expiry"),
     email_avisos: on(fd, "email_avisos"),
+    notify_calls: on(fd, "notify_calls"),
     updated_at: new Date().toISOString(),
   };
   let { error } = await ctx.sb.from("user_settings").upsert(row);
-  // Si todavía no se ha aplicado la migración 0006, se guarda sin la opción de correo.
-  if (error && /email_avisos/.test(error.message)) {
-    const { email_avisos: _skip, ...rest } = row;
+  // Si todavía no se han aplicado las migraciones 0006/0007, se guarda sin esas opciones.
+  if (error && /notify_calls/.test(error.message)) {
+    const { notify_calls: _skip, ...rest } = row;
     void _skip;
+    ({ error } = await ctx.sb.from("user_settings").upsert(rest));
+  }
+  if (error && /email_avisos/.test(error.message)) {
+    const { email_avisos: _a, notify_calls: _b, ...rest } = row;
+    void _a; void _b;
     ({ error } = await ctx.sb.from("user_settings").upsert(rest));
   }
   if (error) return { error: "saveFailed" };
@@ -100,7 +106,13 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
     created_by: ctx.user.id,
   };
   const featured = fd.get("featured") === "on";
-  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured });
+  // Convocatorias: fecha de cierre y a quién va dirigida (migración 0007).
+  const closes = str(fd, "closes_at");
+  const call = kind === "convocatoria"
+    ? { closes_at: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null, audience: str(fd, "audience").slice(0, 160) || null }
+    : {};
+  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call });
+  if (error && /closes_at|audience/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured }));
   // Si todavía no se han aplicado las migraciones 0004/0005, se envía sin esos datos.
   if (error && /featured/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind }));
   if (error && /kind/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert(row));

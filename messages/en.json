@@ -152,7 +152,8 @@
       "edit": "Edit",
       "manage": "Renew or pause",
       "demoContact": "Messages are not sent in the demo version.",
-      "call": "Call"
+      "call": "Call",
+      "companyLink": "See their 4R Businesses profile"
     },
     "publish": {
       "heading": "Post a listing",
@@ -378,7 +379,8 @@
     "settings": {
       "title": "Settings",
       "text": "Language, notifications, phone, password and your data"
-    }
+    },
+    "myRequests": "My requests"
   },
   "admin": {
     "title": "Management panel",
@@ -400,7 +402,11 @@
       "activity": "Activity",
       "reports": "Reports",
       "pending": "{count} pending",
-      "announcements": "Notices"
+      "announcements": "Notices",
+      "requests": "Requests",
+      "companies": "Businesses",
+      "projects": "Projects",
+      "machines": "Machinery"
     },
     "users": {
       "search": "Search by name",
@@ -492,7 +498,11 @@
         "profile_badges": "a badge",
         "listings": "a listing",
         "reports": "a report",
-        "announcements": "an AlVelAl notice"
+        "announcements": "an AlVelAl notice",
+        "machines": "a machine",
+        "projects": "a project",
+        "companies": "a business",
+        "service_requests": "a request"
       }
     },
     "reports": {
@@ -612,7 +622,10 @@
       "alvelal": "AlVelAl",
       "caducidad": "My listings",
       "contacto": "Message",
-      "socio": "Membership"
+      "socio": "Membership",
+      "solicitud": "Request",
+      "convocatoria": "Call",
+      "empresa": "4R Businesses"
     },
     "kinds": {
       "anuncio": {
@@ -630,6 +643,31 @@
       "socio": {
         "title": "You're now an AlVelAl member!",
         "body": "The team has confirmed your membership. Your member area is in My space."
+      },
+      "solicitud": {
+        "title": "Your {service} request: {status}",
+        "body": "See the details in My space.",
+        "services": {
+          "asesoramiento": "advice",
+          "maquinaria": "machinery",
+          "certificacion": "certification",
+          "ciar": "CIAR visit"
+        },
+        "status": {
+          "nueva": "received",
+          "en_marcha": "in progress",
+          "resuelta": "resolved"
+        }
+      },
+      "convocatoria": {
+        "title": "The call “{title}” closes soon",
+        "body": "Last day to apply: {date}."
+      },
+      "empresa": {
+        "published": "“{name}” is now in 4R Businesses!",
+        "publishedBody": "Your profile is now visible in the directory.",
+        "rejected": "“{name}” was not published in 4R Businesses",
+        "rejectedBody": "Write to the AlVelAl team if you want to know more."
       }
     }
   },
@@ -673,7 +711,8 @@
       "saving": "Saving…",
       "saved": "Saved!",
       "error": "Couldn't save. Please try again.",
-      "email_avisos": "Also get the bell alerts by email (new listings I choose, AlVelAl news and my membership)"
+      "email_avisos": "Also get the bell alerts by email (new listings I choose, AlVelAl news and my membership)",
+      "notify_calls": "When AlVelAl opens a new call"
     },
     "phone": {
       "title": "My phone",
@@ -718,7 +757,7 @@
   },
   "servicios": {
     "subtitle": "What AlVelAl offers members and farms",
-    "intro": "Pick a service to see what it is about. Soon you will be able to request it right here.",
+    "intro": "Pick a service to see what it is about and request it right here.",
     "close": "Close services",
     "back": "All services",
     "howTitle": "How do I request it?",
@@ -730,9 +769,9 @@
       "short": "Funds and grants opened by AlVelAl",
       "text": "AlVelAl opens calls for funding for regenerative projects on farms and in villages of the territory.",
       "points": [
-        "Deadlines and requirements of each call",
-        "A bell notification when a new one opens",
-        "Later: apply from the app"
+        "Deadlines, requirements and who each call is for",
+        "“Remind me” button: we let you know a few days before it closes",
+        "A notification when a new one opens"
       ],
       "openTitle": "Published calls",
       "none": "There are no published calls right now."
@@ -754,9 +793,9 @@
       "short": "Shared machinery for members",
       "text": "Shared machinery that members can book to work their farms without having to buy it.",
       "points": [
-        "Seed drills, mowers and other tools",
-        "Booking by dates",
-        "Later: availability calendar in the app"
+        "Seed drills, mowers and other implements",
+        "Ask for the machine you need and the dates",
+        "The team confirms your booking in the app"
       ]
     },
     "certificacion": {
@@ -786,7 +825,7 @@
         "Gathering and participation: a space to meet and share knowledge"
       ],
       "visitTitle": "Visit the CIAR",
-      "visitText": "To book a visit or ask about the centre's activities and agenda, write to the CIAR team.",
+      "visitText": "Book your visit with the form above, or write to the CIAR team to ask about activities and the centre's schedule.",
       "address": "Avenida de Andalucía, Chirivel (Almería)",
       "email": "CIAR@alvelal.es",
       "write": "Write to the CIAR",
@@ -832,7 +871,10 @@
       "labTitle": "A living lab",
       "labText": "AlVelAl is one of the six living labs of the European GOV4ALL project, in the Southeast Spain Steppe Highlands. It brings together farmers, companies, consumers and public bodies around regenerative agriculture, the CIAR and the ecoregenerative certification, to show that regenerative agriculture improves the environmental, social and economic resilience of the territory (“Soil Mission” initiative).",
       "labFunding": "Funded by the European Union and the Swiss Confederation."
-    }
+    },
+    "otherWayTitle": "Rather talk it through?",
+    "otherWayText": "You can also contact the AlVelAl team by email or phone.",
+    "callsHowText": "Full rules and how to apply are in each call's link. If you have questions, write to the AlVelAl team."
   },
   "alvelalNews": {
     "title": "AlVelAl news",
@@ -890,6 +932,331 @@
       "services": "Services",
       "colabora": "Support",
       "members": "Members' area"
+    }
+  },
+  "solicitudes": {
+    "title": {
+      "asesoramiento": "Request advice",
+      "maquinaria": "Book a machine",
+      "certificacion": "Apply for certification",
+      "ciar": "Book a visit"
+    },
+    "intro": {
+      "asesoramiento": "Tell us what you need and the technical team will get in touch.",
+      "maquinaria": "Pick the machine and tell us the dates. The team reviews the booking and confirms.",
+      "certificacion": "Tell us about your farm or business and we will explain the steps to get the seal.",
+      "ciar": "Tell us when you would like to come and how many you are. The CIAR team will confirm your visit."
+    },
+    "guest": "You need a free account to request a service. That way you can follow your request and get the answer.",
+    "signIn": "Sign in or create an account",
+    "blocked": "Your account is blocked and cannot send requests. If you think this is a mistake, write to AlVelAl.",
+    "form": {
+      "machine": "Machine",
+      "machineOther": "Another / not sure",
+      "message": {
+        "asesoramiento": "How can we help?",
+        "maquinaria": "What do you need it for?",
+        "certificacion": "Tell us about your farm or business",
+        "ciar": "What would you like to see or do?"
+      },
+      "placeholder": {
+        "asesoramiento": "E.g. I have 10 ha of almonds and want to start with cover crops.",
+        "maquinaria": "E.g. Sowing cover crops on 6 ha of almonds.",
+        "certificacion": "E.g. 20 ha olive grove, organic since 2018.",
+        "ciar": "E.g. A group of farmers, with a talk about soil."
+      },
+      "dates": "Dates (if any)",
+      "datesVisit": "Which day suits you?",
+      "datesPlaceholder": "E.g. 10 to 15 March",
+      "municipality": "Municipality",
+      "place": "Farm or place (optional)",
+      "placePlaceholder": "E.g. Cortijo Los Llanos",
+      "group": "How many people? (optional)",
+      "groupPlaceholder": "E.g. 12 people",
+      "phone": "Phone (optional)",
+      "phoneHelp": "Only the AlVelAl team will see it, to call you if needed.",
+      "send": {
+        "asesoramiento": "Send request",
+        "maquinaria": "Request booking",
+        "certificacion": "Send request",
+        "ciar": "Request visit"
+      },
+      "sending": "Sending…",
+      "sentTitle": "Request sent!",
+      "sentText": "The AlVelAl team will review it and reply. You will see the answer in your notifications and in My space.",
+      "errors": {
+        "notLoggedIn": "Sign in to send the request.",
+        "messageShort": "Tell us a bit more (at least 10 characters).",
+        "phoneFormat": "The phone can only contain numbers and spaces.",
+        "dailyLimit": "You have sent many requests today. Try again tomorrow.",
+        "saveFailed": "It could not be sent. Please try again."
+      }
+    },
+    "status": {
+      "nueva": "Received",
+      "en_marcha": "In progress",
+      "resuelta": "Resolved"
+    },
+    "machines": {
+      "title": "Machines in the bank",
+      "available": "Available",
+      "busy": "In use",
+      "none": "The team has not added the machine list yet. You can still ask for the one you need.",
+      "calendarSoon": "Coming later: availability calendar."
+    },
+    "mine": {
+      "none": "You have not requested any service yet.",
+      "browse": "See AlVelAl's services",
+      "reply": "AlVelAl's answer:",
+      "cancel": "Withdraw request"
+    },
+    "admin": {
+      "intro": "What people request from each service page. Change the status and write a short answer: the person gets it in their notifications.",
+      "filter": "Filter by status",
+      "all": "All",
+      "none": "No requests here.",
+      "member": "Member",
+      "when": "Dates",
+      "where": "Place",
+      "reply": "Answer (optional)",
+      "replyPlaceholder": "E.g. We will call you this week to arrange the visit.",
+      "status": "Status",
+      "save": "Save and notify",
+      "saving": "Saving…",
+      "saved": "Saved!",
+      "error": "Could not save.",
+      "notifyHelp": "When you save, the person gets a notification with the status and your answer.",
+      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase."
+    },
+    "machinesAdmin": {
+      "intro": "The machines members see when they ask for a booking. Untick “Available” when one is lent out or under repair.",
+      "newTitle": "Add machine",
+      "listTitle": "Machines ({count})",
+      "name": "Name",
+      "description": "Description (optional)",
+      "where": "Where it is",
+      "available": "Available",
+      "add": "Add",
+      "save": "Save",
+      "delete": "Delete machine"
+    }
+  },
+  "convocatorias": {
+    "label": "Call",
+    "closed": "Closed",
+    "closesToday": "Closes today",
+    "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+    "noDeadline": "No closing date",
+    "audience": "For:",
+    "closes": "Last day:",
+    "remind": "Remind me",
+    "following": "We will remind you",
+    "remindHelp": "We let you know a few days before it closes.",
+    "followingHelp": "Tap again if you no longer want the reminder.",
+    "remindGuest": "Sign in to get reminders",
+    "newTitle": "Want to hear about new ones?",
+    "newText": "We notify you (and email you if you turned that on) every time AlVelAl opens a call.",
+    "newOn": "We will tell you about new ones",
+    "newOff": "Tell me about new ones",
+    "admin": {
+      "closes": "Last day to apply",
+      "audience": "Who is it for?",
+      "audiencePlaceholder": "E.g. Members with a farm in the territory",
+      "help": "With a closing date, people can tap “Remind me” and get a notification 5 days before."
+    }
+  },
+  "empresas": {
+    "subtitle": "The territory's regenerative businesses",
+    "intro": "Producers, makers and businesses that care for soil, water and landscape. Find what they make and where they are.",
+    "filters": {
+      "search": "Search business or product",
+      "type": "What do they make?",
+      "allTypes": "Everything",
+      "municipality": "Municipality",
+      "allMunicipalities": "All",
+      "apply": "Search",
+      "clear": "Clear filters"
+    },
+    "count": "{count, plural, =0 {No businesses} one {# business} other {# businesses}}",
+    "none": "There are no businesses in the directory yet.",
+    "noneFiltered": "No businesses match those filters.",
+    "joinTitle": "Do you run a regenerative business?",
+    "joinText": "Ask to be listed. The AlVelAl team reviews every profile before publishing it.",
+    "joinButton": "List my business in 4R Businesses",
+    "certLink": "Learn about the eco-regenerative certification",
+    "types": {
+      "aceite": "Olive oil",
+      "almendra": "Almonds",
+      "vino": "Wine",
+      "cereales": "Cereals and flour",
+      "huerta": "Vegetables and fruit",
+      "ganaderia": "Livestock",
+      "miel": "Honey",
+      "aromaticas": "Herbs and plants",
+      "elaborados": "Processed food",
+      "turismo": "Tourism",
+      "servicios": "Services",
+      "otros": "Other"
+    },
+    "certs": {
+      "eco_regenerativa": "Eco-regenerative seal",
+      "empresa_4r": "4R approved",
+      "ecologico": "Organic",
+      "socio": "AlVelAl member"
+    },
+    "detail": {
+      "back": "All businesses",
+      "shop": "Online shop",
+      "web": "Website",
+      "contact": "Contact",
+      "products": "What they make:",
+      "listings": "Their notices on the board",
+      "noListings": "No active notices on the board right now.",
+      "sealAlt": "Eco-regenerative agriculture seal"
+    },
+    "form": {
+      "subtitle": "Ask for your profile in the directory",
+      "intro": "Fill in your business details. The AlVelAl team will review it and, if it fits, publish it. Your board notices will show on your profile.",
+      "name": "Business name",
+      "summary": "In one sentence, what do you do?",
+      "summaryPlaceholder": "E.g. Olive oil from regenerative groves in the Sierra de María.",
+      "products": "What do you make or sell?",
+      "productsPlaceholder": "E.g. Extra virgin olive oil in jugs and bottles",
+      "types": "Product type",
+      "description": "Tell us more (optional)",
+      "descriptionPlaceholder": "How you work, since when, what makes you different…",
+      "municipality": "Municipality",
+      "web": "Website",
+      "shop": "Online shop",
+      "email": "Contact email",
+      "phone": "Contact phone",
+      "help": "Seals and certifications are added by the AlVelAl team after checking them.",
+      "send": "Send request",
+      "sending": "Sending…",
+      "sentTitle": "Request sent!",
+      "sentText": "The AlVelAl team will review it and notify you.",
+      "guest": "You need an Alvelapp account to ask for a profile (ideally an organisation or business account).",
+      "signIn": "Sign in or create an account",
+      "seeStatus": "See it in My space",
+      "demoTitle": "Not available in the test version",
+      "demoText": "Requests will work once the database is connected.",
+      "errors": {
+        "notLoggedIn": "Please sign in.",
+        "nameShort": "The name is too short.",
+        "summaryShort": "Tell us a bit more in the sentence (at least 10 characters).",
+        "badUrl": "Links must start with https://",
+        "badEmail": "That email does not look right.",
+        "phoneFormat": "The phone can only contain numbers and spaces.",
+        "alreadyRequested": "You already have a profile requested or published. See it in My space.",
+        "saveFailed": "It could not be sent. Please try again."
+      }
+    },
+    "mine": {
+      "title": "My business in 4R Businesses",
+      "status": {
+        "pendiente": "Waiting for review",
+        "publicada": "Published",
+        "rechazada": "Not published"
+      },
+      "note": "Note from the team: {note}",
+      "view": "See my profile",
+      "withdraw": "Withdraw request",
+      "requestAgain": "Ask again",
+      "editHelp": "To change anything on your profile, write to the AlVelAl team.",
+      "invite": "Does your business work regeneratively? Ask to be listed in 4R Businesses.",
+      "request": "Ask for my profile"
+    }
+  },
+  "proyectos": {
+    "title": "AlVelAl projects",
+    "subtitle": "What is happening in the territory, by return",
+    "back": "The association",
+    "backList": "All projects",
+    "intro": "Projects AlVelAl drives with farmers, villages and organisations. Filter by the return they work on or by municipality.",
+    "filterRetorno": "Filter by return",
+    "all": "All",
+    "filterMunicipality": "Municipality",
+    "allMunicipalities": "All municipalities",
+    "apply": "Filter",
+    "none": "No projects match those filters.",
+    "mapSoon": "Coming soon to the living map too.",
+    "draft": "This project is hidden: only the team can see it.",
+    "moreInfo": "More information",
+    "byRetorno": "{count, plural, =0 {See projects} one {# project} other {# projects}} →",
+    "seeAll": "See all ({count})"
+  },
+  "panel3": {
+    "photos": "Photos (up to {max})",
+    "removePhoto": "Remove",
+    "photosHelp": "They are resized automatically so they load fast.",
+    "save": "Save",
+    "saving": "Saving…",
+    "errors": {
+      "notLoggedIn": "Please sign in.",
+      "titleShort": "The title is too short.",
+      "summaryShort": "The summary is too short (at least 10 characters).",
+      "nameShort": "The name is too short.",
+      "badUrl": "Links must start with https://",
+      "badEmail": "That email does not look right.",
+      "phoneFormat": "The phone can only contain numbers and spaces.",
+      "accountNotFound": "There is no account in the app with that email.",
+      "accountTaken": "That account is already linked to another business.",
+      "uploadFailed": "The photos could not be uploaded. Please try again.",
+      "saveFailed": "Could not save."
+    },
+    "projects": {
+      "intro": "The projects shown in The association. Tick the returns each one works on so people can filter.",
+      "new": "New project",
+      "editTitle": "Edit project",
+      "back": "Projects",
+      "edit": "Edit",
+      "view": "View",
+      "delete": "Delete",
+      "hidden": "Hidden",
+      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase.",
+      "fields": {
+        "title": "Title",
+        "summary": "Summary (shown in the list)",
+        "body": "Full text (optional)",
+        "retornos": "Returns it works on",
+        "municipality": "Municipality",
+        "place": "Place (optional)",
+        "lat": "Latitude (optional)",
+        "lng": "Longitude (optional)",
+        "coordsHelp": "To place it on the map later. In Google Maps: right-click the spot and copy the two numbers.",
+        "url": "Link to learn more (optional)",
+        "published": "Published (visible to everyone)"
+      }
+    },
+    "companies": {
+      "intro": "The 4R Businesses directory. Review requests sent from the app, or create profiles directly.",
+      "new": "New business",
+      "editTitle": "Edit business",
+      "back": "Businesses",
+      "edit": "Edit",
+      "view": "View",
+      "delete": "Delete",
+      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase.",
+      "pendingTitle": "Requests to review ({count})",
+      "noPending": "No pending requests.",
+      "allTitle": "Profiles ({count})",
+      "requestedBy": "Requested by",
+      "note": "Note for the business (optional)",
+      "notePlaceholder": "E.g. Website missing; we will add it when you send it.",
+      "approve": "Publish",
+      "reject": "Do not publish",
+      "editFirst": "Edit first",
+      "status": {
+        "pendiente": "Pending",
+        "publicada": "Published",
+        "rechazada": "Not published"
+      },
+      "statusLabel": "Status",
+      "linked": "linked to their account",
+      "certs": "Seals and certifications",
+      "account": "Business account in the app (optional)",
+      "accountPlaceholder": "email@business.com",
+      "accountHelp": "The email the business uses to sign in to Alvelapp. It links their board notices to their profile and back."
     }
   }
 }
