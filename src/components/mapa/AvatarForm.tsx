@@ -18,7 +18,7 @@ export function AvatarForm({ avatar, showOnMap, hasMunicipality }: { avatar: str
           <label key={a} className={`flex cursor-pointer flex-col items-center gap-1 rounded-[5px] border-2 p-2 ${sel === a ? "border-oliva bg-oliva-suave" : "border-borde bg-papel"}`}>
             <input type="radio" name="avatar" value={a} checked={sel === a} onChange={() => setSel(a)} className="sr-only" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/art/mapa/avatares/${a}.png`} alt="" width={7} height={11} className="pixelated h-[44px] w-[28px]" />
+            <img src={`/art/mapa/avatares/${a}.png`} alt="" width={7} height={12} className="pixelated h-[48px] w-auto" />
             <span className="text-center text-[12px] font-bold leading-tight">{t(`names.${a}`)}</span>
           </label>
         ))}

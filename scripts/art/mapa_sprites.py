@@ -469,57 +469,81 @@ def sheet(frames, pal):
 
 
 SKIN = "#E7B48A"
+OL = "#26201A"   # contorno de personajes y animales
+
+
+def persona_frames(hat=False, staff=False):
+    """Plantilla de persona de 7x12 con contorno, en dos pasos.
+    Se pinta por partes (pelo/sombrero h, piel s, camisa c y su sombra C,
+    pantalón p, calzado k, cayado t) para poder personalizarla más adelante."""
+    top = [".ooooo.", "ohhhhho", ".ohsso.", ".ossso."] if hat else ["..ooo..", ".ohhho.", ".ohsso.", ".ossso."]
+    body = ["oocccoo", "occcCco", "scccCcs", ".occCo."]
+    a = top + body + [".opopo.", ".opopo.", ".okoko.", "......."]
+    b = top + body + [".oppo..", "..opo..", "..oko..", "......."]
+    if staff:
+        a = [r + ("t" if 1 <= i <= 10 else ".") for i, r in enumerate(a)]
+        b = [r + ("t" if 1 <= i <= 10 else ".") for i, r in enumerate(b)]
+    return [a, b]
+
+
+def persona(h, s, c, C, p, k, hat=False, staff=False):
+    pal = {"o": OL, "h": h, "s": s, "c": c, "C": C, "p": p, "k": k, "t": "#8A5E37"}
+    return (persona_frames(hat, staff), pal)
+
+
 SPR = {
-    "oveja": ([[".ww..", "wwwwk", "wwwww", ".k.k."], ["..ww.", "wwwwk", "wwwww", "k...k"]],
-              {"w": "#F4EFE2", "k": "#4A3B2E"}),
-    "oveja2": ([["..ww.", "kwwww", "wwwww", ".k.k."], [".ww..", "kwwww", "wwwww", "k...k"]],
-               {"w": "#E8E0CC", "k": "#4A3B2E"}),
-    "perro": ([["k..k", "kkkk", "k..k"], ["k..k", "kkkk", ".kk."]], {"k": "#3B2F25"}),
-    "pastor": ([[".hh.", ".ss.", "cccs", "cccs", ".pp.", ".p.p"], [".hh.", ".ss.", "cccs", "cccs", ".pp.", "p..p"]],
-               {"h": "#6E4A2C", "s": SKIN, "c": "#7C8A4A", "p": "#4A3B2E"}),
-    "persona1": ([[".h.", "sss", "ccc", "ccc", "p.p"], [".h.", "sss", "ccc", "ccc", ".p."]],
-                 {"h": "#3B2F25", "s": SKIN, "c": "#3D6E93", "p": "#2E3540"}),
-    "persona2": ([[".h.", "sss", "ccc", "ccc", "p.p"], [".h.", "sss", "ccc", "ccc", ".p."]],
-                 {"h": "#B8681E", "s": SKIN, "c": "#B24E2B", "p": "#4A3B2E"}),
-    "persona3": ([[".h.", "sss", "ccc", "ccc", "p.p"], [".h.", "sss", "ccc", "ccc", ".p."]],
-                 {"h": "#2B2B2B", "s": "#C98E62", "c": "#D9A441", "p": "#3E5C2F"}),
-    "coche": ([["..rrr..", ".rwwrr.", "rrrrrrr", ".k...k."], ["..rrr..", ".rwwrr.", "rrrrrrr", ".k...k."]],
-              {"r": "#C44A3A", "w": "#C8E2F5", "k": "#26261F"}),
-    "coche2": ([["..bbb..", ".bwwbb.", "bbbbbbb", ".k...k."], ["..bbb..", ".bwwbb.", "bbbbbbb", ".k...k."]],
-               {"b": "#F3EAD6", "w": "#8FB8D8", "k": "#26261F"}),
-    "furgoneta": ([[".ggggg.", "gwgggg.", "gggggggg", ".k...k."], [".ggggg.", "gwgggg.", "gggggggg", ".k...k."]],
-                  {"g": "#4F833B", "w": "#C8E2F5", "k": "#26261F"}),
-    "tractor": ([["...ww...", "...wg...", "gggggg..", "kgggggk.", "kk..kkk."], ["...ww...", "...wg...", "gggggg..", "kgggggk.", ".kk.kkk."]],
-                {"g": "#559A38", "w": "#C8E2F5", "k": "#26261F"}),
-    "cabra": ([["k...", "kbbb", ".bbb", ".b.b"], ["k...", "kbbb", ".bbb", "b..b"]], {"k": "#5A3D25", "b": "#9C7A55"}),
+    "oveja": ([["..ooooo..", ".owwwwwoo", "owwwwwwko", "owwwwwwoo", ".owwwwo..", "..ko.ko.."],
+               ["..ooooo..", ".owwwwwoo", "owwwwwwko", "owwwwwwoo", ".owwwwo..", ".ko...ko."]],
+              {"o": OL, "w": "#F4EFE2", "k": "#4A3B2E"}),
+    "oveja2": ([["..ooooo..", "oowwwwwo.", "okwwwwwwo", "oowwwwwwo", "..owwwwo.", "..ko.ko.."],
+                ["..ooooo..", "oowwwwwo.", "okwwwwwwo", "oowwwwwwo", "..owwwwo.", ".ko...ko."]],
+               {"o": OL, "w": "#E6DCC6", "k": "#4A3B2E"}),
+    "perro": ([["o....o", "oo..oo", "okkkko", ".okko.", ".o..o."], ["o....o", "oo..oo", "okkkko", ".okko.", "o....o"]],
+              {"o": OL, "k": "#6B4A2E"}),
+    "pastor": persona("#7A5634", SKIN, "#7C8A4A", "#5E6C36", "#5A4A3C", "#3B2F25", hat=True, staff=True),
+    "persona1": persona("#3B2F25", SKIN, "#3D6E93", "#2E5574", "#2E3540", "#26201A"),
+    "persona2": persona("#B8681E", SKIN, "#B24E2B", "#8A3A20", "#4A3B2E", "#26201A"),
+    "persona3": persona("#2B2B2B", "#C98E62", "#D9A441", "#B08330", "#3E5C2F", "#26201A", hat=True),
+    "coche": ([["...oooo.....", "..orrrro....", ".orwwwrrro..", "orrrrrrrrrro", "orrrrrrrrrRo", "ooko ooooko".replace(" ", "o") + ".", "..o....o...."],
+               ["...oooo.....", "..orrrro....", ".orwwwrrro..", "orrrrrrrrrro", "orrrrrrrrrRo", "ooooooooooo.", "..o....o...."]],
+              {"o": OL, "r": "#C44A3A", "R": "#8E3328", "w": "#C8E2F5", "k": "#26261F"}),
+    "coche2": ([["...oooo.....", "..obbbbo....", ".obwwwbbbo..", "obbbbbbbbbbo", "obbbbbbbbbBo", "ooooooooooo.", "..o....o...."],
+                ["...oooo.....", "..obbbbo....", ".obwwwbbbo..", "obbbbbbbbbbo", "obbbbbbbbbBo", "ooooooooooo.", "..o....o...."]],
+               {"o": OL, "b": "#F3EAD6", "B": "#C9BFA8", "w": "#8FB8D8"}),
+    "furgoneta": ([[".oooooooo...", "ogggggggo...", "ogwwggggoooo", "oggggggggggo", "ogggggggggGo", "ooooooooooo.", "..o.....o..."],
+                   [".oooooooo...", "ogggggggo...", "ogwwggggoooo", "oggggggggggo", "ogggggggggGo", "ooooooooooo.", "..o.....o..."]],
+                  {"o": OL, "g": "#4F833B", "G": "#3A6229", "w": "#C8E2F5"}),
+    "tractor": ([[".....ooooo..", ".....owwgo..", ".....owwgo..", "oooooogggo..", "ogggggggggo.", "ogggggggggoo", "okkoggggokkko", "okkkooooookkko"[:13], ".oo......ooo."],
+                 [".....ooooo..", ".....owwgo..", ".....owwgo..", "oooooogggo..", "ogggggggggo.", "ogggggggggoo", "okkoggggokkko", "okkkooooookkko"[:13], ".oo.......oo."]],
+                {"o": OL, "g": "#559A38", "w": "#C8E2F5", "k": "#3A3A34"}),
+    "cabra": ([["o......", "ko.....", "okooooo", ".obbbbo", ".obbbbo", ".o.o.o."], ["o......", "ko.....", "okooooo", ".obbbbo", ".obbbbo", "o..o..o"]],
+              {"o": OL, "k": "#5A3D25", "b": "#9C7A55"}),
     "pajaro": ([["k...k", ".k.k.", "..k.."], [".....", "kkkkk", "..k.."]], {"k": "#2B2B2B"}),
     "aguila": ([["bb.....bb", ".bbb.bbb.", "...bbb...", "....w...."], [".........", "bbbbbbbbb", "...bbb...", "....w...."]],
                {"b": "#5A3D25", "w": "#E6D9BC"}),
     "abeja": ([["yk"], ["ky"]], {"y": "#F2C94C", "k": "#26261F"}),
-    "humo": ([[".g.", "g.g", ".g."], ["..g", ".g.", "g.."]], {"g": "#E6E3DA"}),
+    "humo": ([[".gg.", "gggg", ".gg."], ["..gg", ".gg.", "gg.."]], {"g": "#E6E3DA"}),
 }
 
-# Avatares de los socios (figuras de 7x11, se dibujan al doble en la app)
-AV = {
-    "agricultora": ["..hhh..", ".hhhhh.", "hhssshh", "..sss..", ".ccccc.", "ccccccc", "scccccs", ".ccccc.", ".pp.pp.", ".pp.pp.", ".kk.kk."],
-    "agricultor": [".hhhhh.", "hhhhhhh", "..sss..", "..sss..", ".ccccc.", "ccccccc", "scccccs", ".ccccc.", ".pp.pp.", ".pp.pp.", ".kk.kk."],
-    "pastora": ["..hhh..", ".hhhhh.", "..sss..", "..sss..", ".ccccc.", "cccccct", "scccccs", ".cccc.t", ".pp.ppt", ".pp.ppt", ".kk.kkt"],
-    "apicultor": [".wwwww.", ".wmmmw.", ".wmmmw.", "..sss..", ".wwwww.", "wwwwwww", "swwwwws", ".wwwww.", ".pp.pp.", ".pp.pp.", ".kk.kk."],
-    "nino": ["..hhh..", ".hhhhh.", "..sss..", "..sss..", ".ccccc.", "scccccs", "..ccc..", ".pp.pp.", ".kk.kk."],
-    "tecnica": ["..hhh..", ".hhhhh.", ".hsssh.", "..sss..", ".ccccc.", "cccbccc", "scccccs", ".ccccc.", ".pp.pp.", ".pp.pp.", ".kk.kk."],
-    "abuelo": [".hhhhh.", "hhhhhhh", "..sss..", "..sws..", ".ccccc.", "ccccccc", "scccccs", ".ccccc.", ".pp.pp.", ".pp.ppt", ".kk.kkt"],
-    "ciclista": ["..yyy..", ".yyyyy.", "..sss..", "..sss..", ".ccccc.", "ccccccc", "scccccs", ".ccccc.", ".pp.pp.", ".pp.pp.", ".kk.kk."],
+# Avatares de los socios: la misma plantilla de persona (7x12) con sus colores
+# y complementos. Así, más adelante, cada socio podrá combinar las piezas.
+AVDEF = {
+    "agricultora": dict(h="#6E4A2C", s=SKIN, c="#4F833B", C="#3A6229", p="#3D4A5C", k="#3B2F25"),
+    "agricultor": dict(h="#D9B47E", s="#D9A07A", c="#3D6E93", C="#2E5574", p="#5A4A3C", k="#3B2F25", hat=True),
+    "pastora": dict(h="#2B2B2B", s=SKIN, c="#B24E2B", C="#8A3A20", p="#5A4A3C", k="#3B2F25", staff=True),
+    "apicultor": dict(h="#4A5360", s=SKIN, c="#F4F1E8", C="#D9D0BE", p="#D9D0BE", k="#3B2F25", hat=True),
+    "nino": dict(h="#B8681E", s=SKIN, c="#D9A441", C="#B08330", p="#3D6E93", k="#B24E2B"),
+    "tecnica": dict(h="#3B2F25", s="#C98E62", c="#6B4E8F", C="#523A70", p="#2E3540", k="#26261F"),
+    "abuelo": dict(h="#B9B4A6", s=SKIN, c="#7A5634", C="#5E4127", p="#4A3B2E", k="#26261F", staff=True),
+    "ciclista": dict(h="#F2C94C", s=SKIN, c="#C44A3A", C="#8E3328", p="#26261F", k="#26261F", hat=True),
 }
-AVPAL = {
-    "agricultora": {"h": "#6E4A2C", "s": SKIN, "c": "#4F833B", "p": "#3D4A5C", "k": "#3B2F25"},
-    "agricultor": {"h": "#D9B47E", "s": "#D9A07A", "c": "#3D6E93", "p": "#5A4A3C", "k": "#3B2F25"},
-    "pastora": {"h": "#2B2B2B", "s": SKIN, "c": "#B24E2B", "p": "#5A4A3C", "k": "#3B2F25", "t": "#8A5E37"},
-    "apicultor": {"w": "#F4F1E8", "m": "#4A5360", "s": SKIN, "p": "#D9D0BE", "k": "#3B2F25"},
-    "nino": {"h": "#B8681E", "s": SKIN, "c": "#D9A441", "p": "#3D6E93", "k": "#B24E2B"},
-    "tecnica": {"h": "#3B2F25", "s": "#C98E62", "c": "#6B4E8F", "b": "#F3EAD6", "p": "#2E3540", "k": "#26261F"},
-    "abuelo": {"h": "#6B6654", "s": SKIN, "w": "#FFFFFF", "c": "#7A5634", "p": "#4A3B2E", "k": "#26261F", "t": "#8A5E37"},
-    "ciclista": {"y": "#F2C94C", "s": SKIN, "c": "#C44A3A", "p": "#26261F", "k": "#26261F"},
-}
+AV = {}
+AVPAL = {}
+for _k, _d in AVDEF.items():
+    _hat = _d.pop("hat", False); _staff = _d.pop("staff", False)
+    _frames, _pal = persona(**_d, hat=_hat, staff=_staff)
+    AV[_k] = _frames[0]
+    AVPAL[_k] = _pal
 
 
 def save(a, path):

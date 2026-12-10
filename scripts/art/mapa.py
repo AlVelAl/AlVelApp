@@ -33,7 +33,8 @@ MUNIS = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "mun
 LAT_O, LNG_O = 37.70, -2.50
 KX = 111.32 * math.cos(math.radians(LAT_O))  # km por grado de longitud
 KY = 110.95                                  # km por grado de latitud
-S = 40.0         # píxeles por km (en horizontal)
+S = 64.0         # píxeles por km (en horizontal)
+TER = 35.0       # altura de cada bancal (m): el relieve se dibuja en escalones
 K = 0.62         # cuánto se «aplasta» el suelo al verlo inclinado
 EXAG = 3.6       # exageración del relieve
 H0 = 900.0       # cota (m) que queda «a ras» del papel
@@ -384,7 +385,7 @@ def main(out_dir, proj_path):
         pr = h32(bid, bid // 7, 5); pr2 = h32(bid, bid // 3, 9); pr3 = h32(bid, bid // 11, 21)
         along = Uf * np.cos(pang) + Vf * np.sin(pang)
         across = -Uf * np.sin(pang) + Vf * np.cos(pang)
-        camino = margin & (h32(bid, bid // 5, 31) > 0.86)
+        camino = (edge_w < 2.2 / TU) & (h32(bid, bid // 5, 31) > 0.84)
         # cultivo de cada parcela según la comarca y la cota
         nordeste = (lat > 37.93) & (lnr > -2.05)
         bajo = e < 850
@@ -443,24 +444,24 @@ def main(out_dir, proj_path):
         spr_u.append(Uf[m]); spr_v.append(Vf[m]); spr_k.append(np.full(m.sum(), 20, np.uint8))
         # lindes y caminos
         m = cul & margin
-        col[m] = col[m] * 0.62 + np.array(hex2rgb("#55602E"), np.float32) * 0.38
+        col[m] = col[m] * 0.45 + np.array(hex2rgb("#4A5428"), np.float32) * 0.55
         # el otro lado de la linde, un poco más claro (efecto de bancal)
         m2 = cul & ~margin & (edge_w < 2.2 / TU) & (q1_side > 0)
         col[m2] = np.clip(col[m2] * 1.07, 0, 255)
-        col[camino & cul] = pick(hexs("#E3CFA4", "#D9C394"), speck)[camino & cul]
+        col[camino & cul] = pick(hexs("#E4CA84", "#DCC07A", "#E9D290"), speck)[camino & cul]
         # setos y lindes arboladas en algunas parcelas (biodiversidad)
-        seto = cul & margin & ~camino & (h32(bid, bid // 13, 47) > 0.72) & (speck > 0.55)
-        spr_u.append(Uf[seto]); spr_v.append(Vf[seto]); spr_k.append(np.where(speck[seto] > 0.8, 5, 6).astype(np.uint8))
+        seto = cul & margin & ~camino & (h32(bid, bid // 13, 47) > 0.80) & (speck > 0.80)
+        spr_u.append(Uf[seto]); spr_v.append(Vf[seto]); spr_k.append(np.where(speck[seto] > 0.93, 9, 6).astype(np.uint8))
         # dehesa y pastos con encinas
         m = c == DEHESA
         col[m] = pick(PAL["pasto"], nz_f)[m]
-        tr = m & (speck > 0.965)
-        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 5, np.uint8))
+        tr = m & (speck > 0.978)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.where(speck[tr] > 0.992, 5, 9).astype(np.uint8))
         # monte
         m = c == BOSQUE
         col[m] = pick(PAL["bosque"], nz_f)[m]
-        tr = m & (speck > 0.80)
-        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.where(h32((Uf[tr] * 977).astype(np.int64), 3, 3) > 0.25, 4, 5).astype(np.uint8))
+        tr = m & (speck > 0.87)
+        spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.where(h32((Uf[tr] * 977).astype(np.int64), 3, 3) > 0.3, 4, 5).astype(np.uint8))
         m = c == MATORRAL
         col[m] = pick(PAL["mat"], nz_f)[m]
         col[m & (speck > 0.80)] *= 0.82
@@ -498,18 +499,30 @@ def main(out_dir, proj_path):
         col[rip] = hex2rgb("#9CD3F5")
         # ríos, ramblas y riberas
         col[riber] = pick(PAL["ribera"], nz_f)[riber]
-        tr = riber & (speck > 0.90)
+        tr = riber & (speck > 0.93)
         spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 8, np.uint8))
         col[rambla] = pick(hexs("#E4D6B6", "#D8C8A4", "#EADFC4"), speck)[rambla]
         col[is_river] = pick(PAL["agua"], nz_f)[is_river]
         col[is_river & (speck > 0.9)] = hex2rgb("#8FCBF2")
+        # orillas: borde oscuro en la tierra y espuma clara en el agua
+        wat = (c == AGUA) | is_river
+        nb = np.zeros_like(wat)
+        for sh_ in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            nb |= np.roll(wat, sh_[1], axis=sh_[0])
+        allw = wat.copy()
+        for sh_ in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            allw &= np.roll(wat, sh_[1], axis=sh_[0])
+        bank = nb & ~wat & inside
+        col[bank] = col[bank] * 0.45 + np.array(hex2rgb("#3E3220"), np.float32) * 0.55
+        foam = wat & ~allw
+        col[foam] = hex2rgb("#A8DBF7")
         # pueblos y polígonos
         urb = urban & inside & (c != AGUA)
         col[urb] = pick(PAL["pueblo"], speck)[urb]
         pol = poli & inside & ~urb & (c != AGUA)
         col[pol] = pick(PAL["poli"], speck)[pol]
         # casas: rejilla de manzanas con calles
-        hs = 0.15
+        hs = 0.17
         gx_ = np.mod(Uf + 0.5 * np.floor(Vf / hs) * hs, hs) < 1.0 / TU
         gy_ = np.mod(Vf, hs) < 1.0 / TV
         tr = urb & gx_ & gy_ & (speck < 0.92)
@@ -518,7 +531,7 @@ def main(out_dir, proj_path):
         tr = pol & gx2 & gy2
         spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 12, np.uint8))
         # cortijos sueltos por el campo
-        tr = (cul | (c == DEHESA)) & (speck > 0.99985) & ~margin
+        tr = (cul | (c == DEHESA)) & (speck > 0.99994) & ~margin
         spr_u.append(Uf[tr]); spr_v.append(Vf[tr]); spr_k.append(np.full(tr.sum(), 11, np.uint8))
 
         # clases finas
@@ -529,7 +542,7 @@ def main(out_dir, proj_path):
         # sombreado del relieve con tramado ordenado
         yy = np.arange(r0, r1)[:, None] % 4; xx = np.arange(TW)[None, :] % 4
         q = np.clip(sh, 0.55, 1.35)
-        qd = np.round((q - 1) * 6 + (BAYER4[yy, xx] - 0.5) * 0.55) / 6 + 1   # bandas planas, tramado solo en el borde
+        qd = np.round((q - 1) * 6 + (BAYER4[yy, xx] - 0.5) * 0.2) / 6 + 1   # bandas planas, tramado solo en el borde
         qd = np.where((cc == AGUA) | (cc == RIO), 1.0, qd)
         col = np.clip(col * qd[..., None], 0, 255)
         tex[r0:r1] = col.astype(np.uint8)
@@ -572,54 +585,63 @@ def main(out_dir, proj_path):
         su, sv, sk = su[keep], sv[keep], sk[keep]
     del road_mask
 
-    # ---------------- sprites -------------------------------------------------
+    # ---------------- sprites (pixel art con contorno oscuro) ----------------
     SPR = {}
-    G1 = {"a": "#62904A", "b": "#466F35", "c": "#335426", "d": "#20351A", "t": "#5A3D25"}
-    SPR[4] = [  # pino
-        sprite(["..a..", ".aab.", ".abc.", "aabbc", "abbcc", ".bcd.", "..t.."], G1),
-        sprite(["..a..", ".abc.", "aabbc", ".bcd.", "..t.."], G1),
-        sprite([".a..", "aabc", "abcd", ".bd.", ".t.."], G1),
+    O = "#1E2A14"   # contorno de la vegetación
+    TR = "#5A3D25"  # tronco
+    PINO_P = {"o": O, "a": "#6F9F4C", "b": "#4C7A36", "c": "#355A27", "t": TR}
+    SPR[4] = [  # pinos
+        sprite(["...o...", "..oao..", "..oabo.", ".oaabo.", ".oabcco", "oaabcco", ".obbco.", "oabbcco", "ooooooo", "...t..."], PINO_P),
+        sprite(["..o..", ".oao.", ".oabo", "oaabo", "oabco", ".obo.", "oabco", "ooooo", "..t.."], PINO_P),
+        sprite([".ooooo.", "oaabbo.", "oabbbco", "obbbcco", "obcccco", ".ooooo.", "...t..."], PINO_P),
     ]
-    G2 = {"a": "#8FAE5A", "b": "#6C8C40", "c": "#4F6B30", "d": "#384D22", "t": "#5A3D25"}
-    SPR[5] = [  # encina
-        sprite([".ab.", "abbc", "bbcd", ".cd.", "..t."], G2),
-        sprite([".aab.", "abbbc", "abbcd", ".ccd.", "..t.."], G2),
+    ENC = {"o": O, "a": "#9BC25A", "b": "#6E9A3C", "c": "#4A732B", "t": TR}
+    SPR[5] = [  # encinas y árboles de copa redonda
+        sprite(["..ooooo..", ".oaaabbo.", "oaaabbbco", "oaabbbbco", "obbbbbcco", "obbbbccco", ".occccco.", "..ooooo..", "....t....", "....t...."], ENC),
+        sprite([".oooo.", "oaabbo", "oabbco", "obbcco", ".oooo.", "..t..."], ENC),
+        sprite(["..oooo.", ".oaabbo", "oaabbco", "oabbcco", "obbccco", ".ooooo.", "...t..."], ENC),
     ]
-    SH = "#7A6A44"   # sombra en el suelo
-    SPR[1] = [sprite([".a..", "abc.", ".cs."], {"a": "#9DBB64", "b": "#719140", "c": "#526E2E", "s": SH}),
-              sprite(["ab.", "bcs"], {"a": "#98B660", "b": "#6C8C3E", "c": "#4E6A2C", "s": SH})]   # almendro
-    SPR[3] = [sprite([".a..", "abc.", ".ts."], {"a": "#FFFFFF", "b": "#F4D6E2", "c": "#D9A9BC", "t": "#6B4A30", "s": SH}),
-              sprite(["ab.", "bcs"], {"a": "#FFF6FA", "b": "#EEC4D4", "c": "#C99AAE", "s": SH})]   # almendro en flor
-    SPR[2] = [sprite([".ab.", "abc.", ".ts."], {"a": "#B6C394", "b": "#899B68", "c": "#66764A", "t": "#6B5236", "s": SH}),
-              sprite(["ab.", "bcs"], {"a": "#ADBB8A", "b": "#7F915E", "c": "#5E6E44", "s": SH})]  # olivo
-    SPR[6] = [sprite(["ab"], {"a": "#7F8C4B", "b": "#5B6834"}), sprite([".a", "ab"], {"a": "#86924F", "b": "#5E6A36"})]  # mata
-    SPR[7] = [sprite([".ab", "abc"], {"a": "#D8D2C4", "b": "#B0A898", "c": "#857D6E"})]  # roca
-    SPR[8] = [sprite(["a", "a", "b", "b", "t"], {"a": "#A9C255", "b": "#7E9C3C", "t": "#6B5236"}),
-              sprite(["a.", "ab", "ab", "bb", ".t"], {"a": "#B9C964", "b": "#86A142", "t": "#6B5236"})]  # chopo
-    HOUSE = {"r": "#D06A40", "R": "#A9502F", "s": "#8A3E25", "w": "#FBF7EC", "W": "#DCD3C0", "d": "#6E5038", "v": "#5E7FA0"}
+    SPR[9] = [SPR[5][1], SPR[5][2]]   # árboles pequeños de linde y de pasto
+    ALM = {"o": "#2C3A1C", "a": "#A9C86C", "b": "#7AA048", "c": "#557A32", "t": TR}
+    SPR[1] = [sprite([".ooo.", "oabbo", "obbco", ".ooo.", "..t.."], ALM),
+              sprite(["ooo.", "oabo", "obco", "ooo.", ".t.."], ALM)]   # almendro
+    FLOR = {"o": "#7A5A66", "a": "#FFFFFF", "b": "#F6D8E4", "c": "#DDAABD", "t": TR}
+    SPR[3] = [sprite([".ooo.", "oabbo", "obbco", ".ooo.", "..t.."], FLOR),
+              sprite(["ooo.", "oabo", "obco", "ooo.", ".t.."], FLOR)]   # almendro en flor
+    OLI = {"o": "#33402A", "a": "#C6D0A4", "b": "#93A46E", "c": "#6C7C4E", "t": "#6B5236"}
+    SPR[2] = [sprite([".ooo.", "oaabo", "obbco", ".ooo.", "..t.."], OLI),
+              sprite([".oo.", "oabo", "obco", ".tt."], OLI)]  # olivo
+    MATA = {"o": "#2E3A1E", "a": "#94A158", "b": "#6E7A3E"}
+    SPR[6] = [sprite([".oo.", "oabo", "oooo"], MATA), sprite(["oo.", "abo", "ooo"], MATA)]  # mata
+    SPR[7] = [sprite([".ooo.", "oaabo", "oabbo", "ooooo"], {"o": "#3A352E", "a": "#D8D2C4", "b": "#A39B8B"})]  # roca
+    CHO = {"o": O, "a": "#BFD46A", "b": "#8DAA45", "t": TR}
+    SPR[8] = [sprite([".o.", "oao", "oao", "oabo"[:3], "obo", "obo", "ooo", ".t."], CHO),
+              sprite([".oo.", "oaao", "oabo", "oabo", "obbo", ".oo.", "..t."], CHO)]  # chopo
+    HOUSE = {"o": "#3A2418", "r": "#D9724A", "R": "#B0553A", "s": "#7E3A22", "w": "#FFFBF0", "W": "#D9CFBC", "d": "#6E5038", "v": "#4F78A0"}
     SPR[10] = [
-        sprite(["rrrrR", "rrrRR", "sssss", "wwwwW", "wdwvW"], HOUSE),
-        sprite(["rrrR", "rrRR", "ssss", "wwwW", "wvdW"], HOUSE),
-        sprite([".rrrR.", "rrrrRR", "ssssss", "wvwwvW", "wwdwwW"], HOUSE),
-        sprite(["rrR", "sss", "wwW", "wdW"], HOUSE),
-        sprite(["rrrrR", "rrrRR", "sssss", "wvwvW", "wwwwW", "wdwwW"], HOUSE),
+        sprite(["..oooooo..", ".orrrrrRo.", "orrrrrrRRo", "osssssssso", "owwwwwwWWo", "owvwwdwWWo", "owwwwdwWWo", "oooooooooo"], HOUSE),
+        sprite([".oooooo.", "orrrrrRo", "orrrrRRo", "ossssssso"[:8], "owwwwWWo", "owvwdwWo", "oooooooo"], HOUSE),
+        sprite(["...oooooooo..", "..orrrrrrrRo.", ".orrrrrrrrRRo", "osssssssssss" + "o", "owwvwwwvwwWWo", "owwwwwdwwwWWo", "ooooooooooooo"], HOUSE),
+        sprite([".oooo.", "orrrRo", "ossss" + "o", "owwWWo", "owdWWo", "oooooo"], HOUSE),
     ]
-    SPR[11] = [  # cortijo con su era
-        sprite(["rrrrrrR..", "rrrrrRR..", "sssssss..", "wwvwwdWrR", "wwwwwwWwW"], HOUSE),
-        sprite(["..rrrR", ".rrrRR", "rssssss", "rwwvwwW", "swwdwwW"], HOUSE),
+    SPR[11] = [  # cortijos con corral
+        sprite(["..oooooooo.....", ".orrrrrrrRo....", "orrrrrrrrRRoooo", "osssssssssssrRo", "owwvwwdwwvWWwWo", "owwwwwdwwwWWwWo", "ooooooooooooooo"], HOUSE),
+        sprite(["....oooooo", "...orrrrRo", "oooorrrRRo", "orRosssss" + "o", "owWowvwdWo", "owWowwwdWo", "oooooooooo"], HOUSE),
     ]
-    SPR[12] = [sprite(["gggggggG", "gggggggG", "hhhhhhhh", "kkkkkkkK", "kdkkkkdK"],
-                      {"g": "#9FB0BE", "G": "#7F909E", "h": "#6A7884", "k": "#D9D6CC", "K": "#B9B5AA", "d": "#5D6670"})]
-    SPR[13] = [sprite(["..c..", ".rRr.", ".wwW.", ".wvW.", "rrwWrR", "rwwWWR", "sssssss", "wwwwwwW", "wvwdwvW"],
-                      {**HOUSE, "c": "#6B6654"})]   # iglesia
-    SPR[20] = [sprite(["ab"], {"a": "#F0D27A", "b": "#C9A54E"})]   # bala de paja
-    SPR[21] = [sprite(["a", "b"], {"a": "#FFFFFF", "b": "#D6CFC2"})]  # chimenea de cueva
+    NAVE = {"o": "#2E3238", "g": "#A9B8C6", "G": "#8394A4", "h": "#5E6B78", "k": "#E2DED4", "K": "#BDB8AC", "d": "#596470"}
+    SPR[12] = [sprite(["oooooooooooooo", "ogggggggggggGo", "ogggggggggggGo", "ohhhhhhhhhhhho", "okkkkkkkkkkkKo", "okddkkkkkddkKo", "oooooooooooooo"], NAVE)]
+    SPR[13] = [sprite(["....oo....", "...oco....", "..orRRo...", "..owwWo...", "..owvWo...", "..owwWoooo", ".orrRRrrRo", "orrrrrrrRRo"[:10], "ossssssss" + "o", "owwvwdwvWo", "owwwwdwwWo", "oooooooooo"],
+                      {**HOUSE, "c": "#E0C45A"})]   # iglesia con campanario
+    SPR[20] = [sprite(["ooo", "oab", "ooo"], {"o": "#5A4320", "a": "#F2D57E", "b": "#C9A54E"})]   # bala de paja
+    SPR[21] = [sprite(["oo", "ao", "bo"], {"o": "#5A5045", "a": "#FFFFFF", "b": "#D6CFC2"})]  # chimenea de cueva
 
     # ---------------- dibujo: columnas, de delante (sur) hacia atrás ----------
     img = np.zeros((HS, WS, 4), np.uint8)
     zimg = np.zeros((HS, WS), np.uint8)
     STRATA = hexs("#8B5E3A", "#9A6A42", "#7D5233", "#A57650", "#6E4A2E")
     TOPSOIL = np.array(hex2rgb("#5D6B35"), np.float32)
+    TIERRAW = hexs("#9C6B44", "#93633F", "#A6754C", "#8C5E3A", "#9C6B44", "#A06E47", "#8A5B38")
+    ROCAW = hexs("#8E8070", "#7E7062", "#9A8C7B", "#74685A", "#887A6A")
     CLIFF = 0.45 * EXAG * S   # 450 m de corte de tierra
     dvs = 0.5 / (S * K)
     vsteps = np.arange(v0, v1, dvs)
@@ -645,7 +667,7 @@ def main(out_dir, proj_path):
             if not ok.any():
                 continue
             fr = (GRID["lat1"] - (LAT_O + vv / KY)) / step
-            h = bilinear(elev, fc, np.full(nc, fr))
+            h = np.floor(bilinear(elev, fc, np.full(nc, fr)) / TER) * TER
             ytop = -vv * S * K - (h - H0) / 1000 * EXAG * S + OY
             yb = np.floor(ytop + CLIFF).astype(np.int32)   # el corte del borde, de alto fijo
             lim = np.minimum(ycur, yb)
@@ -674,10 +696,11 @@ def main(out_dir, proj_path):
                     band = np.clip(((yy - y0c[sel]) / (0.09 * EXAG * S)).astype(int), 0, 60) % len(STRATA)
                     st = STRATA[band] * (0.92 + 0.1 * (BAYER4[yy % 4, (cs + c0) % 4] > 0.5))[:, None]
                     edge = is_edge[sel]
-                    face = tc[sel] * 0.72
-                    # caras altas (barrancos y laderas muy fuertes): tierra y roca
-                    if d > 4:
-                        face = face * 0.7 + st * 0.3
+                    # corte de cada bancal: un labio oscuro y la pared de tierra o roca
+                    zs = zc[sel]
+                    wall = np.where((zs == 1)[:, None], ROCAW[(cs + c0 + d // 3) % len(ROCAW)], TIERRAW[(cs + c0) % len(TIERRAW)])
+                    wall = wall * (0.92 + 0.1 * (BAYER4[yy % 4, (cs + c0) % 4] > 0.5))[:, None]
+                    face = np.where(d == 2, tc[sel] * 0.42, wall)
                     colr = np.where(edge[:, None], np.where(d < 4, TOPSOIL, st), face)
                     zz = np.where(edge, 0, zc[sel])
                 simg[yy, cs, :3] = np.clip(colr, 0, 255).astype(np.uint8)
@@ -691,7 +714,7 @@ def main(out_dir, proj_path):
             uo, vo, ko = su[selo], sv[selo], sk[selo]
             fro = (GRID["lat1"] - (LAT_O + vo / KY)) / step
             fco = (LNG_O + uo / KX - GRID["lng0"]) / step
-            ho = bilinear(elev, fco, fro)
+            ho = np.floor(bilinear(elev, fco, fro) / TER) * TER
             xo = uo * S + OX - c0
             yo = -vo * S * K - (ho - H0) / 1000 * EXAG * S + OY
             ordn = np.argsort(-vo)
@@ -722,7 +745,7 @@ def main(out_dir, proj_path):
     if os.path.isdir(tdir):
         shutil.rmtree(tdir)
     levels = []
-    for f in (1, 2):
+    for f in (1, 2, 4):
         im = full if f == 1 else full.reduce(f)
         os.makedirs(os.path.join(tdir, str(f)), exist_ok=True)
         cols_ = math.ceil(im.width / TILE); rows_ = math.ceil(im.height / TILE)
@@ -736,10 +759,10 @@ def main(out_dir, proj_path):
                 have.append(f"{tx}_{ty}")
         levels.append({"f": f, "cols": cols_, "rows": rows_, "w": im.width, "h": im.height, "tiles": have})
         log("nivel", f, cols_, rows_, len(have))
-    base = full.reduce(4)
+    base = full.reduce(8)
     base.save(os.path.join(out_dir, "mapa-base.webp"), "WEBP", lossless=True, method=6)
     # zonas a 1/4
-    zq = zimg[::4, ::4]
+    zq = zimg[::8, ::8]
     ZC = {1: (46, 125, 50), 2: (217, 164, 65), 3: (154, 65, 36)}
     for old in ("zona-mixta.png",):
         if os.path.exists(os.path.join(out_dir, old)):
@@ -754,7 +777,7 @@ def main(out_dir, proj_path):
     tcoarse = terr[::k, ::k]
     proj_data = {
         "latO": LAT_O, "lngO": LNG_O, "kx": KX, "ky": KY, "s": S, "k": K, "exag": EXAG, "h0": H0,
-        "ox": OX, "oy": OY, "width": WS, "height": HS, "tile": TILE, "base": 4,
+        "ox": OX, "oy": OY, "width": WS, "height": HS, "tile": TILE, "base": 8,
         "levels": levels,
         "grid": {"lat1": GRID["lat1"], "lng0": GRID["lng0"], "step": GRID["step"] * k,
                  "rows": int(coarse.shape[0]), "cols": int(coarse.shape[1]),
