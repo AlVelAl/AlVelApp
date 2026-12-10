@@ -5,13 +5,13 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { AnnouncementCard } from "@/components/avisos/AnnouncementCard";
 import { getAnnouncements, getMunicipalities, getSessionUser, getSettings, getUserSettings } from "@/lib/data";
-import { getMachines, getMyCallReminders } from "@/lib/data-fase3";
+import { getMachineBusy, getMachines, getMyCallReminders } from "@/lib/data-fase3";
+import { MachineBooking } from "@/components/fase3/MachineBooking";
 import { SERVICES, type ServiceId } from "@/lib/services";
-import { REQUESTABLE_SERVICES, type Announcement, type RequestableService } from "@/lib/types";
+import { ADVICE_ART, ADVICE_TOPICS, REQUESTABLE_SERVICES, type AdviceTopic, type Announcement, type RequestableService } from "@/lib/types";
 import { RequestForm } from "@/components/fase3/RequestForm";
 import { CallCard, daysLeft } from "@/components/fase3/CallCard";
 import { setNotifyCalls } from "@/lib/actions/fase3";
-import { municipalityName } from "@/lib/format";
 
 export async function generateMetadata({
   params,
@@ -41,10 +41,13 @@ function sortCalls(list: Announcement[]) {
 /** Ficha de un servicio de AlVelAl: qué es y cómo pedirlo desde la app. */
 export default async function ServicioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; servicio: string }>;
+  searchParams: Promise<{ tema?: string }>;
 }) {
   const { locale, servicio } = await params;
+  const { tema } = await searchParams;
   setRequestLocale(locale);
   const s = SERVICES.find((x) => x.id === servicio);
   if (!s) notFound();
@@ -61,16 +64,30 @@ export default async function ServicioPage({
     getMunicipalities(),
   ]);
   const requestable = (REQUESTABLE_SERVICES as string[]).includes(s.id);
-  const [userSettings, following] = await Promise.all([
+  const [userSettings, following, busy] = await Promise.all([
     user ? getUserSettings(user.id) : Promise.resolve(null),
     s.id === "convocatorias" ? getMyCallReminders(user?.id ?? null) : Promise.resolve([]),
+    s.id === "maquinaria" ? getMachineBusy() : Promise.resolve([]),
   ]);
   const tc = await getTranslations("convocatorias");
   const requestBlock = requestable ? (
-    <section id="solicitar" className="flex scroll-mt-4 flex-col gap-3">
-      <h2 className="font-pixel text-[20px]">{tr(`title.${s.id as RequestableService}`)}</h2>
+    <section id="solicitar" className="flex scroll-mt-4 flex-col gap-3 border-t-[1.5px] border-linea pt-5">
+      <h2 className="font-pixel text-[21px]">{tr(`title.${s.id as RequestableService}`)}</h2>
       <p className="text-[16px]">{tr(`intro.${s.id as RequestableService}`)}</p>
-      {user?.profile ? (
+      {s.id === "maquinaria" ? (
+        <>
+          {user?.profile?.blocked_at ? <p className="rounded-xl bg-tierra-suave p-3 text-[15px]">{tr("blocked")}</p> : null}
+          <MachineBooking
+            machines={machines}
+            busy={busy}
+            loggedIn={Boolean(user?.profile)}
+            blocked={Boolean(user?.profile?.blocked_at)}
+            municipalities={municipalities}
+            defaultMunicipality={user?.profile?.municipality_id ?? null}
+            defaultPhone={userSettings?.phone_default ?? null}
+          />
+        </>
+      ) : user?.profile ? (
         user.profile.blocked_at ? (
           <p className="rounded-xl bg-tierra-suave p-3 text-[15px]">{tr("blocked")}</p>
         ) : (
@@ -80,10 +97,11 @@ export default async function ServicioPage({
             municipalities={municipalities}
             defaultMunicipality={user.profile.municipality_id}
             defaultPhone={userSettings?.phone_default ?? null}
+            defaultTopic={(ADVICE_TOPICS as readonly string[]).includes(tema ?? "") ? (tema as AdviceTopic) : undefined}
           />
         )
       ) : (
-        <div className="pixel-box flex flex-col gap-2 bg-papel p-4">
+        <div className="flex flex-col gap-2">
           <p className="text-[16px]">{tr("guest")}</p>
           <Link href={`/entrar?next=/servicios/${s.id}`} className="self-start rounded-xl bg-oliva px-4 py-2.5 font-bold text-crema">
             {tr("signIn")}
@@ -111,15 +129,11 @@ export default async function ServicioPage({
           <PixelIcon name="back" px={2} color="#3E5C2F" />
           {t("back")}
         </Link>
-        <section className="pixel-box flex flex-col items-center gap-3 bg-papel px-5 py-6 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/art/burbuja-${s.id}.png`}
-            alt=""
-            width={114}
-            height={114}
-            className="pixelated"
-          />
+        {/* Presentación del servicio, integrada en la página (sin recuadro) */}
+        <section className="flex flex-col gap-4">
+          {s.id === "ciar" ? (
+            <p className="font-pixel text-[20px] leading-snug text-oliva">{t("ciar.tagline")}</p>
+          ) : null}
           {s.id === "certificacion" ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -127,30 +141,56 @@ export default async function ServicioPage({
               alt={t("certificacion.logoAlt")}
               width={346}
               height={113}
-              className="h-auto w-[min(80%,240px)]"
+              className="h-auto w-[min(70%,220px)]"
             />
           ) : null}
-          {s.id === "ciar" ? (
-            <p className="max-w-md font-bold italic text-oliva">{t("ciar.tagline")}</p>
+          <p className="text-[19px] leading-relaxed">{t(`${s.id}.text`)}</p>
+          {s.id !== "asesoramiento" ? (
+            <ul className="grid gap-x-6 gap-y-2.5 text-[16px] sm:grid-cols-2">
+              {points.map((p) => (
+                <li key={p} className="flex gap-2.5">
+                  <span className="mt-1 shrink-0">
+                    <PixelIcon name="check" px={2} color="#3E5C2F" />
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
           ) : null}
-          <p className="max-w-md text-[17px] leading-relaxed">
-            {t(`${s.id}.text`)}
-          </p>
-          <ul className="flex w-full max-w-md flex-col gap-2 text-left text-[16px]">
-            {points.map((p) => (
-              <li key={p} className="flex gap-2">
-                <span className="mt-1 shrink-0">
-                  <PixelIcon name="check" px={2} color="#3E5C2F" />
-                </span>
-                {p}
-              </li>
-            ))}
-          </ul>
         </section>
+
+        {s.id === "asesoramiento" ? (
+          <section className="flex flex-col gap-4">
+            <h2 className="font-pixel text-[21px]">{t("asesoramiento.topicsTitle")}</h2>
+            <div className="grid gap-6 sm:grid-cols-2">
+              {ADVICE_TOPICS.map((k) => (
+                <article key={k} className="flex flex-col gap-2">
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/art/burbuja-${ADVICE_ART[k]}.png`} alt="" width={76} height={76} className="pixelated shrink-0" />
+                    <h3 className="font-pixel text-[20px] leading-tight text-oliva">{t(`asesoramiento.topics.${k}.title`)}</h3>
+                  </div>
+                  <p className="text-[16px] leading-relaxed">{t(`asesoramiento.topics.${k}.text`)}</p>
+                  <ul className="flex flex-col gap-1.5 text-[15px]">
+                    {(t.raw(`asesoramiento.topics.${k}.points`) as string[]).map((p) => (
+                      <li key={p} className="flex gap-2">
+                        <span className="mt-1 shrink-0"><PixelIcon name="check" px={1.5} color="#3E5C2F" /></span>
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={`/servicios/asesoramiento?tema=${k}#solicitar`} className="self-start pt-1 font-bold text-oliva underline underline-offset-4">
+                    {t("asesoramiento.askThis")}
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {s.id === "convocatorias" ? (
           <section className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2 rounded-2xl bg-ocre-suave p-4">
+            <div className="flex flex-col gap-2 border-l-[4px] border-[#9A6A12] pl-3">
               <p className="font-bold">{tc("newTitle")}</p>
               <p className="text-[15px]">{tc("newText")}</p>
               {user ? (
@@ -193,7 +233,7 @@ export default async function ServicioPage({
           <>
             <section className="grid gap-3 sm:grid-cols-3">
               {(t.raw("ciar.pillars") as { title: string; text: string }[]).map((p) => (
-                <div key={p.title} className="rounded-2xl border-[1.5px] border-linea bg-papel p-4 text-center">
+                <div key={p.title} className="flex flex-col gap-1 border-t-[3px] border-oliva pt-2">
                   <h2 className="font-pixel text-[19px] text-oliva">{p.title}</h2>
                   <p className="text-[15px]">{p.text}</p>
                 </div>
@@ -215,7 +255,7 @@ export default async function ServicioPage({
                 ))}
               </ul>
             </section>
-            <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-linea bg-papel p-4">
+            <section className="flex flex-col gap-2">
               <h2 className="font-pixel text-[20px]">{t("ciar.labTitle")}</h2>
               <p className="text-[16px]">{t("ciar.labText")}</p>
               <p className="text-[14px] text-gris">{t("ciar.labFunding")}</p>
@@ -223,41 +263,11 @@ export default async function ServicioPage({
           </>
         ) : null}
 
-        {s.id === "maquinaria" ? (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-pixel text-[20px]">{tr("machines.title")}</h2>
-            {machines.length ? (
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {machines.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-1 rounded-2xl border-[1.5px] border-linea bg-papel p-3">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold">{m.name}</span>
-                      <span className={`rounded-md border-[1.5px] px-1.5 text-[12px] font-bold ${m.available ? "border-oliva text-oliva" : "border-tierra text-tierra"}`}>
-                        {m.available ? tr("machines.available") : tr("machines.busy")}
-                      </span>
-                    </span>
-                    {m.description ? <span className="text-[15px] text-gris">{m.description}</span> : null}
-                    {m.municipality_id ? (
-                      <span className="flex items-center gap-1 text-[14px]">
-                        <PixelIcon name="pin" px={1.5} color="#3E5C2F" />
-                        {municipalityName(municipalities, m.municipality_id)}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel p-4 text-center text-gris">{tr("machines.none")}</p>
-            )}
-            <p className="text-[14px] text-gris">{tr("machines.calendarSoon")}</p>
-          </section>
-        ) : null}
-
         {requestBlock}
 
         {s.id === "ciar" ? (
-          <section className="flex flex-col gap-2 rounded-2xl bg-ocre-suave p-4">
-            <h2 className="font-pixel text-[19px]">{t("ciar.visitTitle")}</h2>
+          <section className="flex flex-col gap-2 border-t-[1.5px] border-linea pt-5">
+            <h2 className="font-pixel text-[20px]">{t("ciar.visitTitle")}</h2>
             <p className="text-[16px]">{t("ciar.visitText")}</p>
             <p className="flex items-center gap-2 text-[16px] font-bold">
               <PixelIcon name="pin" px={2} color="#3E5C2F" />
@@ -271,7 +281,7 @@ export default async function ServicioPage({
             </a>
           </section>
         ) : (
-          <section className="flex flex-col gap-2 rounded-2xl bg-ocre-suave p-4">
+          <section className="flex flex-col gap-2 border-t-[1.5px] border-linea pt-5">
             <h2 className="font-pixel text-[19px]">{t(requestable ? "otherWayTitle" : "howTitle")}</h2>
             <p className="text-[16px]">{t(requestable ? "otherWayText" : s.id === "convocatorias" ? "callsHowText" : "howText")}</p>
             {contactHref ? (

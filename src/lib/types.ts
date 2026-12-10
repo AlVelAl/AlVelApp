@@ -185,6 +185,11 @@ export type ServiceRequest = {
   place: string | null;
   municipality_id: string | null;
   phone: string | null;
+  /** Reservas de maquinaria: primer y último día (AAAA-MM-DD). */
+  start_date?: string | null;
+  end_date?: string | null;
+  /** Asesoramiento: sobre qué. */
+  topic?: AdviceTopic | null;
   status: RequestStatus;
   reply: string | null;
   replied_at: string | null;
@@ -243,4 +248,15 @@ export type Company = {
   status: CompanyStatus;
   review_note: string | null;
   created_at: string;
+};
+
+/** Días ocupados de una máquina (sin datos de quién la tiene). */
+export type MachineBusy = { machine_id: number; start_date: string; end_date: string; status: "nueva" | "en_marcha" };
+
+export const ADVICE_TOPICS = ["agricultura_regenerativa", "zonas_naturales"] as const;
+export type AdviceTopic = (typeof ADVICE_TOPICS)[number];
+/** Logo de cada tipo de asesoramiento (en public/art). */
+export const ADVICE_ART: Record<AdviceTopic, string> = {
+  agricultura_regenerativa: "agricultura-regenerativa",
+  zonas_naturales: "zonas-naturales",
 };
