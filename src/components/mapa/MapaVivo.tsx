@@ -27,7 +27,7 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 7;
+const MAX_S = 16;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
