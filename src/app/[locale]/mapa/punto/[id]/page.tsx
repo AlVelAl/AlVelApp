@@ -31,7 +31,7 @@ export default async function MapPointPage({ params }: { params: Promise<{ local
   const related = KIND_LINK[p.kind];
   // Recorte del mapa alrededor del punto
   const { x, y } = project(p.lat, p.lng);
-  const Z = 0.6, BW = 320, BH = 180;
+  const Z = 1.5, BW = 320, BH = 180;
   return (
     <>
       <SectionHeader bubble="mapa" title={kind.name[lang]} subtitle={place ?? undefined} />
@@ -84,7 +84,7 @@ export default async function MapPointPage({ params }: { params: Promise<{ local
               className="pixelated absolute left-1/2 top-1/2 block"
               style={{
                 width: MAP_W * Z, height: MAP_H * Z,
-                backgroundImage: "url(/art/mapa/mapa-base.webp)", backgroundSize: "100% 100%",
+                backgroundImage: "url(/art/mapa/mapa.webp)", backgroundSize: "100% 100%",
                 transform: `translate(${-x * Z}px, ${-y * Z}px)`, imageRendering: "pixelated",
               }}
             />
