@@ -4,12 +4,14 @@ import P from "./proyeccion.json";
  * Proyección del mapa (la misma que scripts/art/mapa_iso.py): vista
  * isométrica con el norte arriba. En horizontal, A píxeles por km; en
  * vertical, la mitad. Cada bancal sube el terreno LP píxeles.
- * Pasa una latitud/longitud a píxeles del mapa (public/art/mapa/mapa.webp).
+ * Pasa una latitud/longitud a píxeles del mapa (public/art/mapa/t, a tamaño real).
  */
 
 const G = P.grid;
 export const MAP_W = P.width;
 export const MAP_H = P.height;
+/** Trozos del mapa a tamaño real (public/art/mapa/t/{col}_{fila}.webp) y la vista de lejos (mapa.webp, más pequeña). */
+export const MAP_TILES = P.tiles as { size: number; cols: number; rows: number; list: string };
 
 function ground(lat: number, lng: number) {
   const u = (lng - P.lngO) * P.kx;

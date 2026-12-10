@@ -4,6 +4,9 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { RETORNO_COLOR, type Retorno } from "@/lib/types";
+import { MAP_TILES } from "@/lib/mapa/projection";
+
+const TILE_SET = new Set(MAP_TILES.list.split(","));
 
 export type KindInfo = {
   name: string;
@@ -26,6 +29,8 @@ const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
 const MAX_S = 4;
+/** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
+const TILE_S = 0.3;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -192,7 +197,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 0.9; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.45; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -203,7 +208,7 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 1.3 : 1);
+      const s2 = Math.max(v.s, mobile ? 0.8 : 0.6);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -233,7 +238,8 @@ export function MapaVivo({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/mapa/mapa.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
           className="absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]"
-          style={{ width, height, imageRendering: s >= 1 ? "pixelated" : "auto" }} />
+          style={{ width, height, imageRendering: s >= 0.3 ? "pixelated" : "auto" }} />
+        {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
@@ -247,7 +253,7 @@ export function MapaVivo({
       >
         {/* Pueblos y lugares */}
         {true
-          ? towns.filter((tw) => tw.size >= (s >= 0.75 ? 1 : s >= 0.45 ? 2 : 3)).map((tw) => (
+          ? towns.filter((tw) => tw.size >= (s >= 0.38 ? 1 : s >= 0.22 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
@@ -550,4 +556,24 @@ function Nubes() {
       ))}
     </div>
   );
+}
+
+/** Los trozos del mapa a tamaño real que se ven ahora (y uno más alrededor). */
+function Trozos({ view, size }: { view: { s: number; x: number; y: number }; size: { w: number; h: number } }) {
+  const T = MAP_TILES.size;
+  const x0 = Math.floor(-view.x / view.s / T) - 1, x1 = Math.floor((size.w - view.x) / view.s / T) + 1;
+  const y0 = Math.floor(-view.y / view.s / T) - 1, y1 = Math.floor((size.h - view.y) / view.s / T) + 1;
+  const out: React.ReactNode[] = [];
+  for (let r = Math.max(0, y0); r <= Math.min(MAP_TILES.rows - 1, y1); r++) {
+    for (let c = Math.max(0, x0); c <= Math.min(MAP_TILES.cols - 1, x1); c++) {
+      const k = `${c}_${r}`;
+      if (!TILE_SET.has(k)) continue;
+      out.push(
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={k} src={`/art/mapa/t/${k}.webp`} alt="" draggable={false} decoding="async"
+          className="absolute" style={{ left: c * T, top: r * T, width: T, height: T, imageRendering: view.s >= 0.9 ? "pixelated" : "auto" }} />,
+      );
+    }
+  }
+  return <>{out}</>;
 }

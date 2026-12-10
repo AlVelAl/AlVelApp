@@ -22,15 +22,19 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mapa_vias import ROADS  # noqa: E402
-from mapa_rios import RIVERS, EMBALSES  # noqa: E402
+from mapa_rios import RIVERS, EMBALSES, RESERVOIR_POLYS  # noqa: E402
 import mapa_monumentos  # noqa: E402
 
-A = 27.0         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
-STEP = 80.0      # metros de cada bancal
-LP = 8           # píxeles de alto de cada bancal
+A = 54.0         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
+STEP = 50.0      # metros de cada bancal
+LP = 10           # píxeles de alto de cada bancal
 E0 = 400.0       # cota del bancal 0
-CLIFF = 48       # alto del corte de la isla
+CLIFF = 80       # alto del corte de la isla
 T0 = time.time()
+ZS = 2.0         # cuánto ha crecido el mapa respecto al de 27 px/km (separaciones)
+SS = 1.6         # cuánto han crecido los dibujos (árboles, casas…)
+TILE = 512       # trozos a tamaño real que carga la app
+OV = 4           # la vista de lejos (mapa.webp) es 4 veces más pequeña
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
 ALMENDRO, OLIVO, VINA, CEREAL, CEREAL_V, BARBECHO, LAVANDA, HUERTA, SALVIA, TOMILLO, ROMERO, AZAFRAN = range(1, 13)
@@ -84,6 +88,9 @@ def grass(x, gy, pal):
     off = int(hsh(gy, 3) * 5)
     k = (x + off) // 4
     r = hsh(k, gy, 7)
+    f = hsh(x, gy, 71)
+    if f > 0.9975 and pal[0] == G_BASE:
+        return rgb("#FFF6D8") if f > 0.9988 else rgb("#F4D040")
     if r < 0.16:
         return light
     if r < 0.30:
@@ -133,6 +140,7 @@ class Spr:
 
 def tree(r, seed, pal, fruit=None, trunk=3, cone=False):
     """Árbol redondo con luz arriba a la izquierda, como los de la referencia."""
+    r = max(2, int(round(r * SS))); trunk = max(1, int(round(trunk * SS)))
     dark, mid, light, hi = [rgb(c) for c in pal]
     w = 2 * r + 3
     h = 2 * r + trunk + 3
@@ -183,26 +191,39 @@ def tree(r, seed, pal, fruit=None, trunk=3, cone=False):
 
 
 def bush(seed):
-    s = Spr(7, 5)
-    for y in range(5):
-        for x in range(7):
-            if ((x - 3) / 3.4) ** 2 + ((y - 2.6) / 2.4) ** 2 <= 1:
-                s.put(x, y, rgb("#5CA034") if y < 2 and x < 5 else rgb("#387828"))
-    s.put(2, 1, rgb("#88C848"))
+    w, h = 11, 8
+    s = Spr(w, h)
+    for y in range(h):
+        for x in range(w):
+            d = ((x - 5) / 5.4) ** 2 + ((y - 4.2) / 3.8) ** 2
+            if d <= 1:
+                t = (-(x - 5) * 0.6 - (y - 4) * 0.8) / 4 + (hsh(x, y, seed) - 0.5) * 0.6
+                c = rgb("#9CD45C") if t > 0.8 else rgb("#6CB43C") if t > 0.1 else rgb("#48902E") if t > -0.6 else rgb("#2E6A2A")
+                if d > 0.8 and (x > 4 or y > 4):
+                    c = rgb("#2E6A2A")
+                s.put(x, y, c)
     return s.im
 
 
 def rock(seed, w=6, h=4):
+    w, h = int(w * SS), int(h * SS)
     s = Spr(w, h)
     for y in range(h):
         for x in range(w):
             if ((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h * 0.6) / (h * 0.6)) ** 2 <= 1:
-                s.put(x, y, rgb("#B8BEC6") if y < h / 2 and x < w * 0.6 else rgb("#80868E"))
-    return s.im
+                c = rgb("#C8CED6") if y < h * 0.35 and x < w * 0.5 else rgb("#A0A6AE") if y < h / 2 and x < w * 0.7 else rgb("#80868E")
+                if hsh(x, y, seed) < 0.08:
+                    c = rgb("#6A707A")
+                s.put(x, y, c)
+    a = np.asarray(s.im).copy(); sol = a[..., 3] > 0
+    p_ = np.pad(sol, 1); ring = (p_[:-2, 1:-1] | p_[2:, 1:-1] | p_[1:-1, :-2] | p_[1:-1, 2:]) & ~sol
+    a[ring] = (58, 50, 52, 255)
+    return Image.fromarray(a)
 
 
 def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True, win=True):
     """Casa isométrica: dos paredes a la vista y tejado a dos aguas (como la referencia)."""
+    w, d, H, R = int(round(w * SS)), int(round(d * SS)), int(round(H * SS)), max(1, int(round(R * SS)))
     W = 2 * w + 2 * d + 2
     Ht = w + d + H + R + 3
     im = Image.new("RGBA", (W, Ht), (0, 0, 0, 0))
@@ -234,56 +255,85 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
                 elif (x - 2 * y) % 4 == 1 and hsh(x, y, seed) > 0.5:
                     px[x, y] = rl + (255,)
     dr.line([mL, mR], fill=rl)
-    # ventanas y puerta
+    # textura suave de la cal y sombra bajo el alero
+    for y in range(Ht):
+        for x in range(W):
+            c = px[x, y]
+            if c[3] and c[:3] in (rgb(wall_l), rgb(wall_r)) and hsh(x, y, seed, 9) < 0.06:
+                px[x, y] = tuple(int(v * 0.95) for v in c[:3]) + (255,)
+    dr.line([(B[0], B[1] - H + 1), (Rr[0], Rr[1] - H + 1)], fill=tuple(int(v * 0.8) for v in rgb(wall_r)))
+    dr.line([(B[0], B[1] - H + 1), (L[0], L[1] - H + 1)], fill=tuple(int(v * 0.85) for v in rgb(wall_l)))
+    # ventanas con contraventanas y macetas, y puerta con su dintel
+    shut = rgb(door if isinstance(door, str) else "#6A4028")
     def on_right(t, hgt):
         return (B[0] + (Rr[0] - B[0]) * t, B[1] + (Rr[1] - B[1]) * t - hgt)
+    def ventana(x, y):
+        x, y = int(x), int(y)
+        dr.rectangle([x, y - 2, x + 1, y + 1], fill=rgb("#3A2A30"))
+        dr.point([(x - 1, y - 2), (x - 1, y - 1), (x - 1, y), (x + 2, y - 3), (x + 2, y - 2), (x + 2, y - 1)], fill=shut)
+        dr.line([(x - 1, y + 2), (x + 2, y + 1)], fill=rgb("#E8E0D0"))
+        if hsh(x, y, seed) < 0.4:
+            dr.point([(x, y + 1), (x + 1, y)], fill=rgb("#E04838"))
     if win:
-        for t in (0.3, 0.72) if w > 6 else (0.5,):
-            x, y = on_right(t, H * 0.6)
-            dr.rectangle([x, y - 1, x + 1, y + 1], fill=rgb("#3A2A30"))
-        x, y = (B[0] + L[0]) / 2, (B[1] + L[1]) / 2 - H * 0.6
-        dr.rectangle([x, y - 1, x + 1, y + 1], fill=rgb("#3A2A30"))
+        for t in (0.22, 0.78) if w > 8 else (0.3,) if door else (0.5,):
+            ventana(*on_right(t, H * 0.55))
+        if d > 4:
+            x, y = (B[0] + L[0]) / 2, (B[1] + L[1]) / 2 - H * 0.55
+            ventana(x, y)
     # zócalo (la franja de abajo de la pared encalada)
-    dr.line([B, L], fill=rgb("#B8A890")); dr.line([B, Rr], fill=rgb("#A09078"))
+    zc = rgb("#B8A890") if seed % 3 else rgb("#8CA0B4")
+    for k in (0, 1):
+        dr.line([(B[0], B[1] - k), (L[0], L[1] - k)], fill=zc); dr.line([(B[0], B[1] - k), (Rr[0], Rr[1] - k)], fill=tuple(int(v * 0.85) for v in zc))
     if door:
-        x, y = on_right(0.5, 0)
-        dr.rectangle([x, y - 4, x + 1, y - 1], fill=rgb(door if isinstance(door, str) else "#6A4028"))
+        x, y = on_right(0.62 if w > 8 else 0.68, 0)
+        x, y = int(x), int(y)
+        dr.rectangle([x, y - 6, x + 2, y - 1], fill=shut)
+        dr.line([(x - 1, y - 7), (x + 3, y - 9)], fill=rgb("#8A7A6A"))
+        dr.point([(x + 2, y - 3)], fill=rgb("#E8C048"))
     if chimney:
-        cx, cy = mR[0] - 3, mR[1] + 1
-        dr.rectangle([cx, cy - 3, cx + 1, cy], fill=rgb("#8A5434"))
-    # contorno oscuro
-    a = np.asarray(im).copy()
-    sol = a[..., 3] > 0
-    ring = np.zeros_like(sol)
-    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        ring |= np.roll(np.roll(sol, dy, 0), dx, 1)
-    ring &= ~sol
-    a[ring] = (58, 34, 30, 255)
-    return Image.fromarray(a)
+        cx, cy = int(mR[0] - 5), int(mR[1] + 2)
+        dr.rectangle([cx, cy - 5, cx + 2, cy], fill=rgb("#F4EEE2"))
+        dr.line([(cx + 2, cy - 5), (cx + 2, cy)], fill=rgb("#CFC6B6"))
+        dr.rectangle([cx - 1, cy - 7, cx + 3, cy - 6], fill=rgb("#8A5434"))
+    return im
 
 
 def windmill():
-    im = Image.new("RGBA", (21, 26), (0, 0, 0, 0))
+    """Molino de viento encalado con caperuza de madera y aspas de lona."""
+    im = Image.new("RGBA", (34, 42), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
-    dr.polygon([(7, 25), (7, 12), (10, 9), (14, 12), (14, 25)], fill=rgb("#E8A838"))
-    dr.polygon([(11, 25), (11, 11), (14, 12), (14, 25)], fill=rgb("#C88028"))
-    dr.polygon([(6, 12), (10, 6), (15, 12)], fill=rgb("#C86428"))
-    dr.rectangle([9, 20, 10, 24], fill=rgb("#5A3420"))
-    for a in (0.6, 0.6 + math.pi / 2, 0.6 + math.pi, 0.6 + 3 * math.pi / 2):
-        x1, y1 = 10 + math.cos(a) * 9, 10 + math.sin(a) * 9
-        dr.line([(10, 10), (x1, y1)], fill=rgb("#3A2A30"))
-        x2, y2 = 10 + math.cos(a) * 9 + math.cos(a + 1.57) * 2, 10 + math.sin(a) * 9 + math.sin(a + 1.57) * 2
-        dr.line([(10 + math.cos(a + 0.3) * 3, 10 + math.sin(a + 0.3) * 3), (x2, y2)], fill=rgb("#5A4A50"))
+    cx, cy = 17, 16
+    dr.polygon([(11, 41), (12, 19), (17, 16), (22, 19), (23, 41)], fill=rgb("#FBF6EC"))
+    dr.polygon([(17, 41), (17, 16), (22, 19), (23, 41)], fill=rgb("#DAD2C6"))
+    dr.polygon([(10, 20), (17, 10), (24, 20)], fill=rgb("#9C5A30"))
+    dr.polygon([(17, 10), (24, 20), (17, 20)], fill=rgb("#7A4424"))
+    dr.rectangle([14, 33, 16, 40], fill=rgb("#6A4028"))
+    dr.rectangle([19, 25, 20, 27], fill=rgb("#3A2A30"))
+    dr.line([(11, 40), (23, 40)], fill=rgb("#B8A890"))
+    for k in range(4):
+        a = 0.5 + k * math.pi / 2
+        ex, ey = cx + math.cos(a) * 15, cy + math.sin(a) * 15
+        dr.line([(cx, cy), (ex, ey)], fill=rgb("#5A3A28"))
+        px_, py_ = math.cos(a + 1.57) * 3, math.sin(a + 1.57) * 3
+        dr.polygon([(cx + math.cos(a) * 4, cy + math.sin(a) * 4), (ex, ey), (ex + px_, ey + py_), (cx + math.cos(a) * 4 + px_, cy + math.sin(a) * 4 + py_)],
+                   fill=rgb("#F2EAD8"))
+        dr.line([(cx + math.cos(a) * 4 + px_, cy + math.sin(a) * 4 + py_), (ex + px_, ey + py_)], fill=rgb("#C8BCA4"))
+    dr.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=rgb("#3A2A30"))
     return im
 
 
 def bridge():
-    im = Image.new("RGBA", (14, 8), (0, 0, 0, 0))
+    """Puente de piedra de un ojo."""
+    im = Image.new("RGBA", (24, 13), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
-    dr.rectangle([0, 2, 13, 5], fill=rgb("#C8C4BC"))
-    dr.line([(0, 2), (13, 2)], fill=rgb("#E8E4DC"))
-    dr.ellipse([3, 4, 10, 10], fill=(0, 0, 0, 0))
-    dr.line([(0, 1), (13, 1)], fill=rgb("#8A8680"))
+    dr.rectangle([0, 3, 23, 9], fill=rgb("#C8C0B0"))
+    for y in range(4, 10, 2):
+        for x in range((y // 2) % 2 * 2, 24, 4):
+            dr.point((x, y), fill=rgb("#A8A090"))
+    dr.line([(0, 2), (23, 2)], fill=rgb("#E8E2D6"))
+    dr.line([(0, 1), (23, 1)], fill=rgb("#9A9284"))
+    dr.ellipse([6, 7, 17, 18], fill=(0, 0, 0, 0))
+    dr.arc([5, 6, 18, 19], 180, 360, fill=rgb("#8A8274"))
     return im
 
 
@@ -378,28 +428,30 @@ def main(src, out_dir, proj_path):
             lake |= dil(channel & core, 4) & core
             keep |= core
     lake &= keep
+    # embalses con su forma de OpenStreetMap
+    pim = Image.new("L", (GW, GH), 0); pdr = ImageDraw.Draw(pim)
+    for poly in RESERVOIR_POLYS.values():
+        pdr.polygon([ground_xy(la, ln) for la, ln in poly], fill=255)
+    lake |= np.asarray(pim) > 0
     gcls[(gcls == AGUA) & ~lake] = ARIDO       # manchas azules que no son embalses
     del yy_, xx_
-    # ríos con agua: los cauces del relieve que siguen un río de verdad
-    named = raster(RIVERS)
-    near_named = dil(named, int(A * 1.6))
-    river = channel & near_named & ~lake
-    river |= named & ~dil(channel, int(A * 0.8)) & ~lake      # donde el relieve no marca el cauce
-    dry = channel & ~near_named & ~lake                       # el resto de cauces: ramblas secas
+    # ríos con agua: solo los de verdad (trazado de OpenStreetMap)
+    named = raster(RIVERS, wiggle=0.0)
+    river = named & ~lake
+    dry = (fr[RIO] > 0.06) & ~dil(named, int(A * 0.6)) & ~lake    # los cauces grandes que no son ríos: ramblas secas
     # los ríos, de 2-3 píxeles de ancho
     rv = river.copy()
     rv[:, 1:] |= river[:, :-1]
     rv[1:, :] |= river[:-1, :]
-    big = (fr[RIO] > 0.08) & river            # los ríos grandes, algo más anchos
-    rv[:, :-1] |= big[:, 1:]
+    rv = dil(rv, 1, iso=False)
     water = (rv | lake) & inside
     # ramblas: cauces secos de grava, más anchos que los ríos
-    rb = (fr[RAMBLA] > 0.04) | dil(dry, 1)
+    rb = dry | (fr[RAMBLA] > 0.08)
     rb2 = rb.copy(); rb2[:, 1:] |= rb[:, :-1]; rb2[:, :-1] |= rb[:, 1:]; rb2[1:, :] |= rb[:-1, :]
     rambla = rb2 & inside & ~water
     # vega: tierras verdes y huertas junto a los ríos
     vega = water & ~lake
-    for _ in range(8):
+    for _ in range(14):
         v_ = vega.copy(); v_[:, 1:] |= vega[:, :-1]; v_[:, :-1] |= vega[:, 1:]; v_[1:, :] |= vega[:-1, :]; v_[:-1, :] |= vega[1:, :]
         vega = v_
     vega &= inside & ~water
@@ -411,15 +463,27 @@ def main(src, out_dir, proj_path):
             n = int(max(abs(x2 - x1), abs(y2 - y1)) * 2) + 1
             for k in range(n + 1):
                 t = k / n
-                x = x1 + (x2 - x1) * t + (hsh(int(x1), k // 6, 5) - 0.5) * 0.8
+                x = x1 + (x2 - x1) * t + math.sin(k / 9 + x1) * 1.5
                 y = y1 + (y2 - y1) * t
                 xi, yi = int(x), int(y)
-                for dx in (0, 1):
+                for dx in (-1, 0, 1):
                     if 0 <= yi < GH and 0 <= xi + dx < GW:
                         path[yi, xi + dx] = True
     path &= inside
     bridges = np.argwhere(path & water)
     path &= ~water
+    # el agua va por el fondo del valle: nada de ríos colgados en el borde de un bancal
+    m_ = L.copy()
+    for k in range(1, 5):
+        m_[:, k:] = np.minimum(m_[:, k:], L[:, :-k]); m_[:, :-k] = np.minimum(m_[:, :-k], L[:, k:])
+    m2 = m_.copy()
+    for k in range(1, 5):
+        m2[k:, :] = np.minimum(m2[k:, :], m_[:-k, :]); m2[:-k, :] = np.minimum(m2[:-k, :], m_[k:, :])
+    L = np.where(water & ~lake, m2, L)
+    if os.environ.get("MAPA_DEBUG"):
+        np.save("/tmp/lake.npy", lake); np.save("/tmp/water.npy", water)
+        json.dump({"A": A, "u0": u0, "v1": v1}, open("/tmp/dbg.json", "w"))
+        sys.exit(0)
     log("ríos", int(water.sum()), "caminos", int(path.sum()), "puentes", len(bridges))
 
     # ---------------- lienzo ----------------
@@ -433,7 +497,7 @@ def main(src, out_dir, proj_path):
     zone = np.zeros((H, W), np.uint8)
 
     # ---------------- parcelas ----------------
-    P = 10  # rombos de 20×10 px
+    P = 16  # rombos de 32×16 px
 
     def plot_at(x, gy):
         m = (x / 2 + gy) / P; n = (x / 2 - gy) / P
@@ -556,7 +620,7 @@ def main(src, out_dir, proj_path):
             ys = gy + RT - lv * LP
             if first:
                 # corte de la isla: hasta una base común, para que el borde sea limpio
-                depth_ = CLIFF + lv * LP // 2
+                depth_ = CLIFF + min(lv, 10) * LP // 2
                 for k in range(1, depth_):
                     y = ys + k
                     if y >= H:
@@ -580,20 +644,23 @@ def main(src, out_dir, proj_path):
             zone[ys, X] = ZONE.get(int(c), 0)
             # cara del bancal (lo que queda entre esta fila y la de delante)
             rocky = c in (ROCA, NIEVE)
-            wet = water[gy, x]
+            wet = water[gy, x] and gy + 1 < GH and water[gy + 1, x]   # cascada solo si el agua sigue hacia delante
             for y in range(ys + 1, ycur):
                 k = y - ys
                 if wet:
                     colf = W_LIGHT if hsh(X, y, 13) < 0.4 else W_BASE
-                elif k == 1:
-                    colf = R_LIGHT if rocky else FACE_LIP
+                elif k == 1 or (k == 2 and not rocky and hsh(X, ys, 15) < 0.35) or (k == 3 and not rocky and hsh(X, ys, 16) < 0.08):
+                    colf = R_LIGHT if rocky else (FACE_LIP if k == 1 else tuple(int(v * 0.8) for v in FACE_LIP))
                 elif y == ycur - 1 and k > 2:
                     colf = FACE_BOTTOM
                 else:
                     r = hsh(X, y, 14)
                     pal = ROCKFACE if rocky else FACE
-                    colf = FACE_STONE if r < 0.07 else FACE_LIGHT if (r > 0.9 and not rocky) else pal[(y // 2 + X // 3) % 3]
-                    if X % 5 == 0 and k > 2:   # vetas verticales de la pared
+                    stra = (y + int(hsh(X // 9, 5) * 3)) // 3            # estratos de la roca, en franjas
+                    colf = FACE_STONE if r < 0.05 else FACE_LIGHT if (r > 0.93 and not rocky) else pal[stra % 3]
+                    if (y + int(hsh(X // 9, 6) * 3)) % 6 == 0 and hsh(X // 3, y, 17) < 0.7:   # juntas entre estratos
+                        colf = tuple(int(v * 0.8) for v in colf)
+                    if X % 7 == 0 and k > 3 and hsh(X, ys, 18) < 0.5:   # grietas verticales
                         colf = tuple(int(v * 0.85) for v in colf)
                 img[y, X, :3] = colf; img[y, X, 3] = 255; depth[y, X] = gy
                 zone[y, X] = ZONE.get(int(c), 0)
@@ -605,9 +672,8 @@ def main(src, out_dir, proj_path):
     S["arbol"] = [tree(r, i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#E0B040" if i == 1 else None) for i, r in enumerate((5, 5, 4, 5))]
     S["pino"] = [tree(r, 10 + i, ("#1C4628", "#2A6034", "#3E7E3E", "#5C9C4C"), cone=bool(i % 2), trunk=2) for i, r in enumerate((5, 4, 5, 4))]
     S["encina"] = [tree(r, 20 + i, ("#24482A", "#345E30", "#4E7C38", "#74A050"), trunk=3) for i, r in enumerate((5, 6, 4))]
-    S["almendro"] = [tree(3, 30 + i, ("#C05888", "#E888B0", "#F8B8D0", "#FFE4F0"), trunk=2) for i in range(2)] + \
-                    [tree(3, 32, ("#387828", "#50A030", "#78C048", "#A0D860"), trunk=2)]
-    S["olivo"] = [tree(3, 40 + i, ("#4C6A50", "#6E8C6C", "#92AE8C", "#B8CCB0"), trunk=2) for i in range(2)]
+    S["almendro"] = [tree(2.5, 30 + i, ("#3E6E2A", "#5A8C34", "#7CAC48", "#A8CC6C"), trunk=2) for i in range(3)]
+    S["olivo"] = [tree(2.5, 40 + i, ("#4C6A50", "#6E8C6C", "#92AE8C", "#B8CCB0"), trunk=2) for i in range(2)]
     S["chopo"] = [tree(3, 50 + i, ("#3C7C2C", "#58A038", "#80C048", "#A8DC60"), cone=True, trunk=2) for i in range(2)]
     S["mata"] = [bush(i) for i in range(2)]
     S["adelfa"] = [tree(2, 90 + i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#F070A8", trunk=1) for i in range(2)]
@@ -658,56 +724,89 @@ def main(src, out_dir, proj_path):
     # cortijos: casa larga encalada con su anexo
     S["granero"] = []
     for i in range(2):
-        cj = Image.new("RGBA", (44, 30), (0, 0, 0, 0))
+        cj = Image.new("RGBA", (int(44 * SS) + 4, int(30 * SS) + 4), (0, 0, 0, 0))
         main_ = iso_house(11, 5, 7, 4, TEJA[i], CAL[0][0], CAL[0][1], seed=60 + i, door=PUERTA[1 + i])
         anexo = iso_house(5, 4, 5, 3, TEJA[(i + 1) % 3], CAL[1][0], CAL[1][1], seed=70 + i, chimney=False, win=False, door=False)
-        cj.alpha_composite(anexo, (0, 30 - anexo.height))
-        cj.alpha_composite(main_, (44 - main_.width, 30 - main_.height - 2))
+        cj.alpha_composite(anexo, (0, cj.height - anexo.height))
+        cj.alpha_composite(main_, (cj.width - main_.width, cj.height - main_.height - 3))
         S["granero"].append(cj)
     S["nave"] = [iso_house(10, 7, 6, 2, ("#5E6B78", "#8394A4", "#A9B8C6"), "#C8D0D8", "#9AA4B0", chimney=False, win=False)]
     S["molino"] = [windmill()]
-    cu = Image.new("RGBA", (12, 9), (0, 0, 0, 0))
-    dcu = ImageDraw.Draw(cu)
-    dcu.polygon([(0, 8), (2, 3), (9, 3), (11, 8)], fill=rgb("#FFFBF2"))
-    dcu.rectangle([5, 5, 6, 8], fill=rgb("#3C6E9C"))
-    dcu.rectangle([2, 5, 3, 6], fill=rgb("#3A2A30"))
-    dcu.line([(2, 3), (9, 3)], fill=rgb("#DAD2C6"))
-    ch = Image.new("RGBA", (4, 6), (0, 0, 0, 0))
+    # casa cueva: fachada encalada en la ladera, con puerta y ventanita
+    S["cueva"] = []
+    for i, pc in enumerate(("#3C6E9C", "#2E7A5A", "#6A4028")):
+        cu = Image.new("RGBA", (20, 14), (0, 0, 0, 0))
+        dcu = ImageDraw.Draw(cu)
+        dcu.polygon([(0, 13), (3, 5), (16, 5), (19, 13)], fill=rgb("#9A6A48"))       # la tierra de la ladera
+        dcu.polygon([(3, 13), (5, 6), (14, 6), (16, 13)], fill=rgb("#FFFBF2"))
+        dcu.line([(15, 7), (16, 13)], fill=rgb("#DAD2C6"))
+        dcu.rectangle([8, 8, 10, 13], fill=rgb(pc))
+        dcu.point((10, 11), fill=rgb("#E8C048"))
+        dcu.rectangle([5, 9, 6, 10], fill=rgb("#3A2A30"))
+        dcu.line([(3, 13), (16, 13)], fill=rgb("#B8A890"))
+        if i == 1:
+            dcu.point([(12, 12), (13, 12)], fill=rgb("#E04838"))
+        S["cueva"].append(cu)
+    ch = Image.new("RGBA", (6, 9), (0, 0, 0, 0))
     dch = ImageDraw.Draw(ch)
-    dch.polygon([(0, 5), (1, 1), (2, 1), (3, 5)], fill=rgb("#FFFBF2"))
-    dch.line([(1, 0), (2, 0)], fill=rgb("#5A4A40"))
-    dch.line([(2, 2), (3, 5)], fill=rgb("#DAD2C6"))
-    S["cueva"] = [cu]
+    dch.polygon([(0, 8), (1, 2), (4, 2), (5, 8)], fill=rgb("#FFFBF2"))
+    dch.line([(4, 3), (5, 8)], fill=rgb("#DAD2C6"))
+    dch.rectangle([1, 0, 4, 1], fill=rgb("#5A4A40"))
     S["chimenea"] = [ch]
-    es = Image.new("RGBA", (5, 4), (0, 0, 0, 0))
-    des = ImageDraw.Draw(es)
-    for x0 in (0, 2, 4):
-        des.line([(x0, 0), (2, 3)], fill=rgb("#B8A048"))
-    des.line([(1, 2), (3, 2)], fill=rgb("#8C7A30"))
-    S["esparto"] = [es]
+    S["esparto"] = []
+    for i in range(2):
+        es = Image.new("RGBA", (9, 7), (0, 0, 0, 0))
+        des = ImageDraw.Draw(es)
+        for k, x0 in enumerate((0, 2, 4, 6, 8)):
+            des.line([(x0, hsh(i, k) * 2), (4, 6)], fill=rgb("#C8B058") if k % 2 else rgb("#A89040"))
+        des.line([(2, 5), (6, 5)], fill=rgb("#7C6A28"))
+        S["esparto"].append(es)
     S["puente"] = [bridge()]
     # iglesia: nave y torre
-    ig = Image.new("RGBA", (30, 34), (0, 0, 0, 0))
+    ig = Image.new("RGBA", (int(30 * SS) + 4, int(34 * SS) + 6), (0, 0, 0, 0))
     nave_ = iso_house(8, 5, 8, 4, TEJA[0], "#E6C690", "#C29C68", chimney=False, door="#5A3420")
     torre = iso_house(3, 3, 18, 5, TEJA[1], "#E6C690", "#C29C68", chimney=False, door=False)
     torre = torre.copy(); tp = torre.load()
-    for y in (6, 7):   # vano de las campanas
+    for y in (10, 11, 12):   # vano de las campanas
         for x in range(torre.width):
             if tp[x, y + 4][3] and tp[x, y + 4][:3] in (rgb("#E6C690"), rgb("#C29C68")) and x % 3 == 1:
                 tp[x, y + 4] = rgb("#3A2A20") + (255,)
-    ig.alpha_composite(nave_, (30 - nave_.width, 34 - nave_.height))
-    ig.alpha_composite(torre, (0, 34 - torre.height - 2))
+    ig.alpha_composite(nave_, (ig.width - nave_.width, ig.height - nave_.height))
+    ig.alpha_composite(torre, (0, ig.height - torre.height - 3))
     S["iglesia"] = [ig]
     for k_, im_ in mapa_monumentos.build().items():
         S[k_] = [im_]
 
     objs = []   # (gy, x, nombre, variante)
 
+    # edificios ya puestos, en cubetas de 64 px, para que nunca se monten unos encima de otros
+    occ = {}
+    BUILD = ("casa", "granero", "iglesia", "nave", "molino", "cueva", "castillo", "catedral", "colegiata",
+             "encarnacion", "caravaca", "torre", "alcazaba", "santuario", "canteras", "pena")
+
     def add(x, gy, name, var=None):
         xi, yi = int(x), int(gy)
-        if 0 <= yi < GH and 0 <= xi < GW and gcls[yi, xi] != OUT:
-            v = var if var is not None else int(hsh(xi, yi, 77) * len(S[name]))
-            objs.append((gy, x, name, v % len(S[name])))
+        if not (0 <= yi < GH and 0 <= xi < GW and gcls[yi, xi] != OUT):
+            return False
+        v = (var if var is not None else int(hsh(xi, yi, 77) * len(S[name]))) % len(S[name])
+        if name.startswith(BUILD):
+            w = S[name][v].width
+            cx, cy = int(x) >> 6, int(gy) >> 6
+            for kx in range(cx - 2, cx + 3):
+                for ky in range(cy - 2, cy + 3):
+                    for bx, bg, bw in occ.get((kx, ky), ()):
+                        if abs(x - bx) < (w + bw) / 2 - 1 and abs(gy - bg) < max(w, bw) * 0.45:
+                            return False
+            occ.setdefault((cx, cy), []).append((x, gy, w))
+        else:
+            cx, cy = int(x) >> 6, int(gy) >> 6
+            for kx in range(cx - 2, cx + 3):
+                for ky in range(cy - 2, cy + 3):
+                    for bx, bg, bw in occ.get((kx, ky), ()):
+                        if abs(x - bx) < bw / 2 + 4 and -bw * 0.25 < gy - bg < bw * 0.6:
+                            return False
+        objs.append((gy, x, name, v))
+        return True
 
     def free(x, gy):
         xi, yi = int(x), int(gy)
@@ -721,32 +820,39 @@ def main(src, out_dir, proj_path):
         size = m.get("size", 1)
         reg = comarca(m["lat"], m["lng"])
         # variedad: cada pueblo con su tamaño y su forma (más alargado o más redondo)
-        n = {1: 7, 2: 18, 3: 32}[size] + int(hsh(int(x), 41) * (4 + 4 * size))
+        n = {1: 8, 2: 20, 3: 36}[size] + int(hsh(int(x), 41) * (4 + 4 * size))
         stretch = 0.8 + hsh(int(gy), 42) * 0.6
         town_px.append((x, gy, size))
         mons = mapa_monumentos.MONUMENTOS.get(m["name"], [])
         has_church = any(k_[0].startswith(("catedral", "colegiata", "encarnacion", "iglesia")) for k_ in mons)
-        if not has_church:
-            add(x, gy + 0.5, "iglesia", 0)
-        mon_here = [(x, gy + 0.5, S["iglesia"][0].width)] if not has_church else []
+        mon_here = []
         for k_, de, dn in mons:
-            add(x + de * A, gy - dn * A / 2 + 0.5, k_, 0)
-            mon_here.append((x + de * A, gy - dn * A / 2 + 0.5, S[k_][0].width))
+            ok_ = False
+            for ox_, oy_ in ((0, 0), (50, 10), (-50, 10), (0, -30), (90, 0), (-90, 0), (0, 40), (130, 20), (-130, 20)):
+                mx_, my_ = x + de * A + ox_, gy - dn * A / 2 + 0.5 + oy_
+                if add(mx_, my_, k_, 0):
+                    mon_here.append((mx_, my_, S[k_][0].width)); ok_ = True
+                    break
+            if not ok_:
+                log("monumento sin sitio", k_)
+        if not has_church:
+            for dx_ in (0, 30, -30, 60, -60):
+                if add(x + dx_, gy + 0.5 + abs(dx_) * 0.2, "iglesia", 0):
+                    mon_here.append((x + dx_, gy + 0.5, S["iglesia"][0].width))
+                    break
         placed = 0
         for k in range(200):
             if placed >= n:
                 break
             a = hsh(int(x), k, 1) * 6.283
-            rr = 9 + math.sqrt(hsh(int(gy), k, 2)) * (8 + 7 * m.get("size", 1))
+            rr = 18 + math.sqrt(hsh(int(gy), k, 2)) * (16 + 14 * m.get("size", 1))
             hx, hy = x + math.cos(a) * rr * 1.4 * stretch, gy + math.sin(a) * rr * 0.7 / stretch
             if not free(hx, hy):
                 continue
-            if any(abs(hx - mx_) < mw_ / 2 + 10 and -6 < hy - mg_ < 14 for mx_, mg_, mw_ in mon_here):
+            if any(abs(hx - mx_) < mw_ / 2 + 14 and -10 < hy - mg_ < 24 for mx_, mg_, mw_ in mon_here):
                 continue
-            if any(abs(hx - o[1]) < 11 and abs(hy - o[0]) < 6 for o in objs[-placed - 1:]):
-                continue
-            add(hx, hy, "casa_" + reg)
-            placed += 1
+            if add(hx, hy, "casa_" + reg):
+                placed += 1
         # barrio de cuevas en los pueblos del oeste (Guadix, Baza, Huéscar…)
         if reg in ("guadix", "baza") and m["lng"] < -2.45:
             nc = 0
@@ -754,18 +860,34 @@ def main(src, out_dir, proj_path):
                 if nc >= 3 + 2 * m.get("size", 1):
                     break
                 a_ = hsh(int(x), k, 5) * 3.1416 + 3.1416   # detrás del pueblo (al norte)
-                rr = 30 + 10 * m.get("size", 1) + hsh(int(gy), k, 6) * 14
+                rr = 60 + 20 * m.get("size", 1) + hsh(int(gy), k, 6) * 28
                 hx, hy = x + math.cos(a_) * rr * 1.3, gy + math.sin(a_) * rr * 0.6
                 if not free(hx, hy):
                     continue
-                add(hx, hy, "cueva")
-                add(hx + 4, hy - 3, "chimenea")
-                nc += 1
+                if add(hx, hy, "cueva"):
+                    add(hx + 7, hy - 5, "chimenea")
+                    nc += 1
+    # cortijos y molinos sueltos por el campo
+    for gy in range(0, GH, 34):
+        for x in range(0, GW, 56):
+            jx = x + hsh(x, gy, 31) * 50; jy = gy + hsh(x, gy, 32) * 28
+            xi, yi = int(jx), int(jy)
+            if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
+                continue
+            c = gcls[yi, xi]
+            r = hsh(x, gy, 33)
+            if c in (CULTIVO, DEHESA) and r < 0.02:
+                la_ = LAT_O + (v1 - jy * 2 / A) / KY; ln_ = LNG_O + (jx / A + u0) / KX
+                add(jx, jy, "granero" if r < 0.012 else "casa_" + comarca(la_, ln_))
+                for k in range(3):
+                    add(jx + 10 + k * 5, jy + 3 + k * 2, "arbol")
+            elif c == CULTIVO and r > 0.993 and gcrop[yi, xi] in (CEREAL, CEREAL_V, BARBECHO):
+                add(jx, jy, "molino")
     # vegetación y cosas del campo en una rejilla con algo de azar
-    for gy in range(0, GH, 3):
-        for x in range(0, GW, 4):
+    for gy in range(0, GH, 4):
+        for x in range(0, GW, 6):
             r = hsh(x, gy, 21)
-            jx = x + hsh(x, gy, 22) * 4; jy = gy + hsh(x, gy, 23) * 3
+            jx = x + hsh(x, gy, 22) * 6; jy = gy + hsh(x, gy, 23) * 4
             xi, yi = int(jx), int(jy)
             if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
                 continue
@@ -774,7 +896,7 @@ def main(src, out_dir, proj_path):
                 if r < 0.07:
                     add(jx, jy, "adelfa")
                 continue
-            if any(abs(jx - t[0]) < 14 + 12 * t[2] and abs(jy - t[1]) < 8 + 6 * t[2] for t in town_px):
+            if any(abs(jx - t[0]) < 28 + 24 * t[2] and abs(jy - t[1]) < 16 + 12 * t[2] for t in town_px):
                 continue
             if c == BOSQUE:
                 if r < 0.5:
@@ -805,7 +927,7 @@ def main(src, out_dir, proj_path):
                     add(jx, jy, "mata")
                 elif r < 0.06:
                     add(jx, jy, "esparto")
-                elif r > 0.9 and jx < GW * 0.3 and any(abs(jx - t[0]) < 160 and abs(jy - t[1]) < 80 for t in town_px):
+                elif r > 0.9 and jx < GW * 0.3 and any(abs(jx - t[0]) < 320 and abs(jy - t[1]) < 160 for t in town_px):
                     add(jx, jy, "cueva" if r > 0.97 else "chimenea")
             elif c == ARIDO:
                 if r < 0.06:
@@ -821,23 +943,7 @@ def main(src, out_dir, proj_path):
             for s_ in (0.3, 0.7):
                 x = (mi + t + ni + s_) * P; gy = (mi + t - (ni + s_)) * P / 2
                 add(x, gy, "almendro" if info[0] == ALMENDRO else "olivo")
-    # cortijos y molinos sueltos por el campo
-    for gy in range(0, GH, 20):
-        for x in range(0, GW, 32):
-            jx = x + hsh(x, gy, 31) * 28; jy = gy + hsh(x, gy, 32) * 16
-            xi, yi = int(jx), int(jy)
-            if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
-                continue
-            c = gcls[yi, xi]
-            r = hsh(x, gy, 33)
-            if c in (CULTIVO, DEHESA) and r < 0.02:
-                la_ = LAT_O + (v1 - jy * 2 / A) / KY; ln_ = LNG_O + (jx / A + u0) / KX
-                add(jx, jy, "granero" if r < 0.012 else "casa_" + comarca(la_, ln_))
-                for k in range(3):
-                    add(jx + 6 + k * 3, jy + 2 + k, "arbol")
-            elif c == CULTIVO and r > 0.993 and gcrop[yi, xi] in (CEREAL, CEREAL_V, BARBECHO):
-                add(jx, jy, "molino")
-    for yi, xi in bridges[::3]:
+    for yi, xi in bridges[::8]:
         add(xi + 0.5, yi + 0.5, "puente", 0)
     log("objetos", len(objs))
 
@@ -852,7 +958,7 @@ def main(src, out_dir, proj_path):
         byy = int(round(gy)) + RT - lv * LP + 1 - h
         if name.startswith(("casa", "castillo", "catedral", "colegiata", "encarnacion", "iglesia", "caravaca", "torre", "alcazaba", "santuario", "canteras")) or name in ("adelfa", "arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave", "almendro", "olivo", "chopo", "mata"):
             sy0 = int(round(gy)) + RT - lv * LP
-            rx_ = max(2.0, w * 0.42); ry_ = 1.6 if w < 10 else 2.2
+            rx_ = max(3.0, w * 0.42); ry_ = 2.4 if w < 16 else 3.4
             cx_ = int(round(x)) + MX + 1.5
             for Y in range(int(sy0 - ry_), int(sy0 + ry_) + 1):
                 for Xp in range(int(cx_ - rx_), int(cx_ + rx_) + 1):
@@ -862,7 +968,7 @@ def main(src, out_dir, proj_path):
                         img[Y, Xp, :3] = (img[Y, Xp, :3] * 0.74).astype(np.uint8)
                         gmask[Y, Xp] = False
         if name == "puente":
-            byy += 3
+            byy += 5
         for j in range(h):
             Y = byy + j
             if Y < 0 or Y >= H:
@@ -883,19 +989,37 @@ def main(src, out_dir, proj_path):
 
     # ---------------- salida ----------------
     os.makedirs(out_dir, exist_ok=True)
-    Image.fromarray(img, "RGBA").save(os.path.join(out_dir, "mapa.webp"), "WEBP", lossless=True, method=6)
+    full = Image.fromarray(img, "RGBA")
+    # vista de lejos: el mismo dibujo, más pequeño
+    full.resize((W // OV, H // OV), Image.LANCZOS).save(os.path.join(out_dir, "mapa.webp"), "WEBP", quality=88, method=6)
+    # trozos a tamaño real
+    tdir = os.path.join(out_dir, "t")
+    os.makedirs(tdir, exist_ok=True)
+    for f in os.listdir(tdir):
+        os.remove(os.path.join(tdir, f))
+    tiles = []
+    for r in range((H + TILE - 1) // TILE):
+        for c in range((W + TILE - 1) // TILE):
+            a = img[r * TILE:(r + 1) * TILE, c * TILE:(c + 1) * TILE]
+            if not a[..., 3].any():
+                continue
+            t = np.zeros((TILE, TILE, 4), np.uint8); t[:a.shape[0], :a.shape[1]] = a
+            Image.fromarray(t, "RGBA").save(os.path.join(tdir, f"{c}_{r}.webp"), "WEBP", lossless=True, method=4)
+            tiles.append(f"{c}_{r}")
+    log("trozos", len(tiles))
     ZC = {1: (46, 125, 50), 2: (217, 164, 65), 3: (154, 65, 36)}
     for zid, name in ((1, "natural"), (2, "agricola"), (3, "economica")):
         zm = np.zeros((H, W, 4), np.uint8)
         zm[zone == zid] = (*ZC[zid], 255)
-        Image.fromarray(zm, "RGBA").save(os.path.join(out_dir, f"zona-{name}.png"), optimize=True)
+        Image.fromarray(zm, "RGBA").resize((W // OV, H // OV), Image.NEAREST).save(os.path.join(out_dir, f"zona-{name}.png"), optimize=True)
     # rejilla de bancales para colocar puntos (cada 3 píxeles de suelo): '0' fuera, si no chr(49 + bancal)
-    k = 6
+    k = 12
     sub_in = inside[::k, ::k]; sub_l = L[::k, ::k]
     grid = "".join(chr(49 + int(l)) if i else "0" for i, l in zip(sub_in.ravel(), sub_l.ravel()))
     proj = {
         "latO": LAT_O, "lngO": LNG_O, "kx": KX, "ky": KY, "a": A, "u0": u0, "v1": v1, "mx": MX, "rt": RT, "lp": LP,
         "width": W, "height": H,
+        "tiles": {"size": TILE, "cols": (W + TILE - 1) // TILE, "rows": (H + TILE - 1) // TILE, "list": ",".join(tiles)},
         "grid": {"k": k, "cols": int(sub_in.shape[1]), "rows": int(sub_in.shape[0]), "d": grid},
     }
     json.dump(proj, open(proj_path, "w"), separators=(",", ":"))

@@ -54,7 +54,7 @@ class Lienzo:
             self.im.putpixel((int(X), int(Y)), c + (255,))
 
     # ---------------------------------------------------------------- piezas
-    def caja(self, x, y, w, d, H, stone, top=None, almenas=False, sillares=True, ventanas=0, seed=0):
+    def _caja(self, x, y, w, d, H, stone, top=None, almenas=False, sillares=True, ventanas=0, seed=0):
         """Caja isométrica con su pie delantero en (x, y). w hacia la derecha, d hacia la izquierda."""
         cl, cr = stone, shade(stone, 0.78)
         B = (x, y); L = (x - 2 * d, y - d); R = (x + 2 * w, y - w); K = (x + 2 * w - 2 * d, y - w - d)
@@ -83,7 +83,7 @@ class Lienzo:
                 self.rect(px, py - 2, px + 1, py, cr)
         return up(B)
 
-    def tejado(self, x, y, w, d, R, teja, H=0):
+    def _tejado(self, x, y, w, d, R, teja, H=0):
         """Tejado a dos aguas sobre una caja (cumbrera paralela a w)."""
         rd, rm, rl = [rgb(c) for c in teja]
         B = (x, y - H); L = (x - 2 * d, y - d - H); Rr = (x + 2 * w, y - w - H)
@@ -94,7 +94,7 @@ class Lienzo:
         for t in range(0, 2 * w, 3):
             self.line([(B[0] + t, B[1] - t / 2), (mL[0] + t, mL[1] - t / 2)], rd)
 
-    def cupula(self, x, y, r, color, linterna=True):
+    def _cupula(self, x, y, r, color, linterna=True):
         c = rgb(color) if isinstance(color, str) else color
         for yy in range(-r, 1):
             half = int(math.sqrt(max(0, r * r - yy * yy)) * 1.1)
@@ -107,7 +107,7 @@ class Lienzo:
             self.rect(x - 1, y - r - 3, x + 1, y - r, (240, 230, 210))
             self.dot(x, y - r - 4, (90, 70, 60))
 
-    def torre_redonda(self, x, y, r, H, stone, remate="almenas"):
+    def _torre_redonda(self, x, y, r, H, stone, remate="almenas"):
         cl = stone
         for xx in range(-r, r + 1):
             k = 1.1 if xx < -r * 0.3 else 0.75 if xx > r * 0.4 else 0.92
@@ -120,11 +120,11 @@ class Lienzo:
             for xx in range(-r, r + 1, 2):
                 self.dot(x + xx, top - 1, shade(cl, 1.05)); self.dot(x + xx, top - 2, shade(cl, 1.05))
         elif remate == "cupula":
-            self.cupula(x, top, r, shade(cl, 1.0), linterna=False)
+            self._cupula(x, top, r, shade(cl, 1.0), linterna=False)
 
-    def campanario(self, x, y, w, H, stone, remate="chapitel", teja=None):
+    def _campanario(self, x, y, w, H, stone, remate="chapitel", teja=None):
         """Torre cuadrada de iglesia con vanos de campanas."""
-        top = self.caja(x, y, w, w, H, stone, sillares=True, seed=7)
+        top = self._caja(x, y, w, w, H, stone, sillares=True, seed=7)
         # vanos de las campanas
         vy = y - H + 4
         self.rect(x + 1, vy - 3, x + 2, vy, (52, 36, 34))
@@ -138,12 +138,12 @@ class Lienzo:
             self.poly([(cx, cy - 2 * w - 4), (cx + 2 * w, cy + w), (cx, cy + 2 * w)], shade(c, 0.8))
             self.line([(cx, cy - 2 * w - 7), (cx, cy - 2 * w - 4)], (60, 50, 50))
         elif remate == "cupulin":
-            self.cupula(cx, cy + w // 2, w + 1, shade(stone, 1.05))
+            self._cupula(cx, cy + w // 2, w + 1, shade(stone, 1.05))
         elif remate == "almenas":
             for t in range(-2 * w, 2 * w + 1, 3):
                 self.rect(cx + t, cy + w - abs(t) // 2 - 2, cx + t + 1, cy + w - abs(t) // 2, stone)
 
-    def roca(self, x, y, w, h, seed=0):
+    def _roca(self, x, y, w, h, seed=0):
         """Peñasco de piedra gris bajo un castillo."""
         for yy in range(h):
             half = int(w * (0.55 + 0.45 * yy / max(1, h - 1)))
@@ -156,19 +156,40 @@ class Lienzo:
         for k in range(4):   # matas en la roca
             self.dot(x + int((hsh(k, seed) - 0.5) * w), y - int(hsh(k, seed, 2) * h), (70, 120, 50))
 
+    # ---------------------------------------------------------------- piezas a escala K
+    def caja(self, x, y, w, d, H, stone, **kw):
+        return self._caja(x * K, y * K, w * K, d * K, H * K, stone, **kw)
+
+    def tejado(self, x, y, w, d, R, teja, H=0):
+        return self._tejado(x * K, y * K, w * K, d * K, R * K, teja, H=H * K)
+
+    def cupula(self, x, y, r, color, linterna=True):
+        return self._cupula(x * K, y * K, r * K, color, linterna)
+
+    def torre_redonda(self, x, y, r, H, stone, remate="almenas"):
+        return self._torre_redonda(x * K, y * K, r * K, H * K, stone, remate)
+
+    def campanario(self, x, y, w, H, stone, remate="chapitel", teja=None):
+        return self._campanario(x * K, y * K, w * K, H * K, stone, remate, teja)
+
+    def roca(self, x, y, w, h, seed=0):
+        return self._roca(x * K, y * K, w * K, h * K, seed)
+
     def contorno(self):
         a = np.asarray(self.im).copy()
         sol = a[..., 3] > 0
         p = np.pad(sol, 1)
         ring = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
         ring &= ~sol
-        a[ring] = (58, 34, 30, 255)
+        # sin borde negro (como las casas)
         # recorta dejando el pie en el centro de abajo
         ys, xs = np.nonzero(a[..., 3])
         half = int(max(self.ox - xs.min(), xs.max() - self.ox)) + 1
         top = int(ys.min())
         return Image.fromarray(a[top:self.oy + 2, self.ox - half:self.ox + half + 1])
 
+
+K = 2   # escala de los monumentos (el mapa es más grande): se dibujan con más píxeles, no se amplían
 
 PIEDRA = rgb("#E2C48E")       # piedra arenisca clara
 OCRE = rgb("#D6A86C")
@@ -180,7 +201,7 @@ TEJA = ("#7A321E", "#B4553A", "#DA8458")
 
 def castillo_velez_blanco():
     """Castillo de los Fajardo: torre del homenaje y palacio sobre el peñón."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.roca(0, 0, 26, 14, seed=1)
     c.caja(-6, -12, 12, 7, 14, PIEDRA, almenas=True, ventanas=3, seed=1)        # palacio
     c.caja(14, -20, 5, 5, 26, PIEDRA, almenas=True, ventanas=1, seed=2)          # torre del homenaje
@@ -190,7 +211,7 @@ def castillo_velez_blanco():
 
 def castillo_calahorra():
     """Castillo de La Calahorra: un cubo con cuatro torres redondas con cúpula."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.roca(0, 0, 22, 8, seed=2)
     c.torre_redonda(-2, -22, 4, 20, OCRE, "cupula")       # la de atrás
     c.torre_redonda(-20, -13, 4, 20, OCRE, "cupula")
@@ -202,19 +223,19 @@ def castillo_calahorra():
 
 def catedral_guadix():
     """Catedral de Guadix: nave de piedra rojiza, cúpula y torre barroca muy alta."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.caja(-2, 0, 14, 6, 14, ROJIZA, ventanas=3, seed=5)
     c.tejado(-2, 0, 14, 6, 4, TEJA, H=14)
     c.caja(-14, -6, 4, 4, 10, ROJIZA, seed=6)
     c.cupula(10, -26, 7, shade(ROJIZA, 1.05))
     c.campanario(-14, -2, 4, 40, ROJIZA, remate="cupulin")
     # portada barroca
-    c.rect(-10, -14, -8, -2, shade(ROJIZA, 1.2))
+    c.rect(-10 * K, -14 * K, -8 * K, -2 * K, shade(ROJIZA, 1.2))
     return c.contorno()
 
 
 def colegiata(stone=PIEDRA, torres=1, cupula=False, alto=26, ancho=12):
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.caja(0, 0, ancho, 5, 12, stone, ventanas=2, seed=8)
     c.tejado(0, 0, ancho, 5, 4, TEJA, H=12)
     if cupula:
@@ -227,7 +248,7 @@ def colegiata(stone=PIEDRA, torres=1, cupula=False, alto=26, ancho=12):
 
 def caravaca():
     """Caravaca: el recinto del castillo con la basílica de la Vera Cruz dentro."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.roca(0, 0, 32, 12, seed=4)
     # muralla del recinto
     c.caja(-28, -12, 26, 2, 9, OCRE, almenas=True, seed=9)
@@ -246,7 +267,7 @@ def caravaca():
 
 def torre_castillo(alto=20, roca=True, stone=OCRE):
     """Torre de castillo sobre un cerro (Moratalla, Serón, Purchena, Calasparra…)."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     if roca:
         c.roca(0, 0, 16, 10, seed=alto)
     c.caja(-10, -9, 6, 2, 7, stone, almenas=True, seed=14)     # lienzo de muralla
@@ -256,7 +277,7 @@ def torre_castillo(alto=20, roca=True, stone=OCRE):
 
 def alcazaba(torres=5, stone=OCRE, n=22):
     """Recinto con muchas torres pequeñas (Orce, Baza…)."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     for k in range(torres):            # torres de atrás hacia delante
         t = (torres - 1 - k) * (2 * n) // max(1, torres - 1)
         if k == torres // 2:
@@ -267,7 +288,7 @@ def alcazaba(torres=5, stone=OCRE, n=22):
 
 def santuario(stone=CAL):
     """Santuario encalado en un cerro (Albox, Calasparra…)."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.roca(0, 0, 18, 8, seed=7)
     c.caja(-4, -8, 9, 5, 10, stone, sillares=False, ventanas=2, seed=17)
     c.tejado(-4, -8, 9, 5, 4, TEJA, H=10)
@@ -277,7 +298,7 @@ def santuario(stone=CAL):
 
 def pena_castril():
     """La Peña de Castril: gran roca gris sobre el pueblo."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     c.roca(0, 0, 20, 40, seed=11)
     c.caja(-3, -38, 2, 2, 5, GRIS, almenas=True, seed=18)
     return c.contorno()
@@ -285,7 +306,7 @@ def pena_castril():
 
 def canteras():
     """Canteras de mármol de Macael: escalones blancos en la ladera."""
-    c = Lienzo(140, 140)
+    c = Lienzo(300, 300)
     for k in range(5):
         y = -k * 6
         c.caja(-20 + k * 4, y, 14 - k, 4, 6, rgb("#F4F2EE"), sillares=False, top=rgb("#FFFFFF"), seed=30 + k)
