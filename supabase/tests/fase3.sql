@@ -178,6 +178,40 @@ select pg_temp.como('00000000-0000-0000-0000-0000000003a1');
 delete from service_requests where id = 900001;
 insert into resultados select 'Usuaria: NO puede borrar una solicitud en marcha', (select count(*) = 1 from service_requests where id = 900001);
 
+-- ---------- Calendario del banco de maquinaria (0008) ----------
+reset role;
+insert into machines (id, name, available) values (900002, 'Máquina en reparación', false);
+select pg_temp.como('00000000-0000-0000-0000-0000000003b2');
+insert into service_requests (id, profile_id, service, message, machine_id, start_date, end_date) values
+  (900010, '00000000-0000-0000-0000-0000000003b2', 'maquinaria', 'Reserva de prueba del calendario', 900001, current_date + 10, current_date + 12);
+insert into resultados select 'Calendario: se puede reservar días libres', (select count(*) = 1 from service_requests where id = 900010);
+do $$ begin
+  insert into service_requests (profile_id, service, message, machine_id, start_date, end_date)
+  values ('00000000-0000-0000-0000-0000000003b2', 'maquinaria', 'Se solapa con la otra', 900001, current_date + 12, current_date + 14);
+  insert into resultados values ('Calendario: NO se pueden pedir días ya pedidos', false);
+exception when others then insert into resultados values ('Calendario: NO se pueden pedir días ya pedidos', sqlerrm like '%ya están pedidas%'); end $$;
+insert into service_requests (profile_id, service, message, machine_id, start_date, end_date)
+  values ('00000000-0000-0000-0000-0000000003b2', 'maquinaria', 'Justo al día siguiente', 900001, current_date + 13, current_date + 13);
+insert into resultados select 'Calendario: se puede pedir el día siguiente a otra reserva', true;
+do $$ begin
+  insert into service_requests (profile_id, service, message, machine_id, start_date, end_date)
+  values ('00000000-0000-0000-0000-0000000003b2', 'maquinaria', 'Un día que ya pasó', 900001, current_date - 2, current_date - 1);
+  insert into resultados values ('Calendario: NO se pueden pedir días pasados', false);
+exception when others then insert into resultados values ('Calendario: NO se pueden pedir días pasados', true); end $$;
+do $$ begin
+  insert into service_requests (profile_id, service, message, machine_id, start_date, end_date)
+  values ('00000000-0000-0000-0000-0000000003b2', 'maquinaria', 'Máquina en reparación', 900002, current_date + 20, current_date + 21);
+  insert into resultados values ('Calendario: NO se puede pedir una máquina no disponible', false);
+exception when others then insert into resultados values ('Calendario: NO se puede pedir una máquina no disponible', true); end $$;
+reset role; select pg_temp.como(null);
+insert into resultados select 'Calendario: sin cuenta se ven los días ocupados (sin quién)',
+  (select count(*) = 2 from machine_busy(current_date, current_date + 30) where machine_id = 900001);
+reset role; select pg_temp.como('00000000-0000-0000-0000-0000000003c3');
+update service_requests set status = 'resuelta' where id = 900010;
+reset role; select pg_temp.como(null);
+insert into resultados select 'Calendario: una reserva resuelta deja libres los días',
+  (select count(*) = 1 from machine_busy(current_date, current_date + 30) where machine_id = 900001);
+
 reset role;
 select case when ok then 'OK' else 'FALLO' end as resultado, prueba from resultados;
 rollback;

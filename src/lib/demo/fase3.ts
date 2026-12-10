@@ -4,10 +4,11 @@ import type { Company, Machine, Project } from "../types";
 // Todos empiezan por «Ejemplo» para que se distingan de los reales.
 
 export const demoMachines: Omit<Machine, "id">[] = [
-  { name: "Ejemplo: sembradora de siembra directa", description: "Para sembrar cubiertas y cereal sin labrar. 3 m de ancho. Necesita tractor de 90 CV o más.", municipality_id: "velez-rubio", available: true, position: 0 },
-  { name: "Ejemplo: desbrozadora de martillos", description: "Para segar cubiertas vegetales entre calles de almendro y olivo.", municipality_id: "baza", available: true, position: 1 },
-  { name: "Ejemplo: biotrituradora de restos de poda", description: "Tritura los restos de poda para dejarlos como acolchado en la finca.", municipality_id: "chirivel", available: false, position: 2 },
-  { name: "Ejemplo: keyline (subsolador Yeomans)", description: "Para descompactar y ayudar a que el agua de lluvia se infiltre siguiendo las curvas del terreno.", municipality_id: "huescar", available: true, position: 3 },
+  { name: "Volteadora de compost 1", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 0 },
+  { name: "Volteadora de compost 2", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 1 },
+  { name: "Sembradora", description: "Para sembrar cubiertas vegetales y cereal.", municipality_id: null, available: true, position: 2 },
+  { name: "Tractor 1", description: "Tractor para mover los aperos del banco.", municipality_id: null, available: true, position: 3 },
+  { name: "Tractor 2", description: "Tractor para mover los aperos del banco.", municipality_id: null, available: true, position: 4 },
 ];
 
 type DemoProject = Omit<Project, "id" | "created_at" | "photos"> & { daysAgo: number };

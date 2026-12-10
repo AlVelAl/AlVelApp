@@ -308,6 +308,39 @@ def icon_asesoramiento():
     return img
 
 
+def icon_zonas_naturales():
+    """Zonas naturales: sierra con encina y un arroyo."""
+    img = canvas()
+    shadow(img, 12, 22.2, 10, 1.3)
+    paint(img, poly([(1, 21), (8.5, 7), (12, 12), (15.5, 5), (23, 21)]), STONE, lift=0.05)
+    paint(img, poly([(13.6, 8.6), (15.5, 5), (17.4, 8.6), (16.2, 9.4), (15.5, 8.4), (14.6, 9.4)]), ["#C9CED6", "#E6EAF0", "#F2F5F8", "#FAFBFC", "#FFFFFF"], outline=False)
+    paint(img, poly([(1, 21), (5, 15), (10, 17), (15, 14.5), (23, 18), (23, 21)]), LEAF, lift=0.1)
+    paint(img, poly([(6, 21.5), (9, 19.5), (13, 20.5), (17, 19), (20, 21.5)]), SKYG, outline=False)
+    paint(img, rect(17.5, 13, 18.6, 17.5), WOOD, outline=False)
+    crown = ellipse(18, 11.5, 3.4, 2.8) | ellipse(16.2, 12.8, 2.2, 1.8) | ellipse(19.9, 12.8, 2.2, 1.8)
+    paint(img, crown, OLIVE)
+    return img
+
+
+def icon_agricultura_regenerativa():
+    """Agricultura regenerativa: brote sobre suelo vivo con cubierta."""
+    img = canvas()
+    shadow(img, 12, 22.2, 9.5, 1.3)
+    paint(img, ellipse(12, 19, 10, 3.6), BRIEF, lift=0.05)
+    rng = np.random.default_rng(7)
+    for _ in range(10):  # cubierta vegetal
+        x, y = rng.integers(4, 21), rng.integers(16, 19)
+        img[y, x, :3] = hex2rgb(LEAF[2])
+        img[y - 1, x, :3] = hex2rgb(LEAF[3])
+        img[y - 1, x, 3] = 255
+    paint(img, rect(11.4, 9, 12.6, 17.5), LEAF, outline=False)
+    paint(img, poly([(12, 11), (5, 8), (4, 4.5), (8.5, 5), (12, 9)]), LEAF, lift=0.1)
+    paint(img, poly([(12, 9.5), (19, 5.5), (20.5, 2), (15.5, 2.8), (12, 7.5)]), LEAF, lift=0.15)
+    for x, y in ((8, 20), (15, 21), (18, 19)):  # lombrices y raíces
+        img[y, x:x + 2, :3] = hex2rgb("#E3A08A")
+    return img
+
+
 def icon_maquinaria():
     return icon_servicio()
 
@@ -407,6 +440,8 @@ SECTIONS = {
     "convocatorias": (("#F0C46C", "#FAE6B4", "#C2933A"), icon_convocatorias),
     "asesoramiento": (("#8FC7B8", "#D2ECE4", "#5E9E8C"), icon_asesoramiento),
     "maquinaria": (("#A9C97A", "#DCEBC4", "#7A9E4E"), icon_maquinaria),
+    "zonas-naturales": (("#8CC0D6", "#D3EAF3", "#5B93AD"), icon_zonas_naturales),
+    "agricultura-regenerativa": (("#C9B27A", "#EFE3C2", "#9C8450"), icon_agricultura_regenerativa),
     "certificacion": (("#D7E3B5", "#F3F7E6", "#A9BC7E"), icon_certificacion),
     "ciar": (("#D9A98C", "#F1D9C9", "#B07A5C"), icon_ciar),
 }

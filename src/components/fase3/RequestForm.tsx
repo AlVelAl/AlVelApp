@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createServiceRequest } from "@/lib/actions/fase3";
-import type { Machine, Municipality, RequestableService } from "@/lib/types";
+import { ADVICE_ART, ADVICE_TOPICS, type AdviceTopic, type Machine, type Municipality, type RequestableService } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
 
 /** Formulario corto para pedir un servicio de AlVelAl. Llega a la bandeja «Solicitudes» del panel. */
@@ -13,6 +13,7 @@ export function RequestForm({
   defaultMunicipality,
   defaultPhone,
   defaultMachine,
+  defaultTopic,
 }: {
   service: RequestableService;
   machines?: Machine[];
@@ -20,8 +21,10 @@ export function RequestForm({
   defaultMunicipality: string | null;
   defaultPhone: string | null;
   defaultMachine?: number;
+  defaultTopic?: AdviceTopic;
 }) {
   const t = useTranslations("solicitudes.form");
+  const ta = useTranslations("servicios.asesoramiento.topics");
   const [state, action, pending] = useActionState(createServiceRequest, undefined);
   if (state?.ok) {
     return (
@@ -35,6 +38,21 @@ export function RequestForm({
   return (
     <form action={action} className="pixel-box flex flex-col gap-4 bg-papel p-4">
       <input type="hidden" name="service" value={service} />
+      {service === "asesoramiento" ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="pb-1.5 text-[15px] font-bold">{t("topic")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ADVICE_TOPICS.map((k) => (
+              <label key={k} className="flex cursor-pointer items-center gap-3 rounded-xl border-[2px] border-linea bg-crema p-2 has-[:checked]:border-oliva has-[:checked]:bg-[#E4EED8] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tinta">
+                <input type="radio" name="topic" value={k} required defaultChecked={defaultTopic === k} className="sr-only" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/art/burbuja-${ADVICE_ART[k]}.png`} alt="" width={48} height={48} className="pixelated shrink-0" />
+                <span className="font-bold leading-tight">{ta(`${k}.title`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {service === "maquinaria" ? (
         <label className={labelCls}>
           {t("machine")}

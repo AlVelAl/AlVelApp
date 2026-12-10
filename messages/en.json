@@ -779,13 +779,35 @@
     "asesoramiento": {
       "title": "Advice",
       "label": "Advice",
-      "short": "Technical support for your farm or business",
-      "text": "The technical team helps you move to regenerative practices: soil, water, cover crops, biodiversity and sales.",
+      "short": "Natural areas and regenerative farming",
+      "text": "AlVelAl's technical team supports you with two kinds of advice: one to care for and restore natural areas, and one to move your farm to regenerative agriculture.",
       "points": [
         "Farm visits and assessment",
         "Regenerative management plans",
         "Training and workshops"
-      ]
+      ],
+      "topicsTitle": "What advice do you need?",
+      "askThis": "Request this advice →",
+      "topics": {
+        "agricultura_regenerativa": {
+          "title": "Regenerative agriculture",
+          "text": "For farms that want to produce while caring for soil, water and biodiversity.",
+          "points": [
+            "Farm visit and assessment",
+            "Cover crops, compost and soil management",
+            "Transition and sales plan"
+          ]
+        },
+        "zonas_naturales": {
+          "title": "Natural areas",
+          "text": "To restore and care for hills, dry riverbeds, hedges and other natural spaces in the territory.",
+          "points": [
+            "Assessment of the land and its vegetation",
+            "Hedges, ponds and biodiversity islands",
+            "Soil restoration and erosion control"
+          ]
+        }
+      }
     },
     "maquinaria": {
       "title": "Machinery bank",
@@ -793,9 +815,9 @@
       "short": "Shared machinery for members",
       "text": "Shared machinery that members can book to work their farms without having to buy it.",
       "points": [
-        "Seed drills, mowers and other implements",
-        "Ask for the machine you need and the dates",
-        "The team confirms your booking in the app"
+        "Compost turners, a seed drill and tractors",
+        "See in the calendar which days each machine is free",
+        "Pick your days and the team confirms the booking"
       ]
     },
     "certificacion": {
@@ -942,8 +964,8 @@
       "ciar": "Book a visit"
     },
     "intro": {
-      "asesoramiento": "Tell us what you need and the technical team will get in touch.",
-      "maquinaria": "Pick the machine and tell us the dates. The team reviews the booking and confirms.",
+      "asesoramiento": "Pick the kind of advice and tell us what you need. The technical team will get in touch.",
+      "maquinaria": "Pick the machine, check in the calendar which days it is free and mark the ones you need. The team reviews it and confirms the booking.",
       "certificacion": "Tell us about your farm or business and we will explain the steps to get the seal.",
       "ciar": "Tell us when you would like to come and how many you are. The CIAR team will confirm your visit."
     },
@@ -989,8 +1011,16 @@
         "messageShort": "Tell us a bit more (at least 10 characters).",
         "phoneFormat": "The phone can only contain numbers and spaces.",
         "dailyLimit": "You have sent many requests today. Try again tomorrow.",
-        "saveFailed": "It could not be sent. Please try again."
-      }
+        "saveFailed": "It could not be sent. Please try again.",
+        "pickMachine": "Pick a machine.",
+        "pickDates": "Mark the days you want in the calendar.",
+        "tooLong": "You can book at most 2 months in a row.",
+        "busyDates": "Someone just asked for those days. Pick others.",
+        "pastDates": "You cannot book days that have passed.",
+        "machineUnavailable": "That machine is not available right now.",
+        "pickTopic": "Pick the kind of advice."
+      },
+      "topic": "What about?"
     },
     "status": {
       "nueva": "Received",
@@ -1011,7 +1041,7 @@
       "cancel": "Withdraw request"
     },
     "admin": {
-      "intro": "What people request from each service page. Change the status and write a short answer: the person gets it in their notifications.",
+      "intro": "What people request from each service page. Change the status and write a short answer: the person gets it in their notifications. For machinery: “In progress” confirms the booking (shown as booked in the calendar) and “Resolved” frees the days (machine returned or booking not granted).",
       "filter": "Filter by status",
       "all": "All",
       "none": "No requests here.",
@@ -1029,7 +1059,7 @@
       "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase."
     },
     "machinesAdmin": {
-      "intro": "The machines members see when they ask for a booking. Untick “Available” when one is lent out or under repair.",
+      "intro": "The machines in the bank. Members see in a calendar which days each one is free. Untick “Available” when one is under repair: it cannot be requested until you tick it again.",
       "newTitle": "Add machine",
       "listTitle": "Machines ({count})",
       "name": "Name",
@@ -1039,6 +1069,43 @@
       "add": "Add",
       "save": "Save",
       "delete": "Delete machine"
+    },
+    "calendar": {
+      "step1": "1. Pick the machine",
+      "step2": "2. Pick the days · {name}",
+      "step3": "3. Tell us what for",
+      "unavailable": "Not available now (under repair or lent outside the bank)",
+      "noMachines": "There are no machines in the bank yet.",
+      "prev": "Previous month",
+      "next": "Next month",
+      "state": {
+        "libre": "free",
+        "pedida": "requested by someone else, pending",
+        "reservada": "booked",
+        "pasado": "already past"
+      },
+      "legend": {
+        "libre": "Free",
+        "pedida": "Requested (pending)",
+        "reservada": "Booked",
+        "tuya": "Your days"
+      },
+      "howTo": "Tap the first day and then the last one. For a single day, tap it once.",
+      "rangeBusy": "Some day in between is taken. Start again from here.",
+      "tooLong": "You can book at most 2 months in a row.",
+      "selected": "You picked:",
+      "range": "from {from} to {to}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "pickEnd": "Tap the last day if you want more than one.",
+      "guest": "You need a free account to book. That way you can follow your booking and get the confirmation.",
+      "signIn": "Sign in or create an account",
+      "send": "{count, plural, one {Request booking (# day)} other {Request booking (# days)}}",
+      "pickFirst": "Pick the days in the calendar first",
+      "sentText": "Your days now show as “requested” in the calendar. The AlVelAl team will confirm the booking in your notifications and in My space."
+    },
+    "topicLabel": {
+      "agricultura_regenerativa": "Regenerative agriculture",
+      "zonas_naturales": "Natural areas"
     }
   },
   "convocatorias": {

@@ -3,7 +3,7 @@ import { createClient } from "./supabase/server";
 import { demoCompanies, demoMachines, demoProjects } from "./demo/fase3";
 import { buildDemoListings } from "./demo/listings";
 import { getListingsByAuthor } from "./data";
-import type { Company, Listing, Machine, Project, Retorno, ServiceRequest } from "./types";
+import type { Company, Listing, Machine, MachineBusy, Project, Retorno, ServiceRequest } from "./types";
 
 /** Datos de la Fase 3: maquinaria, solicitudes, proyectos y Empresas 4R. */
 
@@ -28,6 +28,27 @@ export async function getMachines(): Promise<Machine[]> {
   if (!sb) return demoMachines.map((m, i) => ({ ...m, id: i + 1 }));
   const { data } = await sb.from("machines").select("*").order("position").order("id");
   return (data ?? []) as Machine[];
+}
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Días pedidos o reservados de cada máquina, desde hoy hasta dentro de `days` días. */
+export async function getMachineBusy(days = 190): Promise<MachineBusy[]> {
+  const from = new Date();
+  const to = new Date(Date.now() + days * DAY);
+  const sb = await createClient();
+  if (!sb) {
+    // Ejemplo para la versión sin base de datos.
+    const at = (n: number) => iso(new Date(Date.now() + n * DAY));
+    return [
+      { machine_id: 1, start_date: at(3), end_date: at(6), status: "en_marcha" },
+      { machine_id: 3, start_date: at(9), end_date: at(10), status: "nueva" },
+      { machine_id: 4, start_date: at(1), end_date: at(2), status: "en_marcha" },
+    ];
+  }
+  const { data, error } = await sb.rpc("machine_busy", { from_date: iso(from), to_date: iso(to) });
+  if (error) return [];
+  return (data ?? []) as MachineBusy[];
 }
 
 // ---------- Solicitudes ----------

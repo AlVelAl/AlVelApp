@@ -779,13 +779,35 @@
     "asesoramiento": {
       "title": "Asesoramiento",
       "label": "Asesoramiento",
-      "short": "Apoyo técnico para tu finca o empresa",
-      "text": "El equipo técnico te acompaña para pasar a prácticas regenerativas: suelo, agua, cubiertas, biodiversidad y comercialización.",
+      "short": "Zonas naturales y agricultura regenerativa",
+      "text": "El equipo técnico de AlVelAl te acompaña con dos tipos de asesoramiento: uno para cuidar y restaurar zonas naturales, y otro para pasar tu finca a la agricultura regenerativa.",
       "points": [
         "Visitas y diagnóstico de la finca",
         "Planes de manejo regenerativo",
         "Formación y talleres"
-      ]
+      ],
+      "topicsTitle": "¿Qué asesoramiento necesitas?",
+      "askThis": "Pedir este asesoramiento →",
+      "topics": {
+        "agricultura_regenerativa": {
+          "title": "Agricultura regenerativa",
+          "text": "Para fincas que quieren producir cuidando el suelo, el agua y la biodiversidad.",
+          "points": [
+            "Visita y diagnóstico de la finca",
+            "Cubiertas vegetales, compost y manejo del suelo",
+            "Plan de transición y comercialización"
+          ]
+        },
+        "zonas_naturales": {
+          "title": "Zonas naturales",
+          "text": "Para restaurar y cuidar montes, ramblas, setos y otros espacios naturales del territorio.",
+          "points": [
+            "Diagnóstico del terreno y su vegetación",
+            "Setos, charcas e islas de biodiversidad",
+            "Restauración de suelos y control de la erosión"
+          ]
+        }
+      }
     },
     "maquinaria": {
       "title": "Banco de maquinaria",
@@ -793,9 +815,9 @@
       "short": "Maquinaria compartida para socios",
       "text": "Maquinaria compartida que los socios pueden reservar para trabajar sus fincas sin tener que comprarla.",
       "points": [
-        "Sembradoras, desbrozadoras y otros aperos",
-        "Pide la máquina que necesitas y para qué fechas",
-        "El equipo te confirma la reserva en la app"
+        "Volteadoras de compost, sembradora y tractores",
+        "Mira en el calendario qué días está libre cada máquina",
+        "Elige tus días y el equipo te confirma la reserva"
       ]
     },
     "certificacion": {
@@ -942,8 +964,8 @@
       "ciar": "Reservar visita"
     },
     "intro": {
-      "asesoramiento": "Cuéntanos qué necesitas y el equipo técnico se pondrá en contacto contigo.",
-      "maquinaria": "Elige la máquina y dinos para qué fechas la quieres. El equipo revisa la reserva y te confirma.",
+      "asesoramiento": "Elige el tipo de asesoramiento y cuéntanos qué necesitas. El equipo técnico se pondrá en contacto contigo.",
+      "maquinaria": "Elige la máquina, mira en el calendario qué días está libre y marca los que necesitas. El equipo revisa la petición y te confirma la reserva.",
       "certificacion": "Cuéntanos sobre tu finca o empresa y te explicamos los pasos para conseguir el sello.",
       "ciar": "Dinos cuándo os gustaría venir y cuántas personas sois. El equipo del CIAR te confirmará la visita."
     },
@@ -989,8 +1011,16 @@
         "messageShort": "Cuéntanos un poco más (al menos 10 letras).",
         "phoneFormat": "El teléfono solo puede llevar números y espacios.",
         "dailyLimit": "Has enviado muchas solicitudes hoy. Prueba mañana.",
-        "saveFailed": "No se ha podido enviar. Inténtalo otra vez."
-      }
+        "saveFailed": "No se ha podido enviar. Inténtalo otra vez.",
+        "pickMachine": "Elige una máquina.",
+        "pickDates": "Marca en el calendario los días que la quieres.",
+        "tooLong": "Como mucho se puede pedir 2 meses seguidos.",
+        "busyDates": "Alguien acaba de pedir esos días. Elige otros.",
+        "pastDates": "No se pueden pedir días que ya han pasado.",
+        "machineUnavailable": "Esa máquina no está disponible ahora.",
+        "pickTopic": "Elige el tipo de asesoramiento."
+      },
+      "topic": "¿Sobre qué?"
     },
     "status": {
       "nueva": "Recibida",
@@ -1011,7 +1041,7 @@
       "cancel": "Retirar solicitud"
     },
     "admin": {
-      "intro": "Lo que la gente pide desde la ficha de cada servicio. Cambia el estado y escribe una respuesta corta: le llegará a la persona en la campanita.",
+      "intro": "Lo que la gente pide desde la ficha de cada servicio. Cambia el estado y escribe una respuesta corta: le llegará a la persona en la campanita. En maquinaria: «En marcha» confirma la reserva (sale como reservada en el calendario) y «Resuelta» deja los días libres (máquina devuelta o reserva no concedida).",
       "filter": "Filtrar por estado",
       "all": "Todas",
       "none": "No hay solicitudes aquí.",
@@ -1029,7 +1059,7 @@
       "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase."
     },
     "machinesAdmin": {
-      "intro": "Las máquinas del banco que ven los socios al pedir una reserva. Marca «Disponible» o quítalo cuando esté prestada o en reparación.",
+      "intro": "Las máquinas del banco. Los socios ven en un calendario qué días está libre cada una. Quita «Disponible» si una está en reparación: no se podrá pedir hasta que la vuelvas a marcar.",
       "newTitle": "Añadir máquina",
       "listTitle": "Máquinas ({count})",
       "name": "Nombre",
@@ -1039,6 +1069,43 @@
       "add": "Añadir",
       "save": "Guardar",
       "delete": "Borrar máquina"
+    },
+    "calendar": {
+      "step1": "1. Elige la máquina",
+      "step2": "2. Elige los días · {name}",
+      "step3": "3. Cuéntanos para qué",
+      "unavailable": "No disponible ahora (en reparación o prestada fuera del banco)",
+      "noMachines": "Todavía no hay máquinas en el banco.",
+      "prev": "Mes anterior",
+      "next": "Mes siguiente",
+      "state": {
+        "libre": "libre",
+        "pedida": "pedida por otra persona, pendiente de confirmar",
+        "reservada": "reservada",
+        "pasado": "ya ha pasado"
+      },
+      "legend": {
+        "libre": "Libre",
+        "pedida": "Pedida (pendiente)",
+        "reservada": "Reservada",
+        "tuya": "Tus días"
+      },
+      "howTo": "Toca el primer día y luego el último. Para un solo día, tócalo una vez.",
+      "rangeBusy": "Entre esos días hay alguno ocupado. Empieza de nuevo desde aquí.",
+      "tooLong": "Como mucho se puede pedir 2 meses seguidos.",
+      "selected": "Has elegido:",
+      "range": "del {from} al {to}",
+      "days": "{count, plural, one {# día} other {# días}}",
+      "pickEnd": "Toca el último día si quieres más de uno.",
+      "guest": "Para reservar necesitas una cuenta gratuita. Así ves cómo va tu reserva y te llega la confirmación.",
+      "signIn": "Entrar o crear cuenta",
+      "send": "{count, plural, one {Pedir la reserva (# día)} other {Pedir la reserva (# días)}}",
+      "pickFirst": "Elige primero los días en el calendario",
+      "sentText": "Tus días ya salen como «pedidos» en el calendario. El equipo de AlVelAl te confirmará la reserva en la campanita y en Mi espacio."
+    },
+    "topicLabel": {
+      "agricultura_regenerativa": "Agricultura regenerativa",
+      "zonas_naturales": "Zonas naturales"
     }
   },
   "convocatorias": {

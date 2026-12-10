@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMunicipalities } from "@/lib/data";
 import { getMachines } from "@/lib/data-fase3";
 import { RequestReplyForm } from "@/components/admin/RequestReplyForm";
-import { STATUS_STYLE } from "@/components/fase3/MyRequests";
+import { STATUS_STYLE, dateRange } from "@/components/fase3/MyRequests";
 import { municipalityName } from "@/lib/format";
 import { REQUEST_STATUSES, type RequestStatus, type ServiceRequest } from "@/lib/types";
 
@@ -61,7 +61,7 @@ export default async function AdminRequests({
         {rows.map((r) => (
           <li key={r.id} className="flex flex-col gap-2 rounded-xl border-[1.5px] border-linea bg-papel p-3 text-[15px]">
             <p className="flex flex-wrap items-center gap-2">
-              <b>{ts(`${r.service}.title`)}</b>
+              <b>{ts(`${r.service}.title`)}{r.topic ? ` · ${t(`topicLabel.${r.topic}`)}` : ""}</b>
               <span className={`rounded-md border-[1.5px] px-1.5 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>{t(`status.${r.status}`)}</span>
               <span className="text-[13px] text-gris">{fmt.format(new Date(r.created_at))}</span>
             </p>
@@ -75,7 +75,7 @@ export default async function AdminRequests({
               ) : null}
               {r.person?.member_status === "verificado" ? <span className="ml-1 rounded-md bg-oliva px-1 text-[12px] font-bold text-crema">{t("admin.member")}</span> : null}
             </p>
-            {r.machine_id ? <p><b>{t("form.machine")}:</b> {machines.find((m) => m.id === r.machine_id)?.name ?? `#${r.machine_id}`}</p> : null}
+            {r.machine_id ? <p><b>{t("form.machine")}:</b> {machines.find((m) => m.id === r.machine_id)?.name ?? `#${r.machine_id}`}{r.start_date ? <> · <b>{dateRange(r.start_date, r.end_date ?? r.start_date, lang)}</b></> : null}</p> : null}
             <p className="whitespace-pre-line">{r.message}</p>
             <p className="text-[14px] text-gris">
               {[

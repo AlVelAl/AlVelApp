@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendEmail, emailConfigured, emailLayout, escapeHtml, siteUrl } from "@/lib/email";
 import { sendPendingNotificationEmails } from "@/lib/notification-emails";
 import {
-  CERTIFICATIONS, PRODUCT_TYPES, REQUESTABLE_SERVICES, REQUEST_STATUSES, RETORNOS,
+  ADVICE_TOPICS, CERTIFICATIONS, PRODUCT_TYPES, REQUESTABLE_SERVICES, REQUEST_STATUSES, RETORNOS,
   type RequestableService,
 } from "@/lib/types";
 import type { FormState } from "./auth";
@@ -39,18 +39,40 @@ export async function createServiceRequest(_: FormState, fd: FormData): Promise<
   const phone = str(fd, "phone");
   if (phone && !PHONE.test(phone)) return { error: "phoneFormat" };
   const machine = Number(fd.get("machine_id"));
+  // Reserva de máquina: primer y último día, elegidos en el calendario.
+  const start = str(fd, "start_date");
+  const end = str(fd, "end_date") || start;
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  if (service === "maquinaria") {
+    if (!(machine > 0)) return { error: "pickMachine" };
+    if (!DATE.test(start) || !DATE.test(end) || end < start) return { error: "pickDates" };
+    if ((Date.parse(end) - Date.parse(start)) / 864e5 > 60) return { error: "tooLong" };
+  }
+  const topic = str(fd, "topic");
+  if (service === "asesoramiento" && !(ADVICE_TOPICS as readonly string[]).includes(topic)) return { error: "pickTopic" };
   const row = {
     profile_id: ctx.user.id,
     service,
+    ...(service === "asesoramiento" ? { topic } : {}),
     machine_id: service === "maquinaria" && machine > 0 ? machine : null,
     message: message.slice(0, 1000),
     dates_text: opt(fd, "dates_text", 80),
     place: opt(fd, "place", 80),
     municipality_id: str(fd, "municipality_id") || null,
     phone: phone || null,
+    ...(service === "maquinaria" ? { start_date: start, end_date: end } : {}),
   };
   const { error } = await ctx.sb.from("service_requests").insert(row);
-  if (error) return { error: /límite/i.test(error.message) ? "dailyLimit" : "saveFailed" };
+  if (error) {
+    const m = error.message;
+    return {
+      error: /límite/i.test(m) ? "dailyLimit"
+        : /ya están pedidas/i.test(m) ? "busyDates"
+        : /días pasados/i.test(m) ? "pastDates"
+        : /no está disponible/i.test(m) ? "machineUnavailable"
+        : "saveFailed",
+    };
+  }
 
   // Aviso por correo al equipo (al correo de contacto de la asociación). Si falla, no pasa nada:
   // la solicitud ya está en la bandeja del panel.
@@ -63,7 +85,7 @@ export async function createServiceRequest(_: FormState, fd: FormData): Promise<
       await sendEmail({
         to: s.contact_email,
         subject: `Nueva solicitud en Alvelapp: ${service}`,
-        text: `${who} ha pedido ${service}:\n\n${row.message}\n\n${url}`,
+        text: `${who} ha pedido ${service}${row.start_date ? ` (${row.start_date} a ${row.end_date})` : ""}:\n\n${row.message}\n\n${url}`,
         html: emailLayout(
           `Nueva solicitud: ${service}`,
           `<p><b>${escapeHtml(who)}</b></p><p>${escapeHtml(row.message).replace(/\n/g, "<br>")}</p>`,

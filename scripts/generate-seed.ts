@@ -85,6 +85,7 @@ const m4 = readFileSync("supabase/migrations/0004_avisos_alvelal.sql", "utf8");
 const m5 = readFileSync("supabase/migrations/0005_avisos_destacados.sql", "utf8");
 const m6 = readFileSync("supabase/migrations/0006_avisos_por_correo.sql", "utf8");
 const m7 = readFileSync("supabase/migrations/0007_fase3.sql", "utf8");
+const m8 = readFileSync("supabase/migrations/0008_calendario_maquinaria.sql", "utf8");
 
 // Datos de ejemplo de la Fase 3 (solo se meten si las tablas están vacías).
 const num = (v: number | null) => (v == null ? "null" : String(v));
@@ -130,7 +131,7 @@ const header = (what: string) =>
   ].join("\n");
 writeFileSync(
   "supabase/pegar-en-supabase.sql",
-  [header("todo: estructura (0001 a 0007) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed, m7, f3].join(sep),
+  [header("todo: estructura (0001 a 0008) y datos de ejemplo. Para un proyecto de Supabase nuevo"), m1, m2, m3, m4, m5, m6, seed, m7, f3, m8].join(sep),
 );
 writeFileSync(
   "supabase/pegar-fase2.sql",
@@ -155,5 +156,9 @@ writeFileSync(
 writeFileSync(
   "supabase/pegar-fase3.sql",
   [header("la Fase 3 (0007: solicitudes, convocatorias, proyectos y Empresas 4R) y sus datos de ejemplo, más los avisos por correo (0006) por si faltaban. Para el proyecto que ya tiene la 0005"), m6, m7, f3].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-calendario-maquinaria.sql",
+  [header("el calendario del banco de maquinaria (0008) y las máquinas del banco. Para el proyecto que ya tiene la Fase 3"), m8].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

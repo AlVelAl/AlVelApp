@@ -429,10 +429,11 @@ grant usage, select on all sequences in schema public to anon, authenticated;
 do $$
 begin
   if not exists (select 1 from machines) then
-    insert into machines (name, description, municipality_id, available, position) values ('Ejemplo: sembradora de siembra directa', 'Para sembrar cubiertas y cereal sin labrar. 3 m de ancho. Necesita tractor de 90 CV o más.', (select id from municipalities where id = 'velez-rubio'), true, 0);
-    insert into machines (name, description, municipality_id, available, position) values ('Ejemplo: desbrozadora de martillos', 'Para segar cubiertas vegetales entre calles de almendro y olivo.', (select id from municipalities where id = 'baza'), true, 1);
-    insert into machines (name, description, municipality_id, available, position) values ('Ejemplo: biotrituradora de restos de poda', 'Tritura los restos de poda para dejarlos como acolchado en la finca.', (select id from municipalities where id = 'chirivel'), false, 2);
-    insert into machines (name, description, municipality_id, available, position) values ('Ejemplo: keyline (subsolador Yeomans)', 'Para descompactar y ayudar a que el agua de lluvia se infiltre siguiendo las curvas del terreno.', (select id from municipalities where id = 'huescar'), true, 3);
+    insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 1', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 0);
+    insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 2', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 1);
+    insert into machines (name, description, municipality_id, available, position) values ('Sembradora', 'Para sembrar cubiertas vegetales y cereal.', (select id from municipalities where id = null), true, 2);
+    insert into machines (name, description, municipality_id, available, position) values ('Tractor 1', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 3);
+    insert into machines (name, description, municipality_id, available, position) values ('Tractor 2', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 4);
   end if;
   if not exists (select 1 from projects) then
     insert into projects (title, summary, body, retornos, municipality_id, place, lat, lng, url, published, created_at) values ('Ejemplo: setos vivos en fincas de almendro', 'Plantación de setos de especies autóctonas en los lindes de fincas de almendro para dar refugio a polinizadores y frenar la erosión.', 'Proyecto ficticio de ejemplo. Varias fincas socias plantan setos con encina, coscoja, retama, romero y lavanda. Los setos sirven de refugio a abejas e insectos útiles, cortan el viento y sujetan el suelo.
