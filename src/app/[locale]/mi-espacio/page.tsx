@@ -10,6 +10,9 @@ import { deleteMyListing } from "@/lib/actions/profile";
 import { renewListing, setPaused } from "@/lib/actions/board";
 import { signOut } from "@/lib/actions/auth";
 import { formatDate } from "@/lib/format";
+import { getMachines, getMyCompanyRequest, getMyRequests } from "@/lib/data-fase3";
+import { MyRequests } from "@/components/fase3/MyRequests";
+import { withdrawCompanyRequest } from "@/lib/actions/fase3";
 
 const smallBtn = "flex h-10 items-center rounded-lg border-[1.5px] border-linea bg-papel px-3 text-[14px] font-bold";
 
@@ -50,7 +53,14 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
   }
 
   const p = user.profile;
-  const [municipalities, listings] = await Promise.all([getMunicipalities(), getListingsByAuthor(user.id)]);
+  const [municipalities, listings, requests, machines, company] = await Promise.all([
+    getMunicipalities(),
+    getListingsByAuthor(user.id),
+    getMyRequests(user.id),
+    getMachines(),
+    getMyCompanyRequest(user.id),
+  ]);
+  const tf = await getTranslations("empresas");
   const isStaff = p.role === "equipo" || p.role === "admin";
 
   return (
@@ -146,6 +156,45 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
           )}
           <Link href="/tablon/publicar" className={`${secondaryBtn} flex items-center justify-center`}>{t("publish")}</Link>
         </Card>
+
+        <div id="solicitudes" className="scroll-mt-4">
+          <Card title={t("myRequests")}>
+            <MyRequests requests={requests} machines={machines} />
+          </Card>
+        </div>
+
+        {company || p.kind === "entidad" ? (
+          <Card title={tf("mine.title")}>
+            {company ? (
+              <>
+                <p className="text-[16px]">
+                  <b>{company.name}</b> · {tf(`mine.status.${company.status}`)}
+                </p>
+                {company.status === "rechazada" && company.review_note ? (
+                  <p className="rounded-lg bg-tierra-suave p-2 text-[15px]">{tf("mine.note", { note: company.review_note })}</p>
+                ) : null}
+                {company.status === "publicada" ? (
+                  <Link href={`/productos/${company.id}`} className={`${secondaryBtn} flex items-center justify-center`}>{tf("mine.view")}</Link>
+                ) : null}
+                {company.status === "pendiente" ? (
+                  <form action={withdrawCompanyRequest}>
+                    <input type="hidden" name="id" value={company.id} />
+                    <button className="text-[14px] font-bold text-tierra underline underline-offset-4">{tf("mine.withdraw")}</button>
+                  </form>
+                ) : null}
+                {company.status === "rechazada" ? (
+                  <Link href="/productos/solicitar" className={`${secondaryBtn} flex items-center justify-center`}>{tf("mine.requestAgain")}</Link>
+                ) : null}
+                {company.status === "publicada" ? <p className="text-[14px] text-gris">{tf("mine.editHelp")}</p> : null}
+              </>
+            ) : (
+              <>
+                <p className="text-[16px]">{tf("mine.invite")}</p>
+                <Link href="/productos/solicitar" className={`${secondaryBtn} flex items-center justify-center`}>{tf("mine.request")}</Link>
+              </>
+            )}
+          </Card>
+        ) : null}
 
         <Card title={t("profile.title")}>
           <p className="text-[14px] text-gris">{t("profile.help")}</p>

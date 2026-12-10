@@ -2,21 +2,35 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-export function AdminTabs({ isAdmin, pendingReports }: { isAdmin: boolean; pendingReports: number }) {
+export function AdminTabs({
+  isAdmin,
+  pendingReports,
+  newRequests = 0,
+  pendingCompanies = 0,
+}: {
+  isAdmin: boolean;
+  pendingReports: number;
+  newRequests?: number;
+  pendingCompanies?: number;
+}) {
   const t = useTranslations("admin.tabs");
   const pathname = usePathname();
   const tabs: { href: string; key: string; count?: number }[] = [
     { href: "/admin", key: "users" },
     { href: "/admin/anuncios", key: "listings" },
     { href: "/admin/denuncias", key: "reports", count: pendingReports },
+    { href: "/admin/solicitudes", key: "requests", count: newRequests },
     { href: "/admin/avisos", key: "announcements" },
+    { href: "/admin/empresas", key: "companies", count: pendingCompanies },
+    { href: "/admin/proyectos", key: "projects" },
+    { href: "/admin/maquinaria", key: "machines" },
     ...(isAdmin ? [{ href: "/admin/configuracion", key: "settings" }, { href: "/admin/categorias", key: "categories" }] : []),
     { href: "/admin/actividad", key: "activity" },
   ];
   return (
     <nav aria-label={t("label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {tabs.map((tab) => {
-        const active = pathname === tab.href;
+        const active = tab.href === "/admin" ? pathname === tab.href : pathname.startsWith(tab.href);
         return (
           <Link
             key={tab.href}

@@ -9,6 +9,7 @@ import { getCategories, getListing, getListingPhone, getMunicipalities, getSessi
 import { ContactForm } from "@/components/tablon/ContactForm";
 import { ReportForm } from "@/components/tablon/ReportForm";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCompanyByProfile } from "@/lib/data-fase3";
 import { categoryName, formatDate, municipalityName, subcategoryName, timeAgo } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -38,6 +39,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const phone = user || !isSupabaseConfigured ? await getListingPhone(l.id) : null;
   const tel = phone?.phone.replace(/[^0-9+]/g, "") ?? "";
   const telIntl = tel.startsWith("+") ? tel.slice(1) : tel.length === 9 ? `34${tel}` : tel;
+  // Puente con Empresas 4R: si quien publica tiene ficha de empresa, se enlaza.
+  const company = l.author ? await getCompanyByProfile(l.author_id) : null;
 
   return (
     <>
@@ -120,6 +123,12 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               <span className="font-bold">{l.author.public_name}</span>
               <span className="text-[13px] text-gris">{t(`detail.kind.${l.author.kind}`)}</span>
               <Badges badges={l.badges} />
+              {company ? (
+                <Link href={`/productos/${company.id}`} className="flex items-center gap-1.5 self-start text-[14px] font-bold text-oliva underline underline-offset-4">
+                  <PixelIcon name="star" px={1.5} color="#3E5C2F" />
+                  {t("detail.companyLink")}
+                </Link>
+              ) : null}
             </div>
           </section>
         ) : null}

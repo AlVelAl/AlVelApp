@@ -85,7 +85,7 @@ export function NotificationSettingsForm({ settings, categories }: { settings: U
 
       <fieldset className="flex flex-col gap-1 border-t-2 border-dashed border-borde pt-4">
         <legend className="mb-1 font-bold">{t("otherTitle")}</legend>
-        {(["notify_alvelal", "notify_contact", "notify_expiry", "notify_member"] as const).map((k) => (
+        {(["notify_alvelal", "notify_calls", "notify_contact", "notify_expiry", "notify_member"] as const).map((k) => (
           <label key={k} className={row}>
             <input type="checkbox" name={k} defaultChecked={settings[k]} className={box} />
             {t(k)}

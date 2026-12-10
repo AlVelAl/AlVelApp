@@ -62,7 +62,9 @@ export async function GET(req: Request) {
     await admin.from("listings").update({ expiry_notified_at: new Date().toISOString() }).eq("id", l.id);
     if (res.ok) sent++;
   }
+  // Convocatorias que alguien sigue («Avísame») y cierran en 5 días o menos.
+  const { data: reminders } = await admin.rpc("notify_call_reminders", { days: 5 });
   // Por si algún aviso de la campanita se quedó sin enviar por correo.
   const avisos = await sendPendingNotificationEmails();
-  return NextResponse.json({ checked: listings?.length ?? 0, sent, avisos: avisos.sent });
+  return NextResponse.json({ checked: listings?.length ?? 0, sent, convocatorias: reminders ?? 0, avisos: avisos.sent });
 }

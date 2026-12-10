@@ -106,6 +106,7 @@ export type UserSettings = {
   notify_member: boolean;
   email_expiry: boolean;
   email_avisos: boolean;
+  notify_calls: boolean;
   phone_default: string | null;
 };
 
@@ -120,10 +121,11 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   notify_member: true,
   email_expiry: true,
   email_avisos: false,
+  notify_calls: false,
   phone_default: null,
 };
 
-export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio";
+export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio" | "solicitud" | "convocatoria" | "empresa";
 
 export type AnnouncementKind = "aviso" | "convocatoria" | "jornada";
 export const ANNOUNCEMENT_KINDS: AnnouncementKind[] = ["aviso", "convocatoria", "jornada"];
@@ -135,6 +137,10 @@ export type Announcement = {
   kind: AnnouncementKind;
   /** Sale en el rectángulo de avisos del inicio. */
   featured: boolean;
+  /** Convocatorias: último día para presentarse (AAAA-MM-DD). */
+  closes_at?: string | null;
+  /** Convocatorias: a quién va dirigida. */
+  audience?: string | null;
   created_at: string;
 };
 
@@ -143,8 +149,98 @@ export type AppNotification = {
   kind: NotificationKind;
   title: string | null;
   body: string | null;
-  data: { type?: ListingType; title?: string; municipality?: string; expires_at?: string };
+  data: {
+    type?: ListingType; title?: string; municipality?: string; expires_at?: string;
+    service?: RequestableService; status?: string; reply?: string | null; closes_at?: string; name?: string; note?: string | null;
+  };
   url: string | null;
   created_at: string;
   read_at: string | null;
+};
+
+// ---------- Fase 3 ----------
+
+/** Servicios que se pueden pedir desde la app. */
+export type RequestableService = "asesoramiento" | "maquinaria" | "certificacion" | "ciar";
+export const REQUESTABLE_SERVICES: RequestableService[] = ["asesoramiento", "maquinaria", "certificacion", "ciar"];
+export type RequestStatus = "nueva" | "en_marcha" | "resuelta";
+export const REQUEST_STATUSES: RequestStatus[] = ["nueva", "en_marcha", "resuelta"];
+
+export type Machine = {
+  id: number;
+  name: string;
+  description: string | null;
+  municipality_id: string | null;
+  available: boolean;
+  position: number;
+};
+
+export type ServiceRequest = {
+  id: number;
+  profile_id: string;
+  service: RequestableService;
+  machine_id: number | null;
+  message: string;
+  dates_text: string | null;
+  place: string | null;
+  municipality_id: string | null;
+  phone: string | null;
+  status: RequestStatus;
+  reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+};
+
+export type Retorno = "inspiracion" | "social" | "natural" | "economico";
+export const RETORNOS: Retorno[] = ["inspiracion", "social", "natural", "economico"];
+export const RETORNO_COLOR: Record<Retorno, string> = {
+  natural: "#4F833B",
+  economico: "#B8681E",
+  social: "#B24E2B",
+  inspiracion: "#3D6E93",
+};
+
+export type Project = {
+  id: number;
+  title: string;
+  summary: string;
+  body: string | null;
+  retornos: Retorno[];
+  municipality_id: string | null;
+  place: string | null;
+  lat: number | null;
+  lng: number | null;
+  photos: string[];
+  url: string | null;
+  published: boolean;
+  created_at: string;
+};
+
+export const PRODUCT_TYPES = [
+  "aceite", "almendra", "vino", "cereales", "huerta", "ganaderia", "miel", "aromaticas",
+  "elaborados", "turismo", "servicios", "otros",
+] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number];
+export const CERTIFICATIONS = ["eco_regenerativa", "empresa_4r", "ecologico", "socio"] as const;
+export type Certification = (typeof CERTIFICATIONS)[number];
+export type CompanyStatus = "pendiente" | "publicada" | "rechazada";
+
+export type Company = {
+  id: number;
+  name: string;
+  summary: string;
+  description: string | null;
+  products: string | null;
+  product_types: ProductType[];
+  municipality_id: string | null;
+  certifications: Certification[];
+  web_url: string | null;
+  shop_url: string | null;
+  email: string | null;
+  phone: string | null;
+  photos: string[];
+  profile_id: string | null;
+  status: CompanyStatus;
+  review_note: string | null;
+  created_at: string;
 };

@@ -1,14 +1,16 @@
 import "server-only";
+import type { AppNotification } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fase3NotificationText } from "@/lib/notification-text";
 import { emailConfigured, emailLayout, escapeHtml, sendEmail, sendEmailBatch, siteUrl } from "@/lib/email";
 
 type Pending = {
   id: number;
-  kind: "anuncio" | "alvelal" | "socio";
+  kind: "anuncio" | "alvelal" | "socio" | "solicitud" | "convocatoria" | "empresa";
   title: string | null;
   body: string | null;
-  data: { type?: "ofrezco" | "busco"; title?: string; municipality?: string } | null;
+  data: AppNotification["data"] | null;
   url: string | null;
   email: string;
 };
@@ -40,6 +42,10 @@ export async function sendPendingNotificationEmails(): Promise<{ sent: number; e
     if (n.kind === "anuncio") {
       title = t(`anuncio.${n.data?.type === "busco" ? "busco" : "ofrezco"}`, { title: n.data?.title ?? "" });
       body = n.data?.municipality ? te("where", { municipality: n.data.municipality }) : "";
+    } else if (n.kind === "solicitud" || n.kind === "convocatoria" || n.kind === "empresa") {
+      const x = fase3NotificationText({ kind: n.kind, data: n.data ?? {} }, (k, v) => t(k as "socio.title", v as never), "es")!;
+      title = x.title;
+      body = x.body ?? "";
     } else if (n.kind === "socio") {
       title = t("socio.title");
       body = t("socio.body");
