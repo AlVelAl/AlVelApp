@@ -119,14 +119,14 @@ export function startLife(input: LifeInput): LifeHandle {
     ]);
     if (stopped) return;
 
-    // Rebaños en la zona agrícola (pastos, rastrojos) y alguno en la natural
-    for (let i = 0; i < 260; i++) {
-      const m = i < 210 ? agricola : natural;
+    // Rebaños en la zona agrícola (pastos y rastrojos)
+    for (let i = 0; i < 80; i++) {
+      const m = agricola; // solo en pastos y rastrojos, nunca en el monte
       const p = samplePoint(m, r, W, H);
       if (!p) continue;
-      const n = 5 + Math.floor(r() * 7);
+      const n = 4 + Math.floor(r() * 5);
       const sheep = Array.from({ length: n }, () => ({
-        dx: (r() - 0.5) * 12, dy: (r() - 0.5) * 6, s: (r() < 0.7 ? "oveja" : "oveja2") as SpriteName, f: Math.floor(r() * 2), flip: r() < 0.5,
+        dx: (r() - 0.5) * 26, dy: (r() - 0.5) * 12, s: (r() < 0.7 ? "oveja" : "oveja2") as SpriteName, f: Math.floor(r() * 2), flip: r() < 0.5,
       }));
       const mk = (s: SpriteName): Walker => ({ sprite: s, x: p.x, y: p.y, tx: p.x, ty: p.y, speed: 1.2, hx: p.x, hy: p.y, radius: 0, mask: m, frame: 0, flip: false, wait: 0 });
       flocks.push({ cx: p.x, cy: p.y, tx: p.x, ty: p.y, sheep, mask: m, shepherd: mk("pastor"), dog: mk("perro") });
@@ -202,11 +202,11 @@ export function startLife(input: LifeInput): LifeHandle {
       }
       for (const s of f.sheep) {
         if (r() < 0.08) s.f = 1 - s.f;
-        if (r() < 0.02) { s.dx += (r() - 0.5) * 2; s.dy += (r() - 0.5) * 1; s.dx = Math.max(-8, Math.min(8, s.dx)); s.dy = Math.max(-4, Math.min(4, s.dy)); }
+        if (r() < 0.02) { s.dx += (r() - 0.5) * 2; s.dy += (r() - 0.5) * 1; s.dx = Math.max(-16, Math.min(16, s.dx)); s.dy = Math.max(-8, Math.min(8, s.dy)); }
         if (r() < 0.01) s.flip = !s.flip;
       }
-      moveWalker(f.shepherd, f.cx - 9, f.cy + 2);
-      moveWalker(f.dog, f.cx + 9 + Math.sin(tick / 9) * 4, f.cy + Math.cos(tick / 7) * 4, 2.6);
+      moveWalker(f.shepherd, f.cx - 18, f.cy + 3);
+      moveWalker(f.dog, f.cx + 18 + Math.sin(tick / 9) * 6, f.cy + Math.cos(tick / 7) * 5, 2.6);
     }
     for (const w of walkers) {
       if (w.wait > 0) { w.wait--; continue; }

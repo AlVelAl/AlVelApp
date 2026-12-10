@@ -27,7 +27,7 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 3;
+const MAX_S = 7;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -218,7 +218,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 0.9; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.6; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -229,7 +229,7 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 1.1 : 0.9);
+      const s2 = Math.max(v.s, mobile ? 1.4 : 1.1);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -274,7 +274,7 @@ export function MapaVivo({
       >
         {/* Pueblos y lugares */}
         {showLabels
-          ? towns.filter((tw) => tw.size >= (s > 0.34 ? 1 : s > 0.2 ? 2 : 3)).map((tw) => (
+          ? towns.filter((tw) => tw.size >= (s > 0.22 ? 1 : s > 0.13 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
@@ -435,7 +435,7 @@ export function MapaVivo({
           ) : sel.t === "avatar" ? (
             <div className="flex items-center gap-3 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={44} className="pixelated h-11 w-7" />
+              <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={48} className="pixelated h-12 w-auto" />
               <div>
                 <p className="font-bold">{sel.a.name}</p>
                 <p className="text-[14px] text-gris">{t("avatarNear", { place: sel.a.place })}</p>
@@ -453,7 +453,7 @@ export function MapaVivo({
 /** Las baldosas de detalle que caen en pantalla, según lo cerca que se mire. */
 function Baldosas({ view, w, h }: { view: { s: number; x: number; y: number }; w: number; h: number }) {
   const s = view.s;
-  const f = s > 0.55 ? 1 : s > 0.26 ? 2 : 0;
+  const f = s > 0.55 ? 1 : s > 0.28 ? 2 : s > 0.14 ? 4 : 0;
   const level = MAP_LEVELS.find((l) => l.f === f);
   const have = useMemo(() => new Set(level?.tiles ?? []), [level]);
   if (!level) return null;
