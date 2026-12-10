@@ -12,6 +12,7 @@ import { signOut } from "@/lib/actions/auth";
 import { formatDate } from "@/lib/format";
 import { getMachines, getMyCompanyRequest, getMyRequests } from "@/lib/data-fase3";
 import { MyRequests } from "@/components/fase3/MyRequests";
+import { AvatarForm } from "@/components/mapa/AvatarForm";
 import { withdrawCompanyRequest } from "@/lib/actions/fase3";
 
 const smallBtn = "flex h-10 items-center rounded-lg border-[1.5px] border-linea bg-papel px-3 text-[14px] font-bold";
@@ -200,6 +201,14 @@ export default async function MiEspacioPage({ params }: { params: Promise<{ loca
           <p className="text-[14px] text-gris">{t("profile.help")}</p>
           <ProfileForm profile={p} municipalities={municipalities} />
           <p className="text-[14px] text-gris">{t("profile.email", { email: user.email ?? "" })}</p>
+        </Card>
+
+        <Card title={t("avatarTitle")}>
+          <AvatarForm
+            avatar={(p as { avatar?: string | null }).avatar ?? null}
+            showOnMap={Boolean((p as { show_on_map?: boolean }).show_on_map)}
+            hasMunicipality={Boolean(p.municipality_id)}
+          />
         </Card>
 
         <Link href="/mi-espacio/ajustes" className="pixel-box flex items-center justify-between bg-papel px-4 py-3">

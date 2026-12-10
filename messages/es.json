@@ -380,7 +380,8 @@
       "title": "Ajustes",
       "text": "Idioma, avisos, teléfono, contraseña y tus datos"
     },
-    "myRequests": "Mis solicitudes"
+    "myRequests": "Mis solicitudes",
+    "avatarTitle": "Tu avatar en el mapa"
   },
   "admin": {
     "title": "Panel de gestión",
@@ -406,7 +407,8 @@
       "requests": "Solicitudes",
       "companies": "Empresas",
       "projects": "Proyectos",
-      "machines": "Maquinaria"
+      "machines": "Maquinaria",
+      "map": "Mapa"
     },
     "users": {
       "search": "Buscar por nombre",
@@ -1324,6 +1326,157 @@
       "account": "Cuenta de la empresa en la app (opcional)",
       "accountPlaceholder": "correo@empresa.es",
       "accountHelp": "El correo con el que la empresa entra en Alvelapp. Sirve para que sus anuncios del tablón salgan en su ficha y al revés."
+    }
+  },
+  "mapa": {
+    "title": "Mapa vivo",
+    "subtitle": "El territorio AlVelAl, en pixel art y en movimiento",
+    "intro": "Las cinco comarcas de AlVelAl vistas desde el aire, con su relieve de verdad. Pulsa los iconos para saber qué es cada cosa, enciende las capas por retorno o mira las tres zonas del paisaje. Lo que AlVelAl publica en las noticias con un lugar (plantaciones, jornadas…) aparece aquí.",
+    "layers": "Capas",
+    "zones": "Zonas del paisaje",
+    "layer": {
+      "natural": "Natural",
+      "economico": "Económico",
+      "social": "Social",
+      "inspiracion": "Inspiración",
+      "noticias": "Noticias",
+      "proyectos": "Proyectos"
+    },
+    "zone": {
+      "natural": {
+        "name": "Natural",
+        "about": "Sierras, bosques, espacios protegidos y riberas: la zona que se cuida para que haya agua, suelo y vida silvestre."
+      },
+      "mixta": {
+        "name": "Mixta",
+        "about": "La franja de transición: dehesas, almendrehesas con ganado, setos, aromáticas y laderas. Aquí se mezcla producir y regenerar. También están aquí las tierras más castigadas, como las cárcavas."
+      },
+      "economica": {
+        "name": "Económica",
+        "about": "Los llanos de cultivo: almendros, olivos, cereal, viña y lavanda. Donde las fincas se ganan la vida, cada vez con más suelo vivo."
+      }
+    },
+    "lifeOn": "Vida: sí",
+    "lifeOff": "Vida: no",
+    "onlyKind": "Solo: {kind}.",
+    "showAll": "Ver todo",
+    "mapLabel": "Mapa del territorio. Arrastra para moverte, rueda o pellizca para acercar.",
+    "imageAlt": "Ilustración isométrica del territorio AlVelAl con sus sierras, campos y pueblos",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "zoomAll": "Ver todo el territorio",
+    "all": "Todo",
+    "hint": "Arrastra para moverte · pulsa un icono",
+    "close": "Cerrar",
+    "more": "Saber más",
+    "zoomHere": "Acercar",
+    "new": "Nuevo",
+    "retorno": "Retorno {r}",
+    "photoCredit": "Foto: {caption} · Wikimedia Commons",
+    "avatarNear": "Pasea cerca de {place}",
+    "goalsTitle": "Objetivos del territorio",
+    "goalsIntro": "Una barra por cada retorno: hasta dónde hemos llegado y lo que ya se ha conseguido. El equipo de AlVelAl las actualiza.",
+    "goalNumbers": "{current} de {target} {unit}",
+    "achievements": "Logros",
+    "legendTitle": "Leyenda",
+    "legendReturn": "Retorno {r}",
+    "legendApp": "De la app",
+    "credits": "Relieve: AWS Terrain Tiles (datos abiertos). Contorno, espacios protegidos y puntos: mapa «AlVelAl 2026». Fotos: Wikimedia Commons. Los nombres de fincas son de ejemplo.",
+    "back": "Volver al mapa",
+    "whatIs": "¿Qué es «{kind}»?",
+    "related": "Ver en la app",
+    "web": "Web",
+    "whereOnMap": "Dónde está",
+    "approx": "La posición es aproximada."
+  },
+  "panelMapa": {
+    "intro": "Lo que sale en el mapa vivo: las cuatro barras de objetivos y los puntos de la leyenda. Las noticias salen en el mapa si al publicarlas en «Avisos» les pones un lugar.",
+    "notMigrated": "Falta pegar en Supabase el archivo supabase/pegar-mapa.sql. Mientras, el mapa muestra los datos de ejemplo.",
+    "goalsTitle": "Objetivos por retorno",
+    "pointsTitle": "Puntos del mapa",
+    "pointsHelp": "Fincas, festivales, coloquios, maquinaria… Cada uno con su icono de la leyenda.",
+    "new": "Nuevo punto",
+    "editTitle": "Editar punto",
+    "back": "Volver al mapa del panel",
+    "allKinds": "Todos los tipos",
+    "search": "Buscar por nombre",
+    "filter": "Filtrar",
+    "count": "{n} puntos",
+    "edit": "Editar",
+    "delete": "Borrar",
+    "hidden": "Oculto",
+    "goal": "Objetivo",
+    "current": "Llevamos",
+    "target": "Meta",
+    "unit": "Unidad",
+    "achievementsLabel": "Logros (uno por línea)",
+    "achievementsHelp": "Salen debajo de la barra, con un cuadradito del color del retorno.",
+    "saved": "Guardado.",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "kind": "Tipo (icono de la leyenda)",
+    "titleLabel": "Nombre",
+    "summary": "Resumen para el globo",
+    "summaryHelp": "Si lo dejas vacío, el globo explica qué es ese tipo de cosa.",
+    "body": "Texto completo («Saber más»)",
+    "photo": "Foto (enlace)",
+    "photoHelp": "Si no pones foto, sale una foto del territorio según el tipo.",
+    "url": "Web (opcional)",
+    "published": "Se ve en el mapa",
+    "municipality": "Municipio",
+    "chooseMuni": "Elige municipio…",
+    "pickHelp": "Elige el municipio y, si quieres, pulsa en el dibujo para afinar dónde va.",
+    "zoomIn": "Acercar el dibujo",
+    "zoomOut": "Ver todo",
+    "chosen": "Lugar elegido: {lat}, {lng}",
+    "outside": "Ese punto cae fuera del territorio AlVelAl.",
+    "noPlace": "Sin lugar todavía.",
+    "clear": "Quitar",
+    "newsOnMap": "¿Sale en el mapa?",
+    "notOnMap": "No, solo en noticias",
+    "newsOnMapHelp": "Si la noticia es de un sitio concreto (una plantación, una jornada…), ponle un lugar y saldrá en el mapa con su icono.",
+    "newsKinds": {
+      "plantacion": "Plantación",
+      "restauracion": "Restauración en zona natural",
+      "evento": "Jornada o evento",
+      "noticia": "Noticia",
+      "cursos": "Curso o taller",
+      "coloquios": "Coloquio"
+    },
+    "groups": {
+      "natural": "Retorno natural",
+      "economico": "Retorno económico",
+      "inspiracion": "Retorno inspiración",
+      "social": "Retorno social",
+      "otros": "Otros"
+    },
+    "errors": {
+      "notLoggedIn": "Tienes que entrar con tu cuenta.",
+      "badKind": "Elige un tipo.",
+      "titleShort": "El nombre es muy corto.",
+      "noPlace": "Elige un municipio o pulsa en el mapa.",
+      "badUrl": "El enlace tiene que empezar por https://",
+      "saveFailed": "No se ha podido guardar. Inténtalo otra vez.",
+      "badNumber": "Revisa los números: la meta tiene que ser mayor que cero."
+    },
+    "avatar": {
+      "help": "Elige cómo te ves en el mapa vivo. Si quieres, tu avatar pasea cerca de tu municipio (nunca en tu casa ni en tu finca) y al pulsarlo se ve tu nombre público.",
+      "choose": "Elige avatar",
+      "show": "Quiero salir paseando en el mapa, cerca de mi municipio",
+      "needMuni": "Para salir en el mapa, pon tu municipio en tu perfil.",
+      "saved": "Guardado.",
+      "error": "No se ha podido guardar.",
+      "save": "Guardar avatar",
+      "names": {
+        "agricultora": "Agricultora",
+        "agricultor": "Agricultor",
+        "pastora": "Pastora",
+        "apicultor": "Apicultor",
+        "nino": "Peque",
+        "tecnica": "Técnica",
+        "abuelo": "Abuelo",
+        "ciclista": "Ciclista"
+      }
     }
   }
 }

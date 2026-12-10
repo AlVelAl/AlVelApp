@@ -181,3 +181,12 @@ body {
 .ticker-flecha { opacity: 0; transition: opacity 200ms ease; }
 .group:hover .ticker-flecha, .ticker-flecha:focus-visible { opacity: 1; }
 @media (hover: none) { .ticker-flecha { opacity: 0.9; } }
+
+/* Mapa vivo (Fase 4): nubes que cruzan el cielo detrás de la isla */
+@keyframes nube-mapa {
+  from { transform: translateX(0); }
+  to { transform: translateX(150vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nube-mapa { animation: none !important; }
+}

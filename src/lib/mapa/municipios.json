@@ -1,0 +1,576 @@
+[
+{
+"id": "baza",
+"name": "Baza",
+"lat": 37.49,
+"lng": -2.773,
+"size": 3
+},
+{
+"id": "benamaurel",
+"name": "Benamaurel",
+"lat": 37.608,
+"lng": -2.703,
+"size": 1
+},
+{
+"id": "caniles",
+"name": "Caniles",
+"lat": 37.435,
+"lng": -2.723,
+"size": 1
+},
+{
+"id": "castillejar",
+"name": "Castilléjar",
+"lat": 37.716,
+"lng": -2.64,
+"size": 1
+},
+{
+"id": "castril",
+"name": "Castril",
+"lat": 37.796,
+"lng": -2.78,
+"size": 1
+},
+{
+"id": "cortes-de-baza",
+"name": "Cortes de Baza",
+"lat": 37.655,
+"lng": -2.772,
+"size": 1
+},
+{
+"id": "cuevas-del-campo",
+"name": "Cuevas del Campo",
+"lat": 37.607,
+"lng": -2.93,
+"size": 1
+},
+{
+"id": "cullar",
+"name": "Cúllar",
+"lat": 37.584,
+"lng": -2.57,
+"size": 2
+},
+{
+"id": "freila",
+"name": "Freila",
+"lat": 37.53,
+"lng": -2.908,
+"size": 1
+},
+{
+"id": "galera",
+"name": "Galera",
+"lat": 37.743,
+"lng": -2.553,
+"size": 1
+},
+{
+"id": "huescar",
+"name": "Huéscar",
+"lat": 37.809,
+"lng": -2.54,
+"size": 2
+},
+{
+"id": "orce",
+"name": "Orce",
+"lat": 37.72,
+"lng": -2.476,
+"size": 1
+},
+{
+"id": "puebla-de-don-fadrique",
+"name": "Puebla de Don Fadrique",
+"lat": 37.958,
+"lng": -2.437,
+"size": 2
+},
+{
+"id": "zujar",
+"name": "Zújar",
+"lat": 37.54,
+"lng": -2.842,
+"size": 1
+},
+{
+"id": "albunan",
+"name": "Albuñán",
+"lat": 37.226,
+"lng": -3.133,
+"size": 1
+},
+{
+"id": "aldeire",
+"name": "Aldeire",
+"lat": 37.16,
+"lng": -3.072,
+"size": 1
+},
+{
+"id": "alicun-de-ortega",
+"name": "Alicún de Ortega",
+"lat": 37.605,
+"lng": -3.133,
+"size": 1
+},
+{
+"id": "alquife",
+"name": "Alquife",
+"lat": 37.18,
+"lng": -3.115,
+"size": 1
+},
+{
+"id": "beas-de-guadix",
+"name": "Beas de Guadix",
+"lat": 37.28,
+"lng": -3.207,
+"size": 1
+},
+{
+"id": "benalua",
+"name": "Benalúa",
+"lat": 37.352,
+"lng": -3.166,
+"size": 1
+},
+{
+"id": "cogollos-de-guadix",
+"name": "Cogollos de Guadix",
+"lat": 37.224,
+"lng": -3.16,
+"size": 1
+},
+{
+"id": "cortes-y-graena",
+"name": "Cortes y Graena",
+"lat": 37.302,
+"lng": -3.222,
+"size": 1
+},
+{
+"id": "darro",
+"name": "Darro",
+"lat": 37.348,
+"lng": -3.293,
+"size": 1
+},
+{
+"id": "dehesas-de-guadix",
+"name": "Dehesas de Guadix",
+"lat": 37.59,
+"lng": -3.1,
+"size": 1
+},
+{
+"id": "diezma",
+"name": "Diezma",
+"lat": 37.32,
+"lng": -3.334,
+"size": 1
+},
+{
+"id": "dolar",
+"name": "Dólar",
+"lat": 37.18,
+"lng": -2.99,
+"size": 1
+},
+{
+"id": "ferreira",
+"name": "Ferreira",
+"lat": 37.172,
+"lng": -3.033,
+"size": 1
+},
+{
+"id": "fonelas",
+"name": "Fonelas",
+"lat": 37.411,
+"lng": -3.173,
+"size": 1
+},
+{
+"id": "gobernador",
+"name": "Gobernador",
+"lat": 37.483,
+"lng": -3.322,
+"size": 1
+},
+{
+"id": "gor",
+"name": "Gor",
+"lat": 37.38,
+"lng": -2.97,
+"size": 1
+},
+{
+"id": "gorafe",
+"name": "Gorafe",
+"lat": 37.48,
+"lng": -3.043,
+"size": 1
+},
+{
+"id": "guadix",
+"name": "Guadix",
+"lat": 37.3,
+"lng": -3.139,
+"size": 3
+},
+{
+"id": "huelago",
+"name": "Huélago",
+"lat": 37.418,
+"lng": -3.258,
+"size": 1
+},
+{
+"id": "hueneja",
+"name": "Huéneja",
+"lat": 37.177,
+"lng": -2.951,
+"size": 1
+},
+{
+"id": "jerez-del-marquesado",
+"name": "Jérez del Marquesado",
+"lat": 37.185,
+"lng": -3.158,
+"size": 1
+},
+{
+"id": "la-calahorra",
+"name": "La Calahorra",
+"lat": 37.181,
+"lng": -3.065,
+"size": 1
+},
+{
+"id": "la-peza",
+"name": "La Peza",
+"lat": 37.276,
+"lng": -3.28,
+"size": 1
+},
+{
+"id": "lanteira",
+"name": "Lanteira",
+"lat": 37.172,
+"lng": -3.135,
+"size": 1
+},
+{
+"id": "lugros",
+"name": "Lugros",
+"lat": 37.228,
+"lng": -3.243,
+"size": 1
+},
+{
+"id": "marchal",
+"name": "Marchal",
+"lat": 37.296,
+"lng": -3.204,
+"size": 1
+},
+{
+"id": "morelabor",
+"name": "Morelábor",
+"lat": 37.47,
+"lng": -3.36,
+"size": 1
+},
+{
+"id": "pedro-martinez",
+"name": "Pedro Martínez",
+"lat": 37.505,
+"lng": -3.237,
+"size": 1
+},
+{
+"id": "policar",
+"name": "Polícar",
+"lat": 37.25,
+"lng": -3.241,
+"size": 1
+},
+{
+"id": "purullena",
+"name": "Purullena",
+"lat": 37.32,
+"lng": -3.193,
+"size": 1
+},
+{
+"id": "valle-del-zalabi",
+"name": "Valle del Zalabí",
+"lat": 37.282,
+"lng": -3.006,
+"size": 1
+},
+{
+"id": "villanueva-de-las-torres",
+"name": "Villanueva de las Torres",
+"lat": 37.556,
+"lng": -3.09,
+"size": 1
+},
+{
+"id": "chirivel",
+"name": "Chirivel",
+"lat": 37.597,
+"lng": -2.268,
+"size": 1
+},
+{
+"id": "maria",
+"name": "María",
+"lat": 37.71,
+"lng": -2.165,
+"size": 1
+},
+{
+"id": "velez-blanco",
+"name": "Vélez-Blanco",
+"lat": 37.692,
+"lng": -2.097,
+"size": 1
+},
+{
+"id": "velez-rubio",
+"name": "Vélez-Rubio",
+"lat": 37.648,
+"lng": -2.072,
+"size": 2
+},
+{
+"id": "albanchez",
+"name": "Albánchez",
+"lat": 37.287,
+"lng": -2.183,
+"size": 1
+},
+{
+"id": "albox",
+"name": "Albox",
+"lat": 37.388,
+"lng": -2.148,
+"size": 2
+},
+{
+"id": "alcontar",
+"name": "Alcóntar",
+"lat": 37.338,
+"lng": -2.597,
+"size": 1
+},
+{
+"id": "arboleas",
+"name": "Arboleas",
+"lat": 37.35,
+"lng": -2.074,
+"size": 1
+},
+{
+"id": "armuna-de-almanzora",
+"name": "Armuña de Almanzora",
+"lat": 37.351,
+"lng": -2.413,
+"size": 1
+},
+{
+"id": "bacares",
+"name": "Bacares",
+"lat": 37.258,
+"lng": -2.453,
+"size": 1
+},
+{
+"id": "bayarque",
+"name": "Bayarque",
+"lat": 37.33,
+"lng": -2.436,
+"size": 1
+},
+{
+"id": "cantoria",
+"name": "Cantoria",
+"lat": 37.352,
+"lng": -2.194,
+"size": 1
+},
+{
+"id": "chercos",
+"name": "Chercos",
+"lat": 37.253,
+"lng": -2.257,
+"size": 1
+},
+{
+"id": "cobdar",
+"name": "Cóbdar",
+"lat": 37.262,
+"lng": -2.211,
+"size": 1
+},
+{
+"id": "fines",
+"name": "Fines",
+"lat": 37.36,
+"lng": -2.26,
+"size": 1
+},
+{
+"id": "laroya",
+"name": "Laroya",
+"lat": 37.296,
+"lng": -2.33,
+"size": 1
+},
+{
+"id": "lijar",
+"name": "Líjar",
+"lat": 37.29,
+"lng": -2.215,
+"size": 1
+},
+{
+"id": "lucar",
+"name": "Lúcar",
+"lat": 37.4,
+"lng": -2.43,
+"size": 1
+},
+{
+"id": "macael",
+"name": "Macael",
+"lat": 37.333,
+"lng": -2.3,
+"size": 2
+},
+{
+"id": "olula-del-rio",
+"name": "Olula del Río",
+"lat": 37.355,
+"lng": -2.296,
+"size": 1
+},
+{
+"id": "oria",
+"name": "Oria",
+"lat": 37.485,
+"lng": -2.293,
+"size": 1
+},
+{
+"id": "partaloa",
+"name": "Partaloa",
+"lat": 37.415,
+"lng": -2.222,
+"size": 1
+},
+{
+"id": "purchena",
+"name": "Purchena",
+"lat": 37.346,
+"lng": -2.361,
+"size": 1
+},
+{
+"id": "seron",
+"name": "Serón",
+"lat": 37.344,
+"lng": -2.509,
+"size": 1
+},
+{
+"id": "sierro",
+"name": "Sierro",
+"lat": 37.325,
+"lng": -2.395,
+"size": 1
+},
+{
+"id": "somontin",
+"name": "Somontín",
+"lat": 37.392,
+"lng": -2.389,
+"size": 1
+},
+{
+"id": "sufli",
+"name": "Suflí",
+"lat": 37.339,
+"lng": -2.392,
+"size": 1
+},
+{
+"id": "taberno",
+"name": "Taberno",
+"lat": 37.459,
+"lng": -2.083,
+"size": 1
+},
+{
+"id": "tijola",
+"name": "Tíjola",
+"lat": 37.346,
+"lng": -2.437,
+"size": 1
+},
+{
+"id": "urracal",
+"name": "Urrácal",
+"lat": 37.395,
+"lng": -2.367,
+"size": 1
+},
+{
+"id": "zurgena",
+"name": "Zurgena",
+"lat": 37.343,
+"lng": -2.04,
+"size": 1
+},
+{
+"id": "bullas",
+"name": "Bullas",
+"lat": 38.047,
+"lng": -1.67,
+"size": 2
+},
+{
+"id": "calasparra",
+"name": "Calasparra",
+"lat": 38.23,
+"lng": -1.7,
+"size": 2
+},
+{
+"id": "caravaca-de-la-cruz",
+"name": "Caravaca de la Cruz",
+"lat": 38.106,
+"lng": -1.861,
+"size": 3
+},
+{
+"id": "cehegin",
+"name": "Cehegín",
+"lat": 38.093,
+"lng": -1.798,
+"size": 2
+},
+{
+"id": "moratalla",
+"name": "Moratalla",
+"lat": 38.189,
+"lng": -1.892,
+"size": 2
+}
+]

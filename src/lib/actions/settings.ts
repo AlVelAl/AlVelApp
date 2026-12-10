@@ -1,4 +1,5 @@
 "use server";
+import { NEWS_MAP_KINDS } from "@/lib/mapa/kinds";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ANNOUNCEMENT_KINDS, type ListingsMode } from "@/lib/types";
@@ -111,7 +112,14 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
   const call = kind === "convocatoria"
     ? { closes_at: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null, audience: str(fd, "audience").slice(0, 160) || null }
     : {};
-  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call });
+  // Mapa (migración 0009): tipo de punto y lugar
+  const mapKind = str(fd, "map_kind");
+  const lat = Number(str(fd, "lat")), lng = Number(str(fd, "lng"));
+  const map = (NEWS_MAP_KINDS as string[]).includes(mapKind) && Number.isFinite(lat) && Number.isFinite(lng) && str(fd, "lat") && str(fd, "lng")
+    ? { map_kind: mapKind, lat, lng }
+    : {};
+  let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call, ...map });
+  if (error && /map_kind|lat|lng/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call }));
   if (error && /closes_at|audience/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured }));
   // Si todavía no se han aplicado las migraciones 0004/0005, se envía sin esos datos.
   if (error && /featured/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind }));
