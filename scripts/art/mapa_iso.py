@@ -23,11 +23,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mapa_vias import ROADS  # noqa: E402
 
-A = 9.0          # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
+A = 13.5         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
 STEP = 100.0     # metros de cada bancal
-LP = 4           # píxeles de alto de cada bancal
+LP = 5           # píxeles de alto de cada bancal
 E0 = 400.0       # cota del bancal 0
-CLIFF = 26       # alto del corte de la isla
+CLIFF = 32       # alto del corte de la isla
 T0 = time.time()
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
@@ -220,11 +220,14 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
     dr.polygon([up(L), mL, mR, up(BK)], fill=rd)
     dr.polygon([(B[0] - 1, B[1] - H + 1), mL, mR, (Rr[0] + 1, Rr[1] - H + 1)], fill=rm)
     px = im.load()
-    # tejas: líneas paralelas a la cumbrera
+    # teja árabe: canales que bajan por el faldón y una fila de luz en el alero
     for y in range(Ht):
         for x in range(W):
-            if px[x, y][:3] == rm and (y + x // 2) % 3 == 0:
-                px[x, y] = rd + (255,)
+            if px[x, y][:3] == rm:
+                if (x - 2 * y) % 4 == 0:
+                    px[x, y] = rd + (255,)
+                elif (x - 2 * y) % 4 == 1 and hsh(x, y, seed) > 0.5:
+                    px[x, y] = rl + (255,)
     dr.line([mL, mR], fill=rl)
     # ventanas y puerta
     def on_right(t, hgt):
@@ -235,9 +238,11 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
             dr.rectangle([x, y - 1, x + 1, y + 1], fill=rgb("#3A2A30"))
         x, y = (B[0] + L[0]) / 2, (B[1] + L[1]) / 2 - H * 0.6
         dr.rectangle([x, y - 1, x + 1, y + 1], fill=rgb("#3A2A30"))
+    # zócalo (la franja de abajo de la pared encalada)
+    dr.line([B, L], fill=rgb("#B8A890")); dr.line([B, Rr], fill=rgb("#A09078"))
     if door:
-        x, y = on_right(0.5 if w <= 6 else 0.5, 0)
-        dr.rectangle([x, y - 4, x + 1, y - 1], fill=rgb("#5A3420"))
+        x, y = on_right(0.5, 0)
+        dr.rectangle([x, y - 4, x + 1, y - 1], fill=rgb(door if isinstance(door, str) else "#6A4028"))
     if chimney:
         cx, cy = mR[0] - 3, mR[1] + 1
         dr.rectangle([cx, cy - 3, cx + 1, cy], fill=rgb("#8A5434"))
@@ -369,7 +374,7 @@ def main(src, out_dir, proj_path):
     zone = np.zeros((H, W), np.uint8)
 
     # ---------------- parcelas ----------------
-    P = 8  # rombos de 16×8 px
+    P = 10  # rombos de 20×10 px
 
     def plot_at(x, gy):
         m = (x / 2 + gy) / P; n = (x / 2 - gy) / P
@@ -411,8 +416,11 @@ def main(src, out_dir, proj_path):
             if lake[gy, x]:
                 r = hsh(x // 3, gy, 2)
                 return W_LIGHT if r < 0.08 else W_SPARK if r > 0.995 else W_BASE
-            r = hsh(x // 2, gy, 4)
-            return W_LIGHT if r < 0.22 else W_DEEP if r > 0.85 else W_BASE
+            r = hsh(x // 3, gy, 4)
+            near_bank = any(not water[min(GH - 1, max(0, gy + dy)), min(GW - 1, max(0, x + dx))] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if near_bank:
+                return W_LIGHT
+            return W_SPARK if hsh(x, gy, 5) > 0.985 else W_LIGHT if r < 0.18 else W_DEEP if r > 0.8 else W_BASE
         # orillas
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             xx, yy = x + dx, gy + dy
@@ -495,6 +503,11 @@ def main(src, out_dir, proj_path):
             if ys >= ycur:
                 continue
             col = top_color(x, gy, c)
+            if not water[gy, x]:
+                if gy > 0 and L[gy - 1, x] > lv:          # sombra al pie del bancal
+                    col = tuple(int(v * 0.8) for v in col)
+                elif gy + 1 < GH and L[gy + 1, x] < lv and gcls[gy + 1, x] != OUT:   # luz en el borde
+                    col = tuple(min(255, int(v * 1.12) + 6) for v in col)
             img[ys, X, :3] = col; img[ys, X, 3] = 255; depth[ys, X] = gy
             zone[ys, X] = ZONE.get(int(c), 0)
             # cara del bancal (lo que queda entre esta fila y la de delante)
@@ -512,6 +525,8 @@ def main(src, out_dir, proj_path):
                     r = hsh(X, y, 14)
                     pal = ROCKFACE if rocky else FACE
                     colf = FACE_STONE if r < 0.07 else FACE_LIGHT if (r > 0.9 and not rocky) else pal[(y // 2 + X // 3) % 3]
+                    if X % 5 == 0 and k > 2:   # vetas verticales de la pared
+                        colf = tuple(int(v * 0.85) for v in colf)
                 img[y, X, :3] = colf; img[y, X, 3] = 255; depth[y, X] = gy
                 zone[y, X] = ZONE.get(int(c), 0)
             ycur = ys
@@ -519,35 +534,65 @@ def main(src, out_dir, proj_path):
 
     # ---------------- objetos ----------------
     S = {}
-    S["arbol"] = [tree(r, i, ("#387828", "#50A030", "#78C048", "#A0D860"), fruit="#D84838" if i % 2 else None) for i, r in enumerate((5, 6, 5, 4, 6))]
-    S["pino"] = [tree(r, 10 + i, ("#1E5030", "#2E6A38", "#448A44", "#64A850"), cone=bool(i % 2), trunk=2) for i, r in enumerate((5, 4, 5, 4))]
-    S["encina"] = [tree(r, 20 + i, ("#2C6430", "#3C7C34", "#5C9C3C", "#80B850"), trunk=3) for i, r in enumerate((5, 6, 4))]
+    S["arbol"] = [tree(r, i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#E0B040" if i == 1 else None) for i, r in enumerate((5, 5, 4, 5))]
+    S["pino"] = [tree(r, 10 + i, ("#1C4628", "#2A6034", "#3E7E3E", "#5C9C4C"), cone=bool(i % 2), trunk=2) for i, r in enumerate((5, 4, 5, 4))]
+    S["encina"] = [tree(r, 20 + i, ("#24482A", "#345E30", "#4E7C38", "#74A050"), trunk=3) for i, r in enumerate((5, 6, 4))]
     S["almendro"] = [tree(3, 30 + i, ("#C05888", "#E888B0", "#F8B8D0", "#FFE4F0"), trunk=2) for i in range(2)] + \
                     [tree(3, 32, ("#387828", "#50A030", "#78C048", "#A0D860"), trunk=2)]
     S["olivo"] = [tree(3, 40 + i, ("#4C6A50", "#6E8C6C", "#92AE8C", "#B8CCB0"), trunk=2) for i in range(2)]
     S["chopo"] = [tree(3, 50 + i, ("#3C7C2C", "#58A038", "#80C048", "#A8DC60"), cone=True, trunk=2) for i in range(2)]
     S["mata"] = [bush(i) for i in range(2)]
     S["roca"] = [rock(i) for i in range(2)] + [rock(3, 8, 5)]
-    ROOFS = {
-        "azul": (("#24408C", "#3C64B8", "#6890D8"), "#4C70B0", "#2E4E8C"),
-        "naranja": (("#A85418", "#D88030", "#F0A858"), "#C08040", "#946030"),
-        "marron": (("#6E3820", "#985030", "#C07048"), "#D8B890", "#B08C68"),
-        "rojo": (("#801818", "#B82828", "#E05040"), "#E8D0B0", "#C0A080"),
-        "beige": (("#8A4A30", "#B86848", "#D89070"), "#E8D4B4", "#C4A88A"),
-    }
+    # casas del Altiplano: encaladas (o de tono ocre), con teja árabe
+    TEJA = [("#7A321E", "#B4553A", "#DA8458"), ("#6A2C1C", "#9C4630", "#C8704C"), ("#8A4428", "#BC6844", "#E4986C")]
+    CAL = [("#FFFBF2", "#DAD2C6"), ("#FFF6E4", "#DCCCB0"), ("#F2DDB0", "#CDB088")]
+    PUERTA = ["#6A4028", "#3C6E9C", "#2E7A5A", "#6A4028"]
     S["casa"] = []
-    for i, (nm, (rf, wl, wr)) in enumerate(ROOFS.items()):
-        S["casa"].append(iso_house(6 + (i % 2), 4 + (i % 3 == 0), 6, 4, rf, wl, wr, seed=i))
-        S["casa"].append(iso_house(5, 4, 5, 3, rf, wl, wr, seed=i + 9, chimney=False))
-    S["granero"] = [iso_house(11, 6, 8, 3, ("#801818", "#B82828", "#E05040"), "#C83828", "#A02820", chimney=False),
-                    iso_house(10, 6, 7, 4, ("#6E3820", "#985030", "#C07048"), "#E8D4B4", "#C4A88A")]
+    for i in range(8):
+        rf = TEJA[i % 3]; wl, wr = CAL[0 if i % 4 else (1 + (i // 4) % 2)]
+        big = i % 2 == 0
+        S["casa"].append(iso_house(6 if big else 5, 4 + (i % 3 == 0), 6 if big else 5, 4 if big else 3, rf, wl, wr, seed=i,
+                                   chimney=i % 3 != 2, door=PUERTA[i % 4]))
+    # cortijos: casa larga encalada con su anexo
+    S["granero"] = []
+    for i in range(2):
+        cj = Image.new("RGBA", (44, 30), (0, 0, 0, 0))
+        main_ = iso_house(11, 5, 7, 4, TEJA[i], CAL[0][0], CAL[0][1], seed=60 + i, door=PUERTA[1 + i])
+        anexo = iso_house(5, 4, 5, 3, TEJA[(i + 1) % 3], CAL[1][0], CAL[1][1], seed=70 + i, chimney=False, win=False, door=False)
+        cj.alpha_composite(anexo, (0, 30 - anexo.height))
+        cj.alpha_composite(main_, (44 - main_.width, 30 - main_.height - 2))
+        S["granero"].append(cj)
     S["nave"] = [iso_house(10, 7, 6, 2, ("#5E6B78", "#8394A4", "#A9B8C6"), "#C8D0D8", "#9AA4B0", chimney=False, win=False)]
     S["molino"] = [windmill()]
+    cu = Image.new("RGBA", (12, 9), (0, 0, 0, 0))
+    dcu = ImageDraw.Draw(cu)
+    dcu.polygon([(0, 8), (2, 3), (9, 3), (11, 8)], fill=rgb("#FFFBF2"))
+    dcu.rectangle([5, 5, 6, 8], fill=rgb("#3C6E9C"))
+    dcu.rectangle([2, 5, 3, 6], fill=rgb("#3A2A30"))
+    dcu.line([(2, 3), (9, 3)], fill=rgb("#DAD2C6"))
+    ch = Image.new("RGBA", (4, 6), (0, 0, 0, 0))
+    dch = ImageDraw.Draw(ch)
+    dch.polygon([(0, 5), (1, 1), (2, 1), (3, 5)], fill=rgb("#FFFBF2"))
+    dch.line([(1, 0), (2, 0)], fill=rgb("#5A4A40"))
+    dch.line([(2, 2), (3, 5)], fill=rgb("#DAD2C6"))
+    S["cueva"] = [cu]
+    S["chimenea"] = [ch]
+    es = Image.new("RGBA", (5, 4), (0, 0, 0, 0))
+    des = ImageDraw.Draw(es)
+    for x0 in (0, 2, 4):
+        des.line([(x0, 0), (2, 3)], fill=rgb("#B8A048"))
+    des.line([(1, 2), (3, 2)], fill=rgb("#8C7A30"))
+    S["esparto"] = [es]
     S["puente"] = [bridge()]
     # iglesia: nave y torre
     ig = Image.new("RGBA", (30, 34), (0, 0, 0, 0))
-    nave_ = iso_house(8, 5, 7, 4, ("#801818", "#B82828", "#E05040"), "#F4ECDC", "#D8CCB8", chimney=False)
-    torre = iso_house(3, 3, 17, 5, ("#801818", "#B82828", "#E05040"), "#F4ECDC", "#D8CCB8", chimney=False, door=False)
+    nave_ = iso_house(8, 5, 8, 4, TEJA[0], "#E6C690", "#C29C68", chimney=False, door="#5A3420")
+    torre = iso_house(3, 3, 18, 5, TEJA[1], "#E6C690", "#C29C68", chimney=False, door=False)
+    torre = torre.copy(); tp = torre.load()
+    for y in (6, 7):   # vano de las campanas
+        for x in range(torre.width):
+            if tp[x, y + 4][3] and tp[x, y + 4][:3] in (rgb("#E6C690"), rgb("#C29C68")) and x % 3 == 1:
+                tp[x, y + 4] = rgb("#3A2A20") + (255,)
     ig.alpha_composite(nave_, (30 - nave_.width, 34 - nave_.height))
     ig.alpha_composite(torre, (0, 34 - torre.height - 2))
     S["iglesia"] = [ig]
@@ -578,37 +623,39 @@ def main(src, out_dir, proj_path):
             if placed >= n:
                 break
             a = hsh(int(x), k, 1) * 6.283
-            rr = 5 + math.sqrt(hsh(int(gy), k, 2)) * (7 + 3 * m.get("size", 1))
+            rr = 7 + math.sqrt(hsh(int(gy), k, 2)) * (9 + 5 * m.get("size", 1))
             hx, hy = x + math.cos(a) * rr * 1.4, gy + math.sin(a) * rr * 0.7
             if not free(hx, hy):
                 continue
-            if any(abs(hx - o[1]) < 9 and abs(hy - o[0]) < 5 for o in objs[-placed - 1:]):
+            if any(abs(hx - o[1]) < 13 and abs(hy - o[0]) < 7 for o in objs[-placed - 1:]):
                 continue
             add(hx, hy, "casa")
             placed += 1
     # vegetación y cosas del campo en una rejilla con algo de azar
-    for gy in range(0, GH, 2):
-        for x in range(0, GW, 3):
+    for gy in range(0, GH, 3):
+        for x in range(0, GW, 4):
             r = hsh(x, gy, 21)
-            jx = x + hsh(x, gy, 22) * 3; jy = gy + hsh(x, gy, 23) * 2
+            jx = x + hsh(x, gy, 22) * 4; jy = gy + hsh(x, gy, 23) * 3
             xi, yi = int(jx), int(jy)
             if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
                 continue
             c = gcls[yi, xi]
-            if any(abs(jx - t[0]) < 6 + 4 * t[2] and abs(jy - t[1]) < 4 + 2 * t[2] for t in town_px):
+            if any(abs(jx - t[0]) < 10 + 7 * t[2] and abs(jy - t[1]) < 6 + 3 * t[2] for t in town_px):
                 continue
             if c == BOSQUE:
-                if r < 0.55:
+                if r < 0.5:
                     high = L[yi, xi] * STEP + E0 > 1500
                     add(jx, jy, "pino" if high or hsh(xi >> 3, yi >> 3, 24) < 0.5 else "encina")
             elif c == DEHESA:
-                if r < 0.08:
+                if r < 0.06:
                     add(jx, jy, "encina")
                 elif r < 0.10:
                     add(jx, jy, "mata")
             elif c == MATORRAL:
-                if r < 0.14:
+                if r < 0.10:
                     add(jx, jy, "mata")
+                elif r < 0.14:
+                    add(jx, jy, "esparto")
                 elif r < 0.17:
                     add(jx, jy, "roca")
                 elif r < 0.2:
@@ -622,9 +669,13 @@ def main(src, out_dir, proj_path):
             elif c == CARCAVA:
                 if r < 0.03:
                     add(jx, jy, "mata")
+                elif r < 0.06:
+                    add(jx, jy, "esparto")
+                elif r > 0.93 and jx < GW * 0.3 and any(abs(jx - t[0]) < 90 and abs(jy - t[1]) < 45 for t in town_px):
+                    add(jx, jy, "cueva" if r > 0.97 else "chimenea")
             elif c == ARIDO:
-                if r < 0.04:
-                    add(jx, jy, "mata")
+                if r < 0.06:
+                    add(jx, jy, "esparto")
             elif c == POLIGONO:
                 if r < 0.06:
                     add(jx, jy, "nave")
@@ -632,21 +683,21 @@ def main(src, out_dir, proj_path):
     for (mi, ni), info in list(plot_crop.items()):
         if not info or info[0] not in (ALMENDRO, OLIVO):
             continue
-        for t in (0.33, 0.67):
-            for s_ in (0.33, 0.67):
+        for t in (0.3, 0.7):
+            for s_ in (0.3, 0.7):
                 x = (mi + t + ni + s_) * P; gy = (mi + t - (ni + s_)) * P / 2
                 add(x, gy, "almendro" if info[0] == ALMENDRO else "olivo")
     # cortijos y molinos sueltos por el campo
-    for gy in range(0, GH, 14):
-        for x in range(0, GW, 22):
-            jx = x + hsh(x, gy, 31) * 20; jy = gy + hsh(x, gy, 32) * 12
+    for gy in range(0, GH, 20):
+        for x in range(0, GW, 32):
+            jx = x + hsh(x, gy, 31) * 28; jy = gy + hsh(x, gy, 32) * 16
             xi, yi = int(jx), int(jy)
             if not (0 <= yi < GH and 0 <= xi < GW) or not free(jx, jy):
                 continue
             c = gcls[yi, xi]
             r = hsh(x, gy, 33)
-            if c in (CULTIVO, DEHESA) and r < 0.06:
-                add(jx, jy, "granero" if r < 0.02 else "casa")
+            if c in (CULTIVO, DEHESA) and r < 0.035:
+                add(jx, jy, "granero" if r < 0.015 else "casa")
                 for k in range(3):
                     add(jx + 6 + k * 3, jy + 2 + k, "arbol")
             elif c == CULTIVO and r > 0.985 and gcrop[yi, xi] in (CEREAL, CEREAL_V, BARBECHO):
@@ -656,6 +707,7 @@ def main(src, out_dir, proj_path):
     log("objetos", len(objs))
 
     objs.sort(key=lambda o: o[0])
+    gmask = img[..., 3] > 0
     for gy, x, name, var in objs:
         sp = np.asarray(S[name][var])
         h, w = sp.shape[:2]
@@ -663,6 +715,17 @@ def main(src, out_dir, proj_path):
         lv = L[yi, xi]
         bx = int(round(x)) + MX - w // 2
         byy = int(round(gy)) + RT - lv * LP + 1 - h
+        if name in ("arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave", "almendro", "olivo", "chopo", "mata"):
+            sy0 = int(round(gy)) + RT - lv * LP
+            rx_ = max(2.0, w * 0.42); ry_ = 1.6 if w < 10 else 2.2
+            cx_ = int(round(x)) + MX + 1.5
+            for Y in range(int(sy0 - ry_), int(sy0 + ry_) + 1):
+                for Xp in range(int(cx_ - rx_), int(cx_ + rx_) + 1):
+                    if not (0 <= Y < H and 0 <= Xp < W) or not gmask[Y, Xp]:
+                        continue
+                    if ((Xp + 0.5 - cx_) / rx_) ** 2 + ((Y + 0.5 - sy0 - 0.5) / ry_) ** 2 <= 1 and abs(depth[Y, Xp] - yi) <= 3:
+                        img[Y, Xp, :3] = (img[Y, Xp, :3] * 0.74).astype(np.uint8)
+                        gmask[Y, Xp] = False
         if name == "puente":
             byy += 3
         for j in range(h):
@@ -680,13 +743,7 @@ def main(src, out_dir, proj_path):
                     continue   # lo tapa un bancal de delante
                 img[Y, Xp, :3] = sp[j, i, :3]; img[Y, Xp, 3] = 255
                 depth[Y, Xp] = yi
-        # sombra suave bajo árboles y casas
-        if name in ("arbol", "encina", "pino", "casa", "granero", "iglesia", "molino", "nave"):
-            sy = int(round(gy)) + RT - lv * LP + 1
-            for i in range(-w // 2 + 1, w // 2):
-                Xp = int(round(x)) + MX + i
-                if 0 <= sy < H and 0 <= Xp < W and depth[sy, Xp] == yi and img[sy, Xp, 3]:
-                    img[sy, Xp, :3] = (img[sy, Xp, :3] * 0.72).astype(np.uint8)
+                gmask[Y, Xp] = False
     log("objetos dibujados")
 
     # ---------------- salida ----------------
