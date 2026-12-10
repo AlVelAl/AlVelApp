@@ -1,4 +1,5 @@
 import type { MapAvatar } from "@/lib/data-mapa";
+import * as cerca from "./cerca";
 
 /**
  * La vida del mapa: rebaños con su pastor y su perro, tractores, coches por
@@ -106,6 +107,9 @@ export function startLife(input: LifeInput): LifeHandle {
   const birds: { x: number; y: number; vx: number; vy: number; n: number }[] = [];
   const smoke: { x: number; y: number; puffs: { y: number; a: number; dx: number }[] }[] = [];
   let tick = 0;
+  let lastVis: ReturnType<typeof cerca.drawGround> = [];
+  cerca.setTowns(input.towns);
+  cerca.setOnData(() => { lastKey = ""; });
 
   const setup = async () => {
     const [natural, agricola, economica] = await Promise.all([
@@ -117,6 +121,7 @@ export function startLife(input: LifeInput): LifeHandle {
       ...SPRITES.map(async (s) => (img[s] = await loadImg(`/art/mapa/vida/${s}.png`))),
       ...[...new Set(input.avatars.map((a) => a.avatar))].map(async (a) => (img[`av-${a}`] = await loadImg(`/art/mapa/avatares/${a}.png`))),
     ]);
+    await cerca.ready();
     if (stopped) return;
 
     // Rebaños en la zona agrícola (pastos y rastrojos)
@@ -190,6 +195,7 @@ export function startLife(input: LifeInput): LifeHandle {
 
   const step = () => {
     tick++;
+    if (input.getView().s >= cerca.DETAIL_S) cerca.stepLife(lastVis, r);
     // rebaños: el grupo se mueve despacio; cada oveja se recoloca a ratos
     for (const f of flocks) {
       const d = Math.hypot(f.tx - f.cx, f.ty - f.cy);
@@ -297,6 +303,10 @@ export function startLife(input: LifeInput): LifeHandle {
     const vx0 = -v.x / v.s - 40, vy0 = -v.y / v.s - 40;
     const vx1 = vx0 + canvas.clientWidth / v.s + 80, vy1 = vy0 + canvas.clientHeight / v.s + 80;
     const seen = (x: number, y: number) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+    if (v.s >= cerca.DETAIL_S) {
+      drawNear(v, seen);
+      return;
+    }
     // de atrás hacia delante (por la y) para que se tapen bien
     const list: { y: number; fn: () => void }[] = [];
     for (const f of flocks) {
@@ -350,6 +360,34 @@ export function startLife(input: LifeInput): LifeHandle {
     }
   };
 
+  // ---------- de cerca: terreno pintado aquí y vida con los sprites grandes ----------
+  const drawNear = (v: { s: number; x: number; y: number }, seen: (x: number, y: number) => boolean) => {
+    lastVis = cerca.drawGround(ctx, v, canvas.clientWidth, canvas.clientHeight);
+    const list: { y: number; fn: (c: CanvasRenderingContext2D) => void }[] = [];
+    cerca.lifeSprites(lastVis, list);
+    for (const w of walkers) {
+      if (!w.avatar || !seen(w.x, w.y)) continue;
+      list.push({ y: w.y, fn: () => {
+        const im = img[w.sprite];
+        if (!im || !im.width) return;
+        const k = 3 / cerca.D; // los avatares, más grandes para que no se pierdan
+        const dw = im.width * k, dh = im.height * k;
+        ctx.drawImage(im, w.x - dw / 2, w.y - dh, dw, dh);
+      } });
+    }
+    list.sort((a, b) => a.y - b.y);
+    for (const it of list) it.fn(ctx);
+    for (const e of eagles) {
+      const x = e.cx + Math.cos(e.a) * e.rad, y = e.cy + Math.sin(e.a) * e.rad * 0.5;
+      if (!seen(x, y)) continue;
+      cerca.drawSprite(ctx, "aguila", x, y, Math.sin(e.a) > 0);
+    }
+    for (const b of birds) for (let k = 0; k < b.n; k++) {
+      const x = b.x - k * 2, y = b.y + (k % 3) * 1.2 - k * 0.3;
+      if (seen(x, y)) cerca.drawSprite(ctx, `pajaro${Math.floor(tick / 3 + k) % 2}`, x, y);
+    }
+  };
+
   let last = 0;
   let ready = false;
   const loop = () => {
@@ -362,6 +400,7 @@ export function startLife(input: LifeInput): LifeHandle {
         dirty = true;
       }
       const v = input.getView();
+      if (ready && v.s >= cerca.DETAIL_S && cerca.pump(v, canvas.clientWidth, canvas.clientHeight)) dirty = true;
       const key = `${v.s}|${v.x}|${v.y}|${canvas.clientWidth}|${canvas.clientHeight}`;
       if (key !== lastKey) { lastKey = key; dirty = true; }
       if (dirty && ready) draw();

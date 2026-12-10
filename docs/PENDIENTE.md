@@ -65,3 +65,4 @@ Pedidos por Miguel el 2-12-2026. Base de datos ya actualizada en Supabase (`supa
 - Revisar los textos de «Habitat» y «AlVelAl 8000» en la leyenda.
 - Mandar fotos propias de AlVelAl para los globos (ahora son de Wikimedia Commons).
 - GeoJSON oficial del territorio para afinar el contorno.
+- Personajes personalizables con el estilo de las hojas de personas (más adelante, lo pidió Miguel).
