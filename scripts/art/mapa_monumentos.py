@@ -392,7 +392,7 @@ class Lienzo:
                 colb = np.nonzero(bmask[:self.oy + 1, X])[0]
                 colr = np.nonzero(rm[:self.oy + 1, X])[0]
                 dx = abs(X - self.ox)
-                yb = self.oy - dx // 2
+                yb = self.oy - dx // 2 - int(hsh(X // 4, 77) * 3 * K * min(1, dx / 40))
                 if len(colb):
                     yb = max(yb, colb.max() + 2)
                 yb = min(yb, self.oy)
@@ -414,6 +414,8 @@ class Lienzo:
                             base = (120, 112, 106)
                         if hsh(X, Y, 11) < 0.02:
                             base = (80, 128, 56)
+                        if X % 11 == int(hsh(Y // 7, 5) * 11) and hsh(X, Y // 4, 15) < 0.6:
+                            base = (112, 104, 98)          # grietas verticales del peñón
                         if Y > yb - 3:            # el pie se mezcla con la tierra y la hierba
                             base = (138, 124, 84) if Y == yb else (150, 140, 100)
                             if hsh(X, Y, 13) < 0.3:
@@ -439,19 +441,33 @@ TEJA = ("#7A321E", "#B4553A", "#DA8458")
 
 
 def castillo_velez_blanco():
-    """Castillo de los Fajardo (Vélez Blanco): sobre un espolón de roca, el palacio renacentista
-    alargado y la enorme torre del Homenaje, unidos; delante, el recinto bajo de la Alcazaba."""
-    c = Lienzo(360, 360)
-    c.roca(0, 0, 34, 16, seed=1, bloque=True)
-    # recinto bajo de delante (la Alcazaba), con un cubo
-    c.caja(-30, -12, 14, 2, 6, PIEDRA, almenas=True, saeteras=2, seed=31)
-    # palacio: dos plantas, ventanas grandes, cornisa con matacanes
-    c.caja(-14, -14, 16, 9, 16, PIEDRA, almenas=True, matacanes=True, ventanas=4, ventanas_l=2, grandes=True, seed=1)
-    # torre del Homenaje: muy alta y maciza, al este
-    c.caja(14, -26, 7, 7, 34, PIEDRA, almenas=True, matacanes=True, ventanas=1, ventanas_l=1, saeteras=1, seed=2)
-    # torreón de la esquina oeste
-    c.caja(-22, -18, 4, 4, 22, PIEDRA, almenas=True, matacanes=True, saeteras=1, seed=3)
-    c.bandera(14, -67)
+    """Castillo de los Fajardo (Vélez Blanco): sobre un peñón, la Alcazaba baja al oeste unida por un
+    puente al castillo; el castillo es un cuerpo alargado y almenado con matacanes, y al este la enorme
+    torre del Homenaje con garitas en las esquinas. Delante, la muralla baja con sus cubos."""
+    c = Lienzo(440, 440)
+    c.roca(0, 0, 42, 22, seed=1)
+    # Alcazaba: recinto bajo al oeste
+    c.caja(-36, -22, 9, 7, 10, PIEDRA, almenas=True, saeteras=2, seed=31)
+    # puente con su arco entre la Alcazaba y el castillo
+    c.caja(-20, -24, 4, 1.5, 9, shade(PIEDRA, 0.95), almenas=True, seed=32)
+    ax, ay = -20 * K + 2 * K, -24 * K
+    for t in range(int(5 * K)):
+        for k in range(int(5 * K)):
+            if ((t - 2.5 * K) / (2.5 * K)) ** 2 + (k / (5 * K)) ** 2 <= 1:
+                c.dot(ax + t, ay - t // 2 - k, (60, 46, 40))
+    # cuerpo del castillo: dos alas almenadas, con matacanes y ventanas del palacio renacentista
+    c.caja(-14, -24, 10, 8, 19, PIEDRA, almenas=True, matacanes=True, ventanas=2, ventanas_l=2, grandes=True, seed=1)
+    c.caja(4, -28, 9, 8, 22, PIEDRA, almenas=True, matacanes=True, ventanas=3, grandes=True, saeteras=1, seed=4)
+    # torre del Homenaje: muy alta, maciza, con matacanes y garitas en las esquinas
+    tx, ty, tw, tH = 21, -34, 8, 40
+    c.caja(tx, ty, tw, tw, tH, PIEDRA, almenas=True, matacanes=True, ventanas=1, ventanas_l=1, saeteras=2, seed=2)
+    for gx, gy in ((tx, ty), (tx - 2 * tw, ty - tw), (tx + 2 * tw, ty - tw)):
+        c.caja(gx + 1, gy - tH + 7, 1.5, 1.5, 7, shade(PIEDRA, 1.02), almenas=True, sillares=False, seed=9)
+    c.bandera(tx, ty - tH - tw - 4)
+    # muralla baja de delante, sobre el peñón, con dos cubos
+    c.caja(-24, -10, 30, 1.5, 7, shade(PIEDRA, 0.96), almenas=True, saeteras=4, seed=33)
+    c.torre_redonda(-24, -9, 2.5, 10, shade(PIEDRA, 0.96), "almenas")
+    c.torre_redonda(12, -26, 2.5, 10, shade(PIEDRA, 0.96), "almenas")
     return c.contorno()
 
 

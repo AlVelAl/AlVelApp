@@ -79,6 +79,12 @@ BANK = rgb("#7A4A30")
 FACE = [rgb("#7A4430"), rgb("#6C3A28"), rgb("#8C5238")]
 FACE_LIGHT, FACE_STONE, FACE_BOTTOM, FACE_LIP = rgb("#A06446"), rgb("#9898A0"), rgb("#4E2A1C"), rgb("#5E9A30")
 ROCKFACE = [rgb("#6E6A70"), rgb("#7E7A80"), rgb("#5E5A62")]
+# fuera del territorio: tierra en blanco con su relieve y el mar en azul, sin más detalle
+B_TOP = [rgb("#F6F4EE"), rgb("#F1EFE8"), rgb("#ECE9E1")]
+B_FACE = [rgb("#D8D4CB"), rgb("#CFCBC1"), rgb("#DDD9D0")]
+B_LIP, B_BOTTOM = rgb("#FFFFFF"), rgb("#B9B4AA")
+MAR, MAR_L = rgb("#8DB8DC"), rgb("#A8CBE8")
+DEM_DIR = os.environ.get("MAPA_DEM", "/home/user/work/dem")
 PATH, PATH_L, PATH_D = rgb("#A8703E"), rgb("#C08A58"), rgb("#86542E")
 PAVE = rgb("#B4B0A4")
 ST_BASE, ST_LIGHT, ST_DOT, ST_EDGE = rgb("#D8CBA4"), rgb("#E4D8B8"), rgb("#C2B28C"), rgb("#C4B488")
@@ -323,6 +329,36 @@ def main(src, out_dir, proj_path):
         lone = (nb != L).all(0)
         L = np.where(lone, np.median(nb, 0).astype(int), L)
     LAT_O, LNG_O, KX, KY = meta["latO"], meta["lngO"], meta["kx"], meta["ky"]
+    # fuera del territorio: la cota sale del modelo de elevación (teselas de terreno z10)
+    outer = np.zeros((GH, GW), bool); sea = np.zeros((GH, GW), bool)
+    try:
+        dem = np.load(os.path.join(DEM_DIR, "dem.npy")).astype(np.float32)
+        z_, tx0, ty0 = [int(v) for v in np.load(os.path.join(DEM_DIR, "meta.npy"), allow_pickle=True)]
+        gxs = np.arange(GW) + 0.5; gys = np.arange(GH) + 0.5
+        lng_ = LNG_O + (gxs / A + u0) / KX
+        lat_ = LAT_O + (v1 - gys * 2 / A) / KY
+        n_ = 2 ** z_ * 256
+        px_ = (lng_ + 180) / 360 * n_ - tx0 * 256
+        la_ = np.radians(lat_)
+        py_ = (1 - np.log(np.tan(la_) + 1 / np.cos(la_)) / math.pi) / 2 * n_ - ty0 * 256
+        px_ = np.clip(px_, 0, dem.shape[1] - 1.001); py_ = np.clip(py_, 0, dem.shape[0] - 1.001)
+        x0_ = px_.astype(int); y0_ = py_.astype(int); fx_ = (px_ - x0_)[None, :]; fy_ = (py_ - y0_)[:, None]
+        d00 = dem[y0_][:, x0_]; d01 = dem[y0_][:, x0_ + 1]; d10 = dem[y0_ + 1][:, x0_]; d11 = dem[y0_ + 1][:, x0_ + 1]
+        eo = (d00 * (1 - fx_) + d01 * fx_) * (1 - fy_) + (d10 * (1 - fx_) + d11 * fx_) * fy_
+        del d00, d01, d10, d11
+        sea = (eo <= 0.5) & ~inside
+        Lo = np.clip(np.floor((eo - E0) / STEP), 0, 40).astype(int)
+        for _ in range(2):
+            p = np.pad(Lo, 1, mode="edge")
+            nb = np.stack([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+            lone = (nb != Lo).all(0)
+            Lo = np.where(lone, np.median(nb, 0).astype(int), Lo)
+        Lo[sea] = 0
+        outer = ~inside
+        L = np.where(inside, L, Lo)
+        del eo, Lo
+    except FileNotFoundError:
+        log("sin modelo de elevación: el territorio queda como una isla")
 
     def ground_xy(lat, lng):
         u = (lng - LNG_O) * KX; v = (lat - LAT_O) * KY
@@ -430,7 +466,7 @@ def main(src, out_dir, proj_path):
     if UP > 1:
         def up_(a_):
             return np.repeat(np.repeat(a_, UP, 0), UP, 1)
-        gcls, gcrop, lake, path, rambla, vega, water, inside = [up_(a_) for a_ in (gcls, gcrop, lake, path, rambla, vega, water, inside)]
+        gcls, gcrop, lake, path, rambla, vega, water, inside, outer, sea = [up_(a_) for a_ in (gcls, gcrop, lake, path, rambla, vega, water, inside, outer, sea)]
         L = up_(L.astype(np.int16)).astype(np.int32)
         # suaviza la escalera de los bordes de bancal y de agua: cada borde se desplaza medio paso al azar
         GH, GW = L.shape
@@ -439,7 +475,7 @@ def main(src, out_dir, proj_path):
         log("ampliado", GW, GH)
 
     # ---------------- lienzo ----------------
-    Lmax = int(L[inside].max())
+    Lmax = int(L.max())
     MX = 24
     RT = Lmax * LP + 40          # sitio arriba para el relieve y los árboles
     W = GW + 2 * MX
@@ -814,7 +850,7 @@ def main(src, out_dir, proj_path):
         if reg in ("guadix", "baza") and m["lng"] < -2.45:
             nc = 0
             for k in range(60):
-                if nc >= 3 + 2 * m.get("size", 1):
+                if nc >= 1 + m.get("size", 1) // 2:
                     break
                 a_ = hsh(int(x), k, 5) * 3.1416 + 3.1416   # detrás del pueblo (al norte)
                 rr = F * (60 + 20 * m.get("size", 1) + hsh(int(gy), k, 6) * 28)
@@ -891,8 +927,8 @@ def main(src, out_dir, proj_path):
                     add(jx, jy, "mata")
                 elif r < 0.06:
                     add(jx, jy, "esparto")
-                elif r > 0.9 and jx < GW * 0.3 and any(abs(jx - t[0]) < 320 * F and abs(jy - t[1]) < 160 * F for t in town_px):
-                    add(jx, jy, "cueva" if r > 0.97 else "chimenea")
+                elif r > 0.9975 and jx < GW * 0.3 and any(abs(jx - t[0]) < 160 * F and abs(jy - t[1]) < 80 * F for t in town_px):
+                    add(jx, jy, "cueva" if r > 0.9993 else "chimenea")
             elif c == ARIDO:
                 if r < 0.06:
                     add(jx, jy, "esparto")
@@ -935,25 +971,45 @@ def main(src, out_dir, proj_path):
         first = True
         for gy in range(GH - 1, -1, -1):
             c = gcls[gy, x]
-            if c == OUT:
+            blanco = c == OUT
+            if blanco and not outer[gy, x]:
                 continue
             lv = L[gy, x]
             ys = gy + RT - lv * LP
             if first:
-                # corte de la isla: hasta una base común, para que el borde sea limpio
-                depth_ = CLIFF + min(lv, 10) * LP // 2
+                # corte de abajo: hasta una base común, para que el borde sea limpio
+                depth_ = (CLIFF + min(lv, 10) * LP // 2) if not blanco else LP + lv * LP
                 for k in range(1, depth_):
                     y = ys + k
                     if y >= H:
                         break
                     band = (k + (lv * LP)) // 4 % 3
-                    col = FACE_BOTTOM if k >= depth_ - 2 else (FACE[band] if hsh(X, y, 12) > 0.12 else FACE_STONE)
-                    if k == 1:
-                        col = FACE_LIP
+                    if blanco:
+                        col = B_BOTTOM if k >= depth_ - 2 else B_FACE[band]
+                        if k == 1:
+                            col = B_LIP
+                    else:
+                        col = FACE_BOTTOM if k >= depth_ - 2 else (FACE[band] if hsh(X, y, 12) > 0.12 else FACE_STONE)
+                        if k == 1:
+                            col = FACE_LIP
                     img[y, X, :3] = col; img[y, X, 3] = 255; depth[y, X] = gy
                 ycur = ys + 1
                 first = False
             if ys >= ycur:
+                continue
+            if blanco:
+                if sea[gy, x]:
+                    col = MAR_L if hsh(x // 4, gy, 3) < 0.05 else MAR
+                else:
+                    col = B_TOP[0 if hsh(x // 3, gy // 2, 8) < 0.7 else 1 + int(hsh(x, gy, 9) * 2)]
+                    if gy > 0 and L[gy - 1, x] > lv:
+                        col = tuple(int(v * 0.9) for v in col)
+                img[ys, X, :3] = col; img[ys, X, 3] = 255; depth[ys, X] = gy
+                for y in range(ys + 1, ycur):
+                    k = y - ys
+                    colf = B_LIP if k == 1 else B_BOTTOM if (y == ycur - 1 and k > 2) else B_FACE[((y + int(hsh(X // 9, 5) * 3)) // 3) % 3]
+                    img[y, X, :3] = colf; img[y, X, 3] = 255; depth[y, X] = gy
+                ycur = ys
                 continue
             col = top_color(x, gy, c)
             if not water[gy, x]:

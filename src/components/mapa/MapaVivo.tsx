@@ -222,7 +222,7 @@ export function MapaVivo({
     <div
       ref={stage}
       className="fixed inset-0 z-30 touch-none select-none overflow-hidden"
-      style={{ background: "linear-gradient(#5E9FDB 0 18%, #74B4E8 18% 40%, #8FC6F0 40% 62%, #B5DBF6 62% 82%, #D3EBFA 82%)", cursor: "grab" }}
+      style={{ background: "#F1EFE8", cursor: "grab" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
