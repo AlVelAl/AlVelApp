@@ -23,7 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mapa_vias import ROADS  # noqa: E402
 from mapa_rios import RIVERS, EMBALSES, RESERVOIR_POLYS  # noqa: E402
-import mapa_monumentos  # noqa: E402
+import mapa_monumentos
+import mapa_arboles  # noqa: E402
 
 A = 132.0        # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
 UP = 2           # el terreno se calcula a A/UP (la resolución de los datos) y se amplía UP veces
@@ -567,10 +568,15 @@ def main(src, out_dir, proj_path):
     # ---------------- objetos ----------------
     S = {}
     S["arbol"] = [tree(r, i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#E0B040" if i == 1 else None) for i, r in enumerate((5, 5, 4, 5))]
-    S["pino"] = [tree(r, 10 + i, ("#1C4628", "#2A6034", "#3E7E3E", "#5C9C4C"), cone=bool(i % 2), trunk=2) for i, r in enumerate((5, 4, 5, 4))]
-    S["encina"] = [tree(r, 20 + i, ("#24482A", "#345E30", "#4E7C38", "#74A050"), trunk=3) for i, r in enumerate((5, 6, 4))]
-    S["almendro"] = [tree(2.5, 30 + i, ("#3E6E2A", "#5A8C34", "#7CAC48", "#A8CC6C"), trunk=2) for i in range(3)]
-    S["olivo"] = [tree(2.5, 40 + i, ("#4C6A50", "#6E8C6C", "#92AE8C", "#B8CCB0"), trunk=2) for i in range(2)]
+    # árboles del monte (mapa_arboles): encinas de dos formas, pino piñonero y pino negral
+    TS = SS * 0.47
+    S["pino"] = [mapa_arboles.pino(1, TS * (0.9 + 0.1 * i), 10 + i) for i in range(2)]        # negral, en lo alto
+    S["pinon"] = [mapa_arboles.pino(0, TS * (0.9 + 0.1 * i), 12 + i) for i in range(2)]       # piñonero, más abajo
+    S["encina"] = [mapa_arboles.encina(i // 2, TS * (0.85 + 0.15 * (i % 2)), 20 + i) for i in range(4)]
+    # árboles de cultivo: dos diseños de almendro (sin flor) y dos de olivo; cada parcela usa uno
+    CS = SS * 0.3
+    S["almendro"] = [mapa_arboles.almendro(i // 2, CS, 30 + i) for i in range(4)]
+    S["olivo"] = [mapa_arboles.olivo(i // 2, CS, 40 + i) for i in range(4)]
     S["chopo"] = [tree(3, 50 + i, ("#3C7C2C", "#58A038", "#80C048", "#A8DC60"), cone=True, trunk=2) for i in range(2)]
     S["mata"] = [bush(i) for i in range(2)]
     S["adelfa"] = [tree(2, 90 + i, ("#2E6A2A", "#48902E", "#6CB43C", "#9CD45C"), fruit="#F070A8", trunk=1) for i in range(2)]
@@ -638,26 +644,16 @@ def main(src, out_dir, proj_path):
         S["granero"].append(cj)
     S["nave"] = [iso_house(10, 7, 6, 2, ("#5E6B78", "#8394A4", "#A9B8C6"), "#C8D0D8", "#9AA4B0", chimney=False, win=False)]
     S["molino"] = [windmill()]
-    # casa cueva: fachada encalada en la ladera, con puerta y ventanita
-    S["cueva"] = []
-    for i, pc in enumerate(("#3C6E9C", "#2E7A5A", "#6A4028")):
-        cu = Image.new("RGBA", (20, 14), (0, 0, 0, 0))
-        dcu = ImageDraw.Draw(cu)
-        dcu.polygon([(0, 13), (3, 5), (16, 5), (19, 13)], fill=rgb("#9A6A48"))       # la tierra de la ladera
-        dcu.polygon([(3, 13), (5, 6), (14, 6), (16, 13)], fill=rgb("#FFFBF2"))
-        dcu.line([(15, 7), (16, 13)], fill=rgb("#DAD2C6"))
-        dcu.rectangle([8, 8, 10, 13], fill=rgb(pc))
-        dcu.point((10, 11), fill=rgb("#E8C048"))
-        dcu.rectangle([5, 9, 6, 10], fill=rgb("#3A2A30"))
-        dcu.line([(3, 13), (16, 13)], fill=rgb("#B8A890"))
-        if i == 1:
-            dcu.point([(12, 12), (13, 12)], fill=rgb("#E04838"))
-        S["cueva"].append(cu)
-    ch = Image.new("RGBA", (6, 9), (0, 0, 0, 0))
+    # casa cueva: montículo de tierra con la fachada encalada y su chimenea (mapa_arboles.cueva)
+    S["cueva"] = [mapa_arboles.cueva(i, SS * 0.42, 80 + i) for i in range(3)]
+    # chimenea suelta que asoma del suelo (las cuevas de detrás)
+    cs_ = max(1, int(round(SS * 0.42)))
+    ch = Image.new("RGBA", (5 * cs_ + 2, 9 * cs_ + 2), (0, 0, 0, 0))
     dch = ImageDraw.Draw(ch)
-    dch.polygon([(0, 8), (1, 2), (4, 2), (5, 8)], fill=rgb("#FFFBF2"))
-    dch.line([(4, 3), (5, 8)], fill=rgb("#DAD2C6"))
-    dch.rectangle([1, 0, 4, 1], fill=rgb("#5A4A40"))
+    dch.rectangle([cs_, 2 * cs_, 4 * cs_, 9 * cs_], fill=rgb("#FFFBF2"))
+    dch.rectangle([3 * cs_, 2 * cs_, 4 * cs_, 9 * cs_], fill=rgb("#DAD2C6"))
+    dch.rectangle([0, cs_, 5 * cs_, 2 * cs_], fill=rgb("#8A4428"))
+    dch.rectangle([2 * cs_, 3 * cs_, 2 * cs_ + max(1, cs_ // 2), 4 * cs_], fill=rgb("#3A2A30"))
     S["chimenea"] = [ch]
     S["esparto"] = []
     for i in range(2):
@@ -752,6 +748,22 @@ def main(src, out_dir, proj_path):
     def tdist(ax, ay, bx_, by_):
         return math.hypot(ax - bx_, 2 * (ay - by_))      # distancia en el suelo (la y va a la mitad)
 
+    # primero los monumentos de todos los pueblos, para que nada les quite el sitio
+    MON_HERE = []
+    FO = F / 1.22
+    for mi_, m in enumerate(MUNIS):
+        x, gy = TP[mi_]
+        mon_here = []
+        for k_, de, dn in mapa_monumentos.MONUMENTOS.get(m["name"], []):
+            ok_ = False
+            for ox_, oy_ in ((0, 0), (50, 10), (-50, 10), (0, -30), (90, 0), (-90, 0), (0, 40), (130, 20), (-130, 20), (0, 90), (180, 40), (-180, 40), (0, -90)):
+                mx_, my_ = x + de * A + ox_ * FO, gy - dn * A / 2 + 0.5 + oy_ * FO
+                if add(mx_, my_, k_, 0):
+                    mon_here.append((mx_, my_, S[k_][0].width)); ok_ = True
+                    break
+            if not ok_:
+                log("monumento sin sitio", k_)
+        MON_HERE.append(mon_here)
     for mi_, m in enumerate(MUNIS):
         x, gy = TP[mi_]
         size = m.get("size", 1)
@@ -774,16 +786,7 @@ def main(src, out_dir, proj_path):
         town_px.append((x, gy, size))
         mons = mapa_monumentos.MONUMENTOS.get(m["name"], [])
         has_church = any(k_[0].startswith(("catedral", "colegiata", "encarnacion", "iglesia")) for k_ in mons)
-        mon_here = []
-        for k_, de, dn in mons:
-            ok_ = False
-            for ox_, oy_ in ((0, 0), (50, 10), (-50, 10), (0, -30), (90, 0), (-90, 0), (0, 40), (130, 20), (-130, 20), (0, 90), (180, 40), (-180, 40), (0, -90)):
-                mx_, my_ = x + de * A + ox_, gy - dn * A / 2 + 0.5 + oy_
-                if add(mx_, my_, k_, 0):
-                    mon_here.append((mx_, my_, S[k_][0].width)); ok_ = True
-                    break
-            if not ok_:
-                log("monumento sin sitio", k_)
+        mon_here = MON_HERE[mi_]
         if not has_church:
             for dx_ in (0, 36, -36, 72, -72):
                 v_ig = int(hsh(int(x), 91) * 4)
@@ -819,7 +822,6 @@ def main(src, out_dir, proj_path):
                 if not free(hx, hy) or tdist(hx, hy, x, gy) > rmax * 1.1:
                     continue
                 if add(hx, hy, "cueva"):
-                    add(hx + 8, hy - 6, "chimenea")
                     nc += 1
     # cortijos y molinos sueltos por el campo
     for gy in range(0, GH, int(34 * F)):
@@ -853,11 +855,19 @@ def main(src, out_dir, proj_path):
             if any(abs(jx - t[0]) < F * (28 + 24 * t[2]) and abs(jy - t[1]) < F * (16 + 12 * t[2]) for t in town_px):
                 continue
             if c == BOSQUE:
-                if r < 0.5:
-                    high = L[yi, xi] * STEP + E0 > 1500
-                    add(jx, jy, "pino" if high or hsh(xi >> 3, yi >> 3, 24) < 0.5 else "encina")
+                # bosquetes y claros: la densidad cambia por manchas
+                cl_ = hsh(xi >> 6, yi >> 5, 61) * 0.6 + hsh(xi >> 4, yi >> 3, 62) * 0.4
+                if r < 0.04 + 0.22 * cl_ * cl_ * 2:
+                    elev_ = L[yi, xi] * STEP + E0
+                    sp_ = hsh(xi >> 8, yi >> 7, 24)          # cada ladera con su especie
+                    if elev_ > 1500:
+                        add(jx, jy, "pino" if sp_ < 0.75 else "encina")
+                    elif sp_ < 0.4:
+                        add(jx, jy, "pinon" if hsh(xi, yi, 25) < 0.8 else "encina")
+                    else:
+                        add(jx, jy, "encina" if hsh(xi, yi, 25) < 0.85 else "pinon")
             elif c == DEHESA:
-                if r < 0.06:
+                if r < 0.025:
                     add(jx, jy, "encina")
                 elif r < 0.10:
                     add(jx, jy, "mata")
@@ -868,8 +878,8 @@ def main(src, out_dir, proj_path):
                     add(jx, jy, "esparto")
                 elif r < 0.17:
                     add(jx, jy, "roca")
-                elif r < 0.2:
-                    add(jx, jy, "pino")
+                elif r < 0.18:
+                    add(jx, jy, "pinon" if hsh(xi >> 6, yi >> 5, 26) < 0.5 else "pino")
             elif c == ROCA:
                 if r < 0.12:
                     add(jx, jy, "roca")
@@ -896,7 +906,8 @@ def main(src, out_dir, proj_path):
         for t in (0.3, 0.7):
             for s_ in (0.3, 0.7):
                 x = (mi + t + ni + s_) * P; gy = (mi + t - (ni + s_)) * P / 2
-                add(x, gy, "almendro" if info[0] == ALMENDRO else "olivo")
+                dz = int(hsh(mi, ni, 71) * 2) * 2 + int(hsh(mi, ni, int(t * 10), int(s_ * 10)) * 2)
+                add(x, gy, "almendro" if info[0] == ALMENDRO else "olivo", dz)
     for yi, xi in bridges[::8]:
         add(xi + 0.5, yi + 0.5, "puente", 0)
     log("objetos", len(objs))
