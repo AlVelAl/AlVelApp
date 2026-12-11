@@ -25,11 +25,12 @@ from mapa_vias import ROADS  # noqa: E402
 from mapa_rios import RIVERS, EMBALSES, RESERVOIR_POLYS  # noqa: E402
 import mapa_monumentos  # noqa: E402
 
-A = 66.0         # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
+A = 132.0        # píxeles por km (horizontal); en vertical, la mitad (vista isométrica)
+UP = 2           # el terreno se calcula a A/UP (la resolución de los datos) y se amplía UP veces
 STEP = 50.0      # metros de cada bancal
-LP = 12           # píxeles de alto de cada bancal
+LP = int(round(12 * A / 66))   # píxeles de alto de cada bancal (crece con el mapa)
 E0 = 400.0       # cota del bancal 0
-CLIFF = 96       # alto del corte de la isla
+CLIFF = int(round(96 * A / 66))   # alto del corte de la isla
 T0 = time.time()
 ZS = 2.0         # cuánto ha crecido el mapa respecto al de 27 px/km (separaciones)
 F = A / 54.0     # lo que ha crecido respecto al mapa de 54 px/km
@@ -271,6 +272,9 @@ def bridge():
 
 # ------------------------------------------------------------ principal
 def main(src, out_dir, proj_path):
+    global A, F
+    A_FULL, F_FULL = A, F
+    A, F = A_FULL / UP, F_FULL / UP          # primera fase: terreno a la resolución de los datos
     meta, cls, crop, lev = load_fine(src)
     d = meta["detail"]
     TU = d["tu"]
@@ -420,6 +424,18 @@ def main(src, out_dir, proj_path):
         json.dump({"A": A, "u0": u0, "v1": v1}, open("/tmp/dbg.json", "w"))
         sys.exit(0)
     log("ríos", int(water.sum()), "caminos", int(path.sum()), "puentes", len(bridges))
+    del fr, land, elev, cnt, e
+    # segunda fase: todo al tamaño final (cada casilla del terreno pasa a UP×UP píxeles)
+    if UP > 1:
+        def up_(a_):
+            return np.repeat(np.repeat(a_, UP, 0), UP, 1)
+        gcls, gcrop, lake, path, rambla, vega, water, inside = [up_(a_) for a_ in (gcls, gcrop, lake, path, rambla, vega, water, inside)]
+        L = up_(L.astype(np.int16)).astype(np.int32)
+        # suaviza la escalera de los bordes de bancal y de agua: cada borde se desplaza medio paso al azar
+        GH, GW = L.shape
+        bridges = bridges * UP
+        A, F = A_FULL, F_FULL
+        log("ampliado", GW, GH)
 
     # ---------------- lienzo ----------------
     Lmax = int(L[inside].max())
@@ -653,6 +669,7 @@ def main(src, out_dir, proj_path):
         S["esparto"].append(es)
     S["puente"] = [bridge()]
     # iglesia de pueblo: nave con contrafuertes, portada y torre (cal o piedra, chapitel o tejadillo)
+    mapa_monumentos.K = 2.5 * A / 66          # los monumentos crecen con el mapa, como las casas
     S["iglesia"] = []
     for esp in (False, True):          # mirando a un lado o al otro
         mapa_monumentos.ESPEJO[0] = esp
@@ -1045,7 +1062,7 @@ def main(src, out_dir, proj_path):
         zm[zone == zid] = (*ZC[zid], 255)
         Image.fromarray(zm, "RGBA").resize((W // OV, H // OV), Image.NEAREST).save(os.path.join(out_dir, f"zona-{name}.png"), optimize=True)
     # rejilla de bancales para colocar puntos (cada 3 píxeles de suelo): '0' fuera, si no chr(49 + bancal)
-    k = 12
+    k = 12 * UP
     sub_in = inside[::k, ::k]; sub_l = L[::k, ::k]
     grid = "".join(chr(49 + int(l)) if i else "0" for i, l in zip(sub_in.ravel(), sub_l.ravel()))
     proj = {

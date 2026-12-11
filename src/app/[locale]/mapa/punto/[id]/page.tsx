@@ -31,7 +31,7 @@ export default async function MapPointPage({ params }: { params: Promise<{ local
   const related = KIND_LINK[p.kind];
   // Recorte del mapa alrededor del punto
   const { x, y } = project(p.lat, p.lng);
-  const Z = 0.5, BW = 320, BH = 180;
+  const Z = 0.25, BW = 320, BH = 180;
   return (
     <>
       <SectionHeader bubble="mapa" title={kind.name[lang]} subtitle={place ?? undefined} />

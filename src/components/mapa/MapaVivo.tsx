@@ -197,7 +197,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 0.45; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.225; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -208,7 +208,7 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 0.8 : 0.6);
+      const s2 = Math.max(v.s, mobile ? 0.4 : 0.3);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -253,7 +253,7 @@ export function MapaVivo({
       >
         {/* Pueblos y lugares */}
         {true
-          ? towns.filter((tw) => tw.size >= (s >= 0.38 ? 1 : s >= 0.22 ? 2 : 3)).map((tw) => (
+          ? towns.filter((tw) => tw.size >= (s >= 0.19 ? 1 : s >= 0.11 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
