@@ -1138,6 +1138,13 @@ def main(src, out_dir, proj_path):
         "tiles": {"size": TILE, "cols": (W + TILE - 1) // TILE, "rows": (H + TILE - 1) // TILE, "list": ",".join(tiles)},
         "grid": {"k": k, "cols": int(sub_in.shape[1]), "rows": int(sub_in.shape[0]), "d": grid},
     }
+    # rectángulo interior sin huecos: la app no deja ver nada fuera de él
+    a_ = img[::4, ::4, 3] > 200
+    first_ = np.argmax(a_, 0); last_ = a_.shape[0] - 1 - np.argmax(a_[::-1], 0); cols_ = a_.any(0)
+    top_, bot_ = int(first_[cols_].max()), int(last_[cols_].min())
+    full_ = a_[top_:bot_ + 1].all(0)
+    left_, right_ = int(np.argmax(full_)), int(a_.shape[1] - 1 - np.argmax(full_[::-1]))
+    proj["safe"] = [(left_ + 1) * 4, (top_ + 1) * 4, (right_ - 1) * 4, (bot_ - 1) * 4]
     json.dump(proj, open(proj_path, "w"), separators=(",", ":"))
     log("ok", W, H)
 

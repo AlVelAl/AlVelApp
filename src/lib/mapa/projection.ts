@@ -11,6 +11,8 @@ const G = P.grid;
 export const MAP_W = P.width;
 export const MAP_H = P.height;
 /** Trozos del mapa a tamaño real (public/art/mapa/t/{col}_{fila}.webp) y la vista de lejos (mapa.webp, más pequeña). */
+/** Rectángulo del mapa sin huecos [x0, y0, x1, y1]: al alejar o mover, la pantalla no sale de él. */
+export const MAP_SAFE = (P as { safe?: number[] }).safe ?? [0, 0, P.width, P.height];
 export const MAP_TILES = P.tiles as { size: number; cols: number; rows: number; list: string };
 
 function ground(lat: number, lng: number) {

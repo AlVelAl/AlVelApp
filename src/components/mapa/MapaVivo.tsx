@@ -4,9 +4,19 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { RETORNO_COLOR, type Retorno } from "@/lib/types";
-import { MAP_TILES } from "@/lib/mapa/projection";
+import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
 
 const TILE_SET = new Set(MAP_TILES.list.split(","));
+
+/** Encuadre: nunca se ve nada fuera del mapa. La escala mínima (f) llena la pantalla y el
+ *  encuadre no sale del rectángulo sin huecos (MAP_SAFE). */
+function clampTo(v: { s: number; x: number; y: number }, w: number, h: number, f: number) {
+  const [sx0, sy0, sx1, sy1] = MAP_SAFE;
+  const s = Math.min(Math.max(v.s, f), MAX_S);
+  const x = Math.min(-sx0 * s, Math.max(w - sx1 * s, v.x));
+  const y = Math.min(-sy0 * s, Math.max(h - sy1 * s, v.y));
+  return { s, x, y };
+}
 
 export type KindInfo = {
   name: string;
@@ -73,15 +83,8 @@ export function MapaVivo({
 
   // ---------- encuadre ----------
   const clamp = useCallback(
-    (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => {
-      const s = Math.min(Math.max(v.s, f * 0.9), MAX_S);
-      const mw = width * s, mh = height * s;
-      const padX = w * 0.35, padY = h * 0.35;
-      const x = mw + padX * 2 < w ? (w - mw) / 2 : Math.min(padX, Math.max(w - mw - padX, v.x));
-      const y = mh + padY * 2 < h ? (h - mh) / 2 : Math.min(padY, Math.max(h - mh - padY, v.y));
-      return { s, x, y };
-    },
-    [size.w, size.h, fit, width, height],
+    (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => clampTo(v, w, h, f),
+    [size.w, size.h, fit],
   );
 
   useEffect(() => {
@@ -89,13 +92,14 @@ export function MapaVivo({
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
-      const f = Math.min(w / width, h / height) * 0.98;
+      const [sx0, sy0, sx1, sy1] = MAP_SAFE;
+      const f = Math.max(w / (sx1 - sx0), h / (sy1 - sy0));   // alejado del todo, el mapa llena la pantalla
       setSize({ w, h });
       setFit(f);
       // En móvil se empieza más cerca, centrado en el altiplano
-      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f * 1.04;
+      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f;
       const cx = width * 0.5, cy = height * 0.52;
-      setView((v) => (v.s === 0.5 && v.x === 0 ? { s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 } : v));
+      setView((v) => (v.s === 0.5 && v.x === 0 ? clampTo({ s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 }, w, h, f) : v));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -106,7 +110,7 @@ export function MapaVivo({
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
       setView((v) => {
-        const s = Math.min(Math.max(v.s * factor, fit * 0.9), MAX_S);
+        const s = Math.min(Math.max(v.s * factor, fit), MAX_S);
         const k = s / v.s;
         return clamp({ s, x: px - (px - v.x) * k, y: py - (py - v.y) * k });
       });
@@ -230,7 +234,6 @@ export function MapaVivo({
       aria-label={t("mapLabel")}
       role="region"
     >
-      <Nubes />
       <div
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
@@ -540,23 +543,6 @@ function Brujula() {
   );
 }
 
-function Nubes() {
-  const nubes = [
-    { n: 1, top: 4, dur: 160, delay: -20, w: 150 },
-    { n: 3, top: 14, dur: 210, delay: -120, w: 120 },
-    { n: 5, top: 70, dur: 180, delay: -60, w: 170 },
-    { n: 7, top: 84, dur: 240, delay: -170, w: 130 },
-  ];
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {nubes.map((c) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={c.n} src={`/art/nube-${c.n}.png`} alt="" className="nube-mapa pixelated absolute opacity-90"
-          style={{ top: `${c.top}%`, width: c.w, left: "-20%", animation: `nube-mapa ${c.dur}s linear ${c.delay}s infinite` }} />
-      ))}
-    </div>
-  );
-}
 
 /** Los trozos del mapa a tamaño real que se ven ahora (y uno más alrededor). */
 function Trozos({ view, size }: { view: { s: number; x: number; y: number }; size: { w: number; h: number } }) {
