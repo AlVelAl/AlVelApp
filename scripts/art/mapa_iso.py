@@ -730,12 +730,29 @@ def main(src, out_dir, proj_path):
     # pueblos: casas alrededor del centro, iglesia en los grandes
     MUNIS = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "municipios.json")))
     town_px = []
-    for m in MUNIS:
-        x, gy = ground_xy(m["lat"], m["lng"])
+    TP = [ground_xy(m_["lat"], m_["lng"]) for m_ in MUNIS]
+
+    def tdist(ax, ay, bx_, by_):
+        return math.hypot(ax - bx_, 2 * (ay - by_))      # distancia en el suelo (la y va a la mitad)
+
+    for mi_, m in enumerate(MUNIS):
+        x, gy = TP[mi_]
         size = m.get("size", 1)
         reg = comarca(m["lat"], m["lng"])
         # variedad: cada pueblo con su tamaño y su forma (más alargado o más redondo)
         n = {1: 8, 2: 20, 3: 36}[size] + int(hsh(int(x), 41) * (4 + 4 * size))
+        # hueco entre pueblos: cada uno se queda en su parte del camino hasta el vecino más cercano
+        # (el vecino cuenta según su tamaño: un pueblo grande junto a uno chico se queda con más sitio)
+        dnear = min([tdist(x, gy, ox_, oy_) * 2 * size / (size + MUNIS[j_].get("size", 1))
+                     for j_, (ox_, oy_) in enumerate(TP) if j_ != mi_] + [1e9])
+        gapk = 0.44
+        if reg in ("guadix", "almanzora"):
+            gapk = 0.36                                   # pueblos más pequeños y separados
+            if size < 3 and (size == 1 or hsh(int(x), 43) < 0.5):
+                n = int(n * 0.7)
+        elif reg == "murcia":
+            gapk = 0.39
+        rmax = None   # se fija cuando se sabe lo que ocupan los monumentos
         stretch = 0.8 + hsh(int(gy), 42) * 0.6
         town_px.append((x, gy, size))
         mons = mapa_monumentos.MONUMENTOS.get(m["name"], [])
@@ -758,6 +775,7 @@ def main(src, out_dir, proj_path):
                     break
         placed = 0
         mext = max([mw_ for _, _, mw_ in mon_here] + [0])
+        rmax = max(F * (22 + 14 * size), gapk * dnear) + mext * 0.5
         for k in range(900):
             if placed >= n:
                 break
@@ -766,7 +784,7 @@ def main(src, out_dir, proj_path):
             rr = (F * 10 + mext * 0.42 + math.sqrt(hsh(int(gy), k, 2)) * F * (14 + 13 * m.get("size", 1))
                   * (0.55 + 0.45 * min(1, k / 200)) * (1 + 0.6 * min(1, k / 500)))
             hx, hy = x + math.cos(a) * rr * 1.4 * stretch, gy + math.sin(a) * rr * 0.7 / stretch
-            if not free(hx, hy):
+            if not free(hx, hy) or tdist(hx, hy, x, gy) > rmax:
                 continue
             if any(abs(hx - mx_) < mw_ / 2 + 14 and -10 < hy - mg_ < 24 + mw_ * 0.3 for mx_, mg_, mw_ in mon_here):
                 continue
@@ -781,7 +799,7 @@ def main(src, out_dir, proj_path):
                 a_ = hsh(int(x), k, 5) * 3.1416 + 3.1416   # detrás del pueblo (al norte)
                 rr = F * (60 + 20 * m.get("size", 1) + hsh(int(gy), k, 6) * 28)
                 hx, hy = x + math.cos(a_) * rr * 1.3, gy + math.sin(a_) * rr * 0.6
-                if not free(hx, hy):
+                if not free(hx, hy) or tdist(hx, hy, x, gy) > rmax * 1.1:
                     continue
                 if add(hx, hy, "cueva"):
                     add(hx + 8, hy - 6, "chimenea")
