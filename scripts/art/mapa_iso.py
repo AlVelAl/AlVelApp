@@ -568,7 +568,7 @@ def main(src, out_dir, proj_path):
         rf = TEJA[i % 3]; wl, wr = CAL[0 if i % 4 else (1 + (i // 4) % 2)]
         big = i % 2 == 0
         S["casa"].append(iso_house(6 if big else 5, 4 + (i % 3 == 0), 6 if big else 5, 4 if big else 3, rf, wl, wr, seed=i,
-                                   chimney=i % 3 != 2, door=PUERTA[i % 4]))
+                                   chimney=i % 3 != 2, door=PUERTA[i % 4], espejo=i % 2 == 1))
     # casas de cada comarca, para que los pueblos no sean todos iguales
     LAUNA = ("#5E5A56", "#8A857C", "#AAA498")          # terraos de launa (Almanzora)
     TEJA_V = ("#8A3A1C", "#C8603A", "#EC9460")          # teja más anaranjada (Los Vélez)
@@ -578,9 +578,10 @@ def main(src, out_dir, proj_path):
     def pool(spec):
         out = []
         for i, (w, d, H, R, roof, wall, chim) in enumerate(spec):
-            out.append(iso_house(w, d, H, R, roof, wall[0], wall[1], seed=100 + i, chimney=chim, door=PUERTA[i % 4]))
-            if w != d:   # la misma casa girada: el lado largo mirando al otro lado
-                out.append(iso_house(d, w, H, R, roof, wall[0], wall[1], seed=200 + i, chimney=chim, door=PUERTA[(i + 1) % 4]))
+            for esp in (False, True):   # cada casa mirando a un lado o al otro
+                out.append(iso_house(w, d, H, R, roof, wall[0], wall[1], seed=100 + i, chimney=chim, door=PUERTA[i % 4], espejo=esp))
+                if w != d:   # y con el lado largo cambiado
+                    out.append(iso_house(d, w, H, R, roof, wall[0], wall[1], seed=200 + i, chimney=chim, door=PUERTA[(i + 1) % 4], espejo=esp))
         return out
 
     S["casa_guadix"] = pool([(5, 4, 5, 3, TEJA[0], CAL[0], True), (6, 4, 5, 3, TEJA[1], CAL[0], True), (4, 4, 4, 3, TEJA[2], CAL[0], False),
@@ -606,13 +607,18 @@ def main(src, out_dir, proj_path):
 
     # cortijos: casa larga encalada con su anexo
     S["granero"] = []
-    for i in range(2):
+    for i in range(4):
+        esp = i >= 2; i_ = i % 2
         cj = Image.new("RGBA", (int(44 * SS) + 4, int(30 * SS) + 4), (0, 0, 0, 0))
-        main_ = iso_house(11, 5, 7, 4, TEJA[i], CAL[0][0], CAL[0][1], seed=60 + i, door=PUERTA[1 + i])
-        anexo = iso_house(5, 4, 5, 3, TEJA[(i + 1) % 3], CAL[1][0], CAL[1][1], seed=70 + i, chimney=False, win=False, door=False)
+        main_ = iso_house(11, 5, 7, 4, TEJA[i_], CAL[0][0], CAL[0][1], seed=60 + i_, door=PUERTA[1 + i_], espejo=esp)
+        anexo = iso_house(5, 4, 5, 3, TEJA[(i_ + 1) % 3], CAL[1][0], CAL[1][1], seed=70 + i_, chimney=False, win=False, door=False, espejo=esp)
         # la casa grande detrás y el anexo delante, los dos con el pie en el suelo
-        cj.alpha_composite(main_, (cj.width - main_.width, cj.height - main_.height - 3))
-        cj.alpha_composite(anexo, (0, cj.height - anexo.height))
+        if esp:
+            cj.alpha_composite(main_, (0, cj.height - main_.height - 3))
+            cj.alpha_composite(anexo, (cj.width - anexo.width, cj.height - anexo.height))
+        else:
+            cj.alpha_composite(main_, (cj.width - main_.width, cj.height - main_.height - 3))
+            cj.alpha_composite(anexo, (0, cj.height - anexo.height))
         S["granero"].append(cj)
     S["nave"] = [iso_house(10, 7, 6, 2, ("#5E6B78", "#8394A4", "#A9B8C6"), "#C8D0D8", "#9AA4B0", chimney=False, win=False)]
     S["molino"] = [windmill()]
@@ -647,8 +653,12 @@ def main(src, out_dir, proj_path):
         S["esparto"].append(es)
     S["puente"] = [bridge()]
     # iglesia de pueblo: nave con contrafuertes, portada y torre (cal o piedra, chapitel o tejadillo)
-    S["iglesia"] = [mapa_monumentos.colegiata(mapa_monumentos.rgb("#F1E4C6"), torres=1, alto=19, ancho=9, remate="chapitel", fondo=5),
-                    mapa_monumentos.colegiata(mapa_monumentos.rgb("#E2C48E"), torres=1, alto=18, ancho=8, remate="cupulin", fondo=5)]
+    S["iglesia"] = []
+    for esp in (False, True):          # mirando a un lado o al otro
+        mapa_monumentos.ESPEJO[0] = esp
+        S["iglesia"] += [mapa_monumentos.colegiata(mapa_monumentos.rgb("#F1E4C6"), torres=1, alto=19, ancho=9, remate="chapitel", fondo=5),
+                         mapa_monumentos.colegiata(mapa_monumentos.rgb("#E2C48E"), torres=1, alto=18, ancho=8, remate="cupulin", fondo=5)]
+    mapa_monumentos.ESPEJO[0] = False
     for k_, im_ in mapa_monumentos.build().items():
         S[k_] = [im_]
 
@@ -674,7 +684,7 @@ def main(src, out_dir, proj_path):
                     for bx, bg, bw, bh in occ.get((kx, ky), ()):
                         # huellas en rombo que se tocan (con un margen)
                         dyc = (gy - w / 4) - (bg - bw / 4)
-                        if abs(x - bx) / ((w + bw) / 2 + 2) + abs(dyc) / ((w + bw) / 4 + 2) < 1.1:
+                        if abs(x - bx) / ((w + bw) / 2 + 1) + abs(dyc) / ((w + bw) / 4 + 1) < 1.0:
                             return False
                         # detrás de un edificio alto y asomando por encima: parecería montado encima
                         if bg > gy and abs(x - bx) < (w + bw) / 2 and bg - gy < bh * 0.7 and bh > 2 * hh:
@@ -742,7 +752,7 @@ def main(src, out_dir, proj_path):
                 log("monumento sin sitio", k_)
         if not has_church:
             for dx_ in (0, 36, -36, 72, -72):
-                v_ig = int(hsh(int(x), 91) * 2)
+                v_ig = int(hsh(int(x), 91) * 4)
                 if add(x + dx_, gy + 0.5 + abs(dx_) * 0.2, "iglesia", v_ig):
                     mon_here.append((x + dx_, gy + 0.5, S["iglesia"][v_ig].width))
                     break
@@ -752,8 +762,9 @@ def main(src, out_dir, proj_path):
             if placed >= n:
                 break
             a = hsh(int(x), k, 1) * 6.283
-            rr = (F * 16 + mext * 0.45 + math.sqrt(hsh(int(gy), k, 2)) * F * (22 + 20 * m.get("size", 1))
-                  * (0.6 + 0.4 * min(1, k / 150)) * (1 + 0.5 * min(1, k / 400)))
+            # casas apiñadas: el pueblo crece en corro alrededor del centro y se ensancha solo si no caben
+            rr = (F * 10 + mext * 0.42 + math.sqrt(hsh(int(gy), k, 2)) * F * (14 + 13 * m.get("size", 1))
+                  * (0.55 + 0.45 * min(1, k / 200)) * (1 + 0.6 * min(1, k / 500)))
             hx, hy = x + math.cos(a) * rr * 1.4 * stretch, gy + math.sin(a) * rr * 0.7 / stretch
             if not free(hx, hy):
                 continue

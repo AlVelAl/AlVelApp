@@ -56,11 +56,15 @@ class Pix:
 
 
 def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True, win=True,
-              campanas=False, parra=None, balcon=None, scale=1.6):
+              campanas=False, parra=None, balcon=None, scale=1.6, espejo=False):
     """Casa isométrica (w: largo hacia la derecha, d: fondo hacia la izquierda, H: alto de pared, R: alto del tejado)."""
     w, d, H, R = int(round(w * scale)), int(round(d * scale)), int(round(H * scale)), max(1, int(round(R * scale)))
     rd, rm, rl = [rgb(c) for c in roof]
     wl, wr = rgb(wall_l), rgb(wall_r)
+    if espejo:
+        # se dibuja con la luz por la derecha y al final se voltea: queda mirando al otro lado
+        # con la luz otra vez por la izquierda
+        wl, wr = wr, wl
     shut = rgb(door) if isinstance(door, str) else rgb("#6A4028")
     if parra is None:
         parra = hsh(seed, 31) < 0.22 and H >= 8
@@ -84,9 +88,9 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
                 y = int(math.floor(yb - k + 0.5))
                 c = wr
                 if k <= zh:
-                    c = mul(zc, 0.82) if k < zh else mul(zc, 0.7)
+                    c = (zc if k < zh else mul(zc, 0.85)) if espejo else (mul(zc, 0.82) if k < zh else mul(zc, 0.7))
                 elif k >= H - 1:
-                    c = mul(wr, 0.78)                       # sombra del alero
+                    c = mul(wr, 0.86 if espejo else 0.78)   # sombra del alero
                 else:
                     c = mul(wr, 0.97 + 0.03 * k / H)
                     if hsh(x, y, seed, 3) < 0.05:
@@ -99,9 +103,9 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
             for k in range(H + 1):
                 y = int(math.floor(yb - k + 0.5))
                 if k <= zh:
-                    c = zc if k < zh else mul(zc, 0.85)
+                    c = (mul(zc, 0.82) if k < zh else mul(zc, 0.7)) if espejo else (zc if k < zh else mul(zc, 0.85))
                 elif k >= H - 1:
-                    c = mul(wl, 0.86)
+                    c = mul(wl, 0.78 if espejo else 0.86)
                 else:
                     c = mul(wl, 0.95 + 0.05 * k / H)
                     if hsh(x, y, seed, 4) < 0.05:
@@ -109,7 +113,7 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
                 p.put(x, y, c)
     # arista de la esquina, un poco más clara
     for k in range(zh + 1, H - 1):
-        p.put(bx, by - k, mul(wl, 1.0, 6))
+        p.put(bx, by - k, mul(wr if espejo else wl, 1.0, 6))
 
     flat = R <= 2
     if flat:
@@ -294,7 +298,7 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
         cx, cy = r0[0] + 2 * w * 0.7, r0[1] - w * 0.7 + (0 if flat else 2)
         for i in range(4):
             for j in range(6):
-                c = rgb("#F6F0E4") if i < 2 else rgb("#D6CDBE")
+                c = rgb("#F6F0E4") if (i < 2) != espejo else rgb("#D6CDBE")
                 p.put(cx + i, cy - j - i / 2, c)
         for i in range(-1, 5):
             p.put(cx + i, cy - 6 - i / 2, rd); p.put(cx + i, cy - 7 - i / 2, rm)
@@ -312,4 +316,8 @@ def iso_house(w, d, H, R, roof, wall_l, wall_r, seed=0, chimney=True, door=True,
     # recorta lo que sobra por arriba
     ys = np.nonzero(a[..., 3].any(1))[0]
     top = int(ys.min()) if len(ys) else 0
-    return Image.fromarray(a[top:])
+    im = Image.fromarray(a[top:])
+    if espejo:
+        # voltea y deja el pie (la esquina de delante) en el centro, como en las demás
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    return im
