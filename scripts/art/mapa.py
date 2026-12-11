@@ -18,7 +18,10 @@ que la app solo cargue lo que se ve:
   public/art/mapa/zona-*.png              las tres zonas a 1/4
   src/lib/mapa/proyeccion.json            datos para colocar puntos encima
 
-Uso: python3 mapa.py <carpeta public/art/mapa> <archivo proyeccion.json> [S]
+Uso: python3 mapa.py <carpeta de trabajo> <carpeta de trabajo>/proy.json [S]
+
+Hoy la app no usa estas baldosas: este guion sirve para sacar los datos finos
+del terreno (carpeta d/ y meta.json) que luego dibuja mapa_iso.py.
 """
 import heapq, json, math, os, shutil, sys, time, urllib.request
 import numpy as np
@@ -818,6 +821,8 @@ def main(out_dir, proj_path):
                  "h": coarse.ravel().tolist(), "inside": "".join("1" if b else "0" for b in tcoarse.ravel())},
     }
     json.dump(proj_data, open(proj_path, "w"), separators=(",", ":"))
+    # lo que necesita mapa_iso.py (el mapa que se publica)
+    json.dump({k: proj_data[k] for k in ("latO", "lngO", "kx", "ky", "detail")}, open(os.path.join(out_dir, "meta.json"), "w"))
     log("ok", WS, HS)
 
 

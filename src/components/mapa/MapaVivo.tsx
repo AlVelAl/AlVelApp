@@ -4,8 +4,19 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { RETORNO_COLOR, type Retorno } from "@/lib/types";
-import { startLife, type LifeHandle, type LifeInput } from "./vida";
-import { MAP_LEVELS, MAP_S, MAP_TILE } from "@/lib/mapa/projection";
+import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
+
+const TILE_SET = new Set(MAP_TILES.list.split(","));
+
+/** Encuadre: nunca se ve nada fuera del mapa. La escala mínima (f) llena la pantalla y el
+ *  encuadre no sale del rectángulo sin huecos (MAP_SAFE). */
+function clampTo(v: { s: number; x: number; y: number }, w: number, h: number, f: number) {
+  const [sx0, sy0, sx1, sy1] = MAP_SAFE;
+  const s = Math.min(Math.max(v.s, f), MAX_S);
+  const x = Math.min(-sx0 * s, Math.max(w - sx1 * s, v.x));
+  const y = Math.min(-sy0 * s, Math.max(h - sy1 * s, v.y));
+  return { s, x, y };
+}
 
 export type KindInfo = {
   name: string;
@@ -27,7 +38,9 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 16;
+const MAX_S = 4;
+/** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
+const TILE_S = 0.3;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -57,8 +70,6 @@ export function MapaVivo({
 }) {
   const t = useTranslations("mapa");
   const stage = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const life = useRef<LifeHandle | null>(null);
   const [view, setView] = useState({ s: 0.5, x: 0, y: 0 });
   const [fit, setFit] = useState(0.5);
   const [size, setSize] = useState({ w: 800, h: 500 });
@@ -66,22 +77,14 @@ export function MapaVivo({
   const [zone, setZone] = useState<Zone | null>(null);
   const [kindFilter, setKindFilter] = useState<string | null>(null);
   const [sel, setSel] = useState<Selected | null>(null);
-  const [lifeOn, setLifeOn] = useState(true);
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
   const viewRef = useRef(view);
   viewRef.current = view;
 
   // ---------- encuadre ----------
   const clamp = useCallback(
-    (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => {
-      const s = Math.min(Math.max(v.s, f * 0.9), MAX_S);
-      const mw = width * s, mh = height * s;
-      const padX = w * 0.35, padY = h * 0.35;
-      const x = mw + padX * 2 < w ? (w - mw) / 2 : Math.min(padX, Math.max(w - mw - padX, v.x));
-      const y = mh + padY * 2 < h ? (h - mh) / 2 : Math.min(padY, Math.max(h - mh - padY, v.y));
-      return { s, x, y };
-    },
-    [size.w, size.h, fit, width, height],
+    (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => clampTo(v, w, h, f),
+    [size.w, size.h, fit],
   );
 
   useEffect(() => {
@@ -89,13 +92,14 @@ export function MapaVivo({
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
-      const f = Math.min(w / width, h / height) * 0.98;
+      const [sx0, sy0, sx1, sy1] = MAP_SAFE;
+      const f = Math.max(w / (sx1 - sx0), h / (sy1 - sy0));   // alejado del todo, el mapa llena la pantalla
       setSize({ w, h });
       setFit(f);
       // En móvil se empieza más cerca, centrado en el altiplano
-      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f * 1.04;
+      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f;
       const cx = width * 0.5, cy = height * 0.52;
-      setView((v) => (v.s === 0.5 && v.x === 0 ? { s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 } : v));
+      setView((v) => (v.s === 0.5 && v.x === 0 ? clampTo({ s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 }, w, h, f) : v));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -106,7 +110,7 @@ export function MapaVivo({
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
       setView((v) => {
-        const s = Math.min(Math.max(v.s * factor, fit * 0.9), MAX_S);
+        const s = Math.min(Math.max(v.s * factor, fit), MAX_S);
         const k = s / v.s;
         return clamp({ s, x: px - (px - v.x) * k, y: py - (py - v.y) * k });
       });
@@ -158,13 +162,7 @@ export function MapaVivo({
       drag.current.lastY = p.y;
     }
     if (wasTap && !(e.target as HTMLElement).closest("[data-nodrag]")) {
-      // ¿Ha tocado a alguien que pasea por el mapa?
-      const rect = stage.current!.getBoundingClientRect();
-      const v = viewRef.current;
-      const mx = (e.clientX - rect.left - v.x) / v.s, my = (e.clientY - rect.top - v.y) / v.s;
-      const hit = life.current?.hitAvatar(mx, my, 10 / v.s + 4);
-      if (hit) setSel({ t: "avatar", a: hit });
-      else setSel(null);
+      setSel(null);
     }
   };
   useEffect(() => {
@@ -179,23 +177,8 @@ export function MapaVivo({
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
-  // ---------- vida: rebaños, gente, coches, animales ----------
-  useEffect(() => {
-    if (!canvas.current) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const input: LifeInput = {
-      canvas: canvas.current, width, height, towns, roads, avatars,
-      getView: () => viewRef.current, scale: MAP_S / 13.5,
-      bees: items.filter((i) => i.kind === "finca_apicola").map((i) => ({ x: i.x, y: i.y })),
-      animate: !reduced,
-    };
-    const h = startLife(input);
-    life.current = h;
-    return () => h.stop();
-  }, [width, height, towns, roads, avatars, items]);
-  useEffect(() => {
-    life.current?.setRunning(lifeOn);
-  }, [lifeOn]);
+  // De momento el mapa va sin animales ni personas (lo pidió Miguel): solo el mapa.
+  void avatars; void roads;
 
   // ---------- filtros ----------
   const visible = useMemo(
@@ -218,18 +201,18 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 0.6; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.225; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
   // ---------- globo ----------
   const selPos = sel
-    ? sel.t === "item" ? { x: sel.item.x, y: sel.item.y } : sel.t === "avatar" ? life.current?.avatarPos(sel.a.id) ?? { x: sel.a.x, y: sel.a.y } : { x: sel.p.x, y: sel.p.y }
+    ? sel.t === "item" ? { x: sel.item.x, y: sel.item.y } : sel.t === "avatar" ? { x: sel.a.x, y: sel.a.y } : { x: sel.p.x, y: sel.p.y }
     : null;
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 1.4 : 1.1);
+      const s2 = Math.max(v.s, mobile ? 0.4 : 0.3);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -243,7 +226,7 @@ export function MapaVivo({
     <div
       ref={stage}
       className="fixed inset-0 z-30 touch-none select-none overflow-hidden"
-      style={{ background: "linear-gradient(#5E9FDB 0 18%, #74B4E8 18% 40%, #8FC6F0 40% 62%, #B5DBF6 62% 82%, #D3EBFA 82%)", cursor: "grab" }}
+      style={{ background: "#F1EFE8", cursor: "grab" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -251,15 +234,15 @@ export function MapaVivo({
       aria-label={t("mapLabel")}
       role="region"
     >
-      <Nubes />
       <div
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/mapa/mapa-base.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
-          className="pixelated absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]" style={{ width, height }} />
-        <Baldosas view={view} w={size.w} h={size.h} />
+        <img src="/art/mapa/mapa.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
+          className="absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]"
+          style={{ width, height, imageRendering: s >= 0.3 ? "pixelated" : "auto" }} />
+        {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
@@ -267,14 +250,13 @@ export function MapaVivo({
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
       </div>
-      <canvas ref={canvas} className="pixelated pointer-events-none absolute inset-0 h-full w-full" />
       <div
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
         {/* Pueblos y lugares */}
-        {showLabels
-          ? towns.filter((tw) => tw.size >= (s > 0.22 ? 1 : s > 0.13 ? 2 : 3)).map((tw) => (
+        {true
+          ? towns.filter((tw) => tw.size >= (s >= 0.19 ? 1 : s >= 0.11 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
@@ -339,9 +321,6 @@ export function MapaVivo({
             </button>
             <button type="button" onClick={() => setPanel((p) => (p === "legend" ? null : "legend"))} aria-pressed={panel === "legend"} className={`${hudBtn} ${panel === "legend" ? "!bg-[#FFE7A8]" : ""}`}>
               <span aria-hidden>?</span><span className="hidden sm:inline">{t("legendTitle")}</span>
-            </button>
-            <button type="button" onClick={() => setLifeOn((v) => !v)} aria-pressed={lifeOn} className={hudBtn} title={lifeOn ? t("lifeOn") : t("lifeOff")}>
-              <span aria-hidden>{lifeOn ? "❚❚" : "▶"}</span><span className="hidden sm:inline">{lifeOn ? t("lifeOn") : t("lifeOff")}</span>
             </button>
           </div>
         </div>
@@ -451,30 +430,6 @@ export function MapaVivo({
 }
 
 /** Las baldosas de detalle que caen en pantalla, según lo cerca que se mire. */
-function Baldosas({ view, w, h }: { view: { s: number; x: number; y: number }; w: number; h: number }) {
-  const s = view.s;
-  const f = s > 0.55 ? 1 : s > 0.28 ? 2 : s > 0.14 ? 4 : 0;
-  const level = MAP_LEVELS.find((l) => l.f === f);
-  const have = useMemo(() => new Set(level?.tiles ?? []), [level]);
-  if (!level) return null;
-  const T = MAP_TILE * f;
-  const x0 = Math.max(0, Math.floor(-view.x / s / T)), x1 = Math.min(level.cols - 1, Math.floor((w - view.x) / s / T));
-  const y0 = Math.max(0, Math.floor(-view.y / s / T)), y1 = Math.min(level.rows - 1, Math.floor((h - view.y) / s / T));
-  const out = [];
-  for (let ty = y0; ty <= y1; ty++) {
-    for (let tx = x0; tx <= x1; tx++) {
-      const k = `${tx}_${ty}`;
-      if (!have.has(k)) continue;
-      const tw = Math.min(MAP_TILE, level.w - tx * MAP_TILE) * f, th = Math.min(MAP_TILE, level.h - ty * MAP_TILE) * f;
-      out.push(
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={`${f}-${k}`} src={`/art/mapa/t/${f}/${k}.webp`} alt="" draggable={false} decoding="async"
-          className="pixelated absolute max-w-none" style={{ left: tx * T, top: ty * T, width: tw + 0.5, height: th + 0.5 }} />,
-      );
-    }
-  }
-  return <>{out}</>;
-}
 function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: boolean; x: number; y: number; stageW: number; bottom: string; onClose: () => void; children: React.ReactNode }) {
   const t = useTranslations("mapa");
   const W = 300;
@@ -588,20 +543,23 @@ function Brujula() {
   );
 }
 
-function Nubes() {
-  const nubes = [
-    { n: 1, top: 4, dur: 160, delay: -20, w: 150 },
-    { n: 3, top: 14, dur: 210, delay: -120, w: 120 },
-    { n: 5, top: 70, dur: 180, delay: -60, w: 170 },
-    { n: 7, top: 84, dur: 240, delay: -170, w: 130 },
-  ];
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {nubes.map((c) => (
+
+/** Los trozos del mapa a tamaño real que se ven ahora (y uno más alrededor). */
+function Trozos({ view, size }: { view: { s: number; x: number; y: number }; size: { w: number; h: number } }) {
+  const T = MAP_TILES.size;
+  const x0 = Math.floor(-view.x / view.s / T) - 1, x1 = Math.floor((size.w - view.x) / view.s / T) + 1;
+  const y0 = Math.floor(-view.y / view.s / T) - 1, y1 = Math.floor((size.h - view.y) / view.s / T) + 1;
+  const out: React.ReactNode[] = [];
+  for (let r = Math.max(0, y0); r <= Math.min(MAP_TILES.rows - 1, y1); r++) {
+    for (let c = Math.max(0, x0); c <= Math.min(MAP_TILES.cols - 1, x1); c++) {
+      const k = `${c}_${r}`;
+      if (!TILE_SET.has(k)) continue;
+      out.push(
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={c.n} src={`/art/nube-${c.n}.png`} alt="" className="nube-mapa pixelated absolute opacity-90"
-          style={{ top: `${c.top}%`, width: c.w, left: "-20%", animation: `nube-mapa ${c.dur}s linear ${c.delay}s infinite` }} />
-      ))}
-    </div>
-  );
+        <img key={k} src={`/art/mapa/t/${k}.webp`} alt="" draggable={false} decoding="async"
+          className="absolute" style={{ left: c * T, top: r * T, width: T, height: T, imageRendering: view.s >= 0.9 ? "pixelated" : "auto" }} />,
+      );
+    }
+  }
+  return <>{out}</>;
 }
