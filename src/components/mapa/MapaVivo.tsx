@@ -38,7 +38,7 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 4;
+const MAX_S = 1.5;
 /** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
 const TILE_S = 0.3;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */

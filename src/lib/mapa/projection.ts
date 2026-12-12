@@ -54,3 +54,10 @@ export function unproject(x: number, y: number): { lat: number; lng: number } {
   const lat = P.latO + v / P.ky, lng = P.lngO + u / P.kx;
   return { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 };
 }
+
+/** Dónde ha quedado dibujado un pueblo (a veces se aparta un poco para no montarse con el vecino). */
+const TOWNS = (P as { towns?: Record<string, number[]> }).towns ?? {};
+export function townXY(name: string, lat: number, lng: number): { x: number; y: number } {
+  const t = TOWNS[name];
+  return t ? { x: t[0], y: t[1] } : project(lat, lng);
+}
