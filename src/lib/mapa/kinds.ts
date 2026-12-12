@@ -12,7 +12,7 @@ export type MapKindId =
   | "alvelal8000" | "estraperlo" | "orgullo_rural" | "coloquios" | "regeneracion" | "cortijos_film"
   | "paisajes_sonoros" | "centro_interpretacion"
   | "maquinaria" | "alianza_educacion" | "manifiesto" | "cursos" | "socio"
-  | "proyecto" | "noticia" | "plantacion" | "evento";
+  | "proyecto" | "noticia" | "plantacion" | "jornada" | "evento";
 
 export type MapKind = {
   id: MapKindId;
@@ -116,14 +116,16 @@ export const MAP_KINDS: MapKind[] = [
     "Noticia publicada por AlVelAl.", "News published by AlVelAl.", "baza"),
   k("plantacion", null, "Plantación", "Planting",
     "Plantación de árboles, setos o cubiertas publicada en las noticias.", "Planting of trees, hedges or cover crops announced in the news.", "maria"),
-  k("evento", null, "Jornada o evento", "Event",
+  k("jornada", null, "Jornada", "Field day",
+    "Jornada de campo o de formación anunciada por AlVelAl.", "Field or training day announced by AlVelAl.", "almendros2"),
+  k("evento", null, "Evento", "Event",
     "Jornada o evento anunciado por AlVelAl.", "Event announced by AlVelAl.", "velez"),
 ];
 
 export const KIND_BY_ID = Object.fromEntries(MAP_KINDS.map((x) => [x.id, x])) as Record<MapKindId, MapKind>;
 export const LEGEND_KINDS = MAP_KINDS.filter((x) => x.retorno);
 /** Tipos que se pueden poner a una noticia para que salga en el mapa. */
-export const NEWS_MAP_KINDS: MapKindId[] = ["plantacion", "restauracion", "evento", "noticia", "cursos", "coloquios"];
+export const NEWS_MAP_KINDS: MapKindId[] = ["plantacion", "jornada", "evento", "restauracion", "noticia", "cursos", "coloquios"];
 
 export function isMapKind(s: string): s is MapKindId {
   return s in KIND_BY_ID;

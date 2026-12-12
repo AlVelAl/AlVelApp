@@ -182,3 +182,38 @@ body {
 .group:hover .ticker-flecha, .ticker-flecha:focus-visible { opacity: 1; }
 @media (hover: none) { .ticker-flecha { opacity: 0.9; } }
 
+
+/* ===== Mapa del territorio: interfaz de papel con borde de pixel ===== */
+.mapa-ui {
+  font-family: var(--font-mapa-texto), var(--font-sans);
+  color: #3c2a20;
+}
+.mapa-ui .px-font {
+  font-family: var(--font-mapa-pixel), var(--font-pixel);
+  font-size-adjust: none;
+  letter-spacing: 0;
+}
+/* Papel #faf4e4, borde de 2 px #5c3c2c con esquinas escalonadas y sombra dura de 2 px sin desenfoque */
+.mapa-ui .px-panel {
+  background: #faf4e4;
+  box-shadow:
+    0 -2px 0 0 #5c3c2c, 0 2px 0 0 #5c3c2c, -2px 0 0 0 #5c3c2c, 2px 0 0 0 #5c3c2c,
+    2px 4px 0 0 rgb(60 40 28 / 0.35), 4px 2px 0 0 rgb(60 40 28 / 0.35);
+}
+.mapa-ui .px-btn {
+  background: #faf4e4;
+  box-shadow:
+    0 -2px 0 0 #5c3c2c, 0 2px 0 0 #5c3c2c, -2px 0 0 0 #5c3c2c, 2px 0 0 0 #5c3c2c,
+    2px 4px 0 0 rgb(60 40 28 / 0.35), 4px 2px 0 0 rgb(60 40 28 / 0.35);
+  transition: transform 60ms;
+}
+.mapa-ui .px-btn:active, .mapa-ui .px-btn[data-hundido="true"] {
+  transform: translateY(2px);
+  box-shadow: 0 -2px 0 0 #5c3c2c, 0 2px 0 0 #5c3c2c, -2px 0 0 0 #5c3c2c, 2px 0 0 0 #5c3c2c;
+}
+.mapa-ui img.px-img { image-rendering: pixelated; }
+@keyframes hito-latido {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.6; }
+}
+.mapa-ui .hito-siguiente { animation: hito-latido 1.8s ease-in-out infinite; }

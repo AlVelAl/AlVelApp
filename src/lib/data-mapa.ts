@@ -7,10 +7,11 @@ import { photoFor } from "./mapa/photos";
 import { insideTerritory, project } from "./mapa/projection";
 import MUNIS from "./mapa/municipios.json";
 import DEMO_POINTS from "./mapa/demo-puntos.json";
+import CATS from "@data/mapa/categorias.json";
 import type { MapGoal, MapPoint, Retorno } from "./types";
 
 /**
- * Todo lo que sale en el mapa vivo, ya colocado en píxeles de la ilustración.
+ * Todo lo que sale en el mapa del territorio, ya colocado en píxeles de la ilustración.
  * Junta: puntos de la leyenda (map_points), proyectos, noticias con lugar
  * y Empresas 4R. Si no hay base de datos, usa los datos de ejemplo.
  */
@@ -32,6 +33,8 @@ export type MapItem = {
   date: string | null;
   /** Viene de las noticias (sale con un brillo para que se note). */
   fresh: boolean;
+  /** Noticias: hasta cuándo sale en el mapa (AAAA-MM-DD). Pasada la fecha, desaparece. */
+  until: string | null;
 };
 
 export type MapAvatar = { id: string; name: string; avatar: string; x: number; y: number; place: string };
@@ -139,19 +142,30 @@ function place(id: string, name: string, avatar: string | null, muni: string | n
 
 function item(
   key: string, kind: MapKindId, title: string, summary: string | null, lat: number, lng: number,
-  href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean } = {},
+  href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean; until?: string | null; retorno?: Retorno | null } = {},
 ): MapItem {
   const k = KIND_BY_ID[kind];
   const ph = photoFor(k.photo);
   const own = opts.photo ?? null;
   const { x, y } = project(lat, lng);
   return {
-    key, kind, retorno: k.retorno, title, summary, x, y, href,
+    key, kind, retorno: opts.retorno !== undefined ? opts.retorno : k.retorno, title, summary, x, y, href,
     photo: own ?? ph?.src ?? null,
     photoPage: own ? null : ph?.page ?? null,
     photoCaption: own ? null : ph?.caption ?? null,
-    place: opts.place ?? null, date: opts.date ?? null, fresh: Boolean(opts.fresh),
+    place: opts.place ?? null, date: opts.date ?? null, fresh: Boolean(opts.fresh), until: opts.until ?? null,
   };
+}
+
+/** Los antiguos «Proyectos» del mapa pasan a la categoría que les toca (data/mapa/categorias.json). */
+function projectCategory(title: string, retornos: Retorno[]): MapKindId {
+  const t = title.toLowerCase();
+  for (const [word, cat] of Object.entries(CATS.proyectos_a_categoria)) {
+    if (word !== "_nota" && t.includes(word) && isMapKind(cat)) return cat;
+  }
+  const r = retornos[0] ?? "natural";
+  const cat = (CATS.por_retorno as Record<string, string>)[r];
+  return cat && isMapKind(cat) ? cat : "restauracion";
 }
 
 export async function getMapItems(): Promise<MapItem[]> {
@@ -172,15 +186,18 @@ export async function getMapItems(): Promise<MapItem[]> {
     const m = muniCoords(pr.municipality_id);
     const ll = pr.lat != null && pr.lng != null ? { lat: pr.lat, lng: pr.lng } : m ? jitter(m.lat, m.lng, `pr${pr.id}`) : null;
     if (!ll) continue;
-    out.push(item(`pr${pr.id}`, "proyecto", pr.title, pr.summary, ll.lat, ll.lng, `/alvelal/proyectos/${pr.id}`, {
+    out.push(item(`pr${pr.id}`, projectCategory(pr.title, pr.retornos), pr.title, pr.summary, ll.lat, ll.lng, `/alvelal/proyectos/${pr.id}`, {
       photo: pr.photos[0] ?? null, place: pr.place ?? m?.name ?? null, date: pr.created_at,
     }));
   }
   for (const a of news) {
     if (a.lat == null || a.lng == null) continue;
     const kind: MapKindId = a.map_kind && isMapKind(a.map_kind) ? a.map_kind : "noticia";
+    // Sale hasta su fecha (closes_at) o, si no tiene, 30 días desde que se publicó.
+    const until = a.closes_at ?? new Date(new Date(a.created_at).getTime() + 30 * DAY).toISOString().slice(0, 10);
+    if (until < new Date().toISOString().slice(0, 10)) continue;
     out.push(item(`n${a.id}`, kind, a.title, a.body ? a.body.slice(0, 220) : null, a.lat, a.lng, `/noticias/${a.id}`, {
-      date: a.created_at, fresh: Date.now() - new Date(a.created_at).getTime() < 30 * DAY,
+      date: a.created_at, fresh: true, until, retorno: null,
     }));
   }
   for (const c of companies) {

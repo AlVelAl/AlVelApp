@@ -1,0 +1,340 @@
+{
+ "_nota": "Indicadores de cada retorno. valor null = por rellenar. Los hitos salvo los de árboles son provisionales: cámbialos aquí.",
+ "retornos": [
+  {
+   "id": "natural",
+   "nombre": "Natural",
+   "color": "#6c9c44",
+   "indicadores": [
+    {
+     "id": "arboles",
+     "nombre": "Árboles y plantas autóctonas plantadas",
+     "unidad": "plantas",
+     "valor": 294000,
+     "hitos": [
+      100000,
+      250000,
+      500000,
+      1000000
+     ],
+     "icono": "restauracion",
+     "principal": true,
+     "corto": "árboles plantados"
+    },
+    {
+     "id": "semillas",
+     "nombre": "Semillas autóctonas",
+     "unidad": "semillas",
+     "valor": 799000,
+     "hitos": [
+      250000,
+      500000,
+      1000000,
+      2000000
+     ],
+     "icono": "plantacion"
+    },
+    {
+     "id": "ha_manejo",
+     "nombre": "Hectáreas en mejora de manejo",
+     "unidad": "ha",
+     "valor": 11560,
+     "hitos": [
+      5000,
+      10000,
+      25000,
+      50000
+     ],
+     "icono": "finca"
+    },
+    {
+     "id": "ha_influencia",
+     "nombre": "Hectáreas influenciadas positivamente",
+     "unidad": "ha",
+     "valor": 42000,
+     "hitos": [
+      10000,
+      25000,
+      50000,
+      100000
+     ],
+     "icono": "finca_educacion"
+    },
+    {
+     "id": "ha_natural",
+     "nombre": "Hectáreas de zona natural con intervención",
+     "unidad": "ha",
+     "valor": 267,
+     "hitos": [
+      100,
+      250,
+      500,
+      1000
+     ],
+     "icono": "restauracion"
+    },
+    {
+     "id": "balsas",
+     "nombre": "Balsas o charcas de biodiversidad",
+     "unidad": "balsas",
+     "valor": null,
+     "hitos": [
+      10,
+      25,
+      50,
+      100
+     ],
+     "icono": "restauracion"
+    },
+    {
+     "id": "suelos",
+     "nombre": "Análisis de suelo",
+     "unidad": "análisis",
+     "valor": 370,
+     "hitos": [
+      100,
+      250,
+      500,
+      1000
+     ],
+     "icono": "certificacion"
+    }
+   ]
+  },
+  {
+   "id": "economico",
+   "nombre": "Económico",
+   "color": "#d49a3c",
+   "indicadores": [
+    {
+     "id": "empresas",
+     "nombre": "Empresas asociadas",
+     "unidad": "empresas",
+     "valor": 86,
+     "hitos": [
+      25,
+      50,
+      100,
+      200
+     ],
+     "icono": "empresa",
+     "principal": true,
+     "corto": "empresas asociadas"
+    },
+    {
+     "id": "empresas_4r",
+     "nombre": "Empresas homologadas 4R",
+     "unidad": "empresas",
+     "valor": 23,
+     "hitos": [
+      10,
+      25,
+      50,
+      100
+     ],
+     "icono": "empresa"
+    },
+    {
+     "id": "ecorregenerativa",
+     "nombre": "Empresas con certificación ecorregenerativa",
+     "unidad": "empresas",
+     "valor": 3,
+     "hitos": [
+      1,
+      5,
+      10,
+      25
+     ],
+     "icono": "certificacion"
+    },
+    {
+     "id": "agroturismo",
+     "nombre": "Empresas de agroturismo",
+     "unidad": "empresas",
+     "valor": 26,
+     "hitos": [
+      10,
+      25,
+      50,
+      100
+     ],
+     "icono": "finca_turistica"
+    },
+    {
+     "id": "casos_negocio",
+     "nombre": "Casos de negocio impulsados",
+     "unidad": "casos",
+     "valor": 4,
+     "hitos": [
+      1,
+      5,
+      10,
+      25
+     ],
+     "icono": "procesamiento"
+    },
+    {
+     "id": "inversion",
+     "nombre": "Inversión movilizada",
+     "unidad": "€",
+     "valor": 7500000,
+     "hitos": [
+      1000000,
+      5000000,
+      10000000,
+      25000000
+     ],
+     "icono": "habitat"
+    }
+   ]
+  },
+  {
+   "id": "social",
+   "nombre": "Social",
+   "color": "#c45c44",
+   "indicadores": [
+    {
+     "id": "personas",
+     "nombre": "Personas asociadas",
+     "unidad": "personas",
+     "valor": 606,
+     "hitos": [
+      250,
+      500,
+      1000,
+      2500
+     ],
+     "icono": "socio",
+     "principal": true,
+     "corto": "personas asociadas"
+    },
+    {
+     "id": "maquinaria",
+     "nombre": "Usuarios del banco de maquinaria",
+     "unidad": "usuarios",
+     "valor": 76,
+     "hitos": [
+      25,
+      50,
+      100,
+      250
+     ],
+     "icono": "maquinaria"
+    },
+    {
+     "id": "fondos",
+     "nombre": "Personas apoyadas con fondos",
+     "unidad": "personas",
+     "valor": 401,
+     "hitos": [
+      100,
+      250,
+      500,
+      1000
+     ],
+     "icono": "socio"
+    },
+    {
+     "id": "evaluaciones",
+     "nombre": "Evaluaciones 4R en fincas",
+     "unidad": "evaluaciones",
+     "valor": 127,
+     "hitos": [
+      50,
+      100,
+      250,
+      500
+     ],
+     "icono": "certificacion"
+    },
+    {
+     "id": "explotaciones",
+     "nombre": "Explotaciones agrícolas",
+     "unidad": "explotaciones",
+     "valor": 419,
+     "hitos": [
+      100,
+      250,
+      500,
+      1000
+     ],
+     "icono": "finca"
+    },
+    {
+     "id": "cursos",
+     "nombre": "Cursos impartidos",
+     "unidad": "cursos",
+     "valor": null,
+     "hitos": [
+      10,
+      25,
+      50,
+      100
+     ],
+     "icono": "cursos"
+    }
+   ]
+  },
+  {
+   "id": "inspiracion",
+   "nombre": "Inspiración",
+   "color": "#4c74b0",
+   "indicadores": [
+    {
+     "id": "eventos",
+     "nombre": "Personas involucradas en eventos",
+     "unidad": "personas",
+     "valor": 6000,
+     "hitos": [
+      1000,
+      5000,
+      10000,
+      25000
+     ],
+     "icono": "orgullo_rural",
+     "principal": true,
+     "corto": "personas en eventos"
+    },
+    {
+     "id": "festivales",
+     "nombre": "Festivales celebrados",
+     "unidad": "festivales",
+     "valor": null,
+     "hitos": [
+      5,
+      10,
+      25,
+      50
+     ],
+     "icono": "regeneracion"
+    },
+    {
+     "id": "coloquios",
+     "nombre": "Coloquios",
+     "unidad": "coloquios",
+     "valor": null,
+     "hitos": [
+      5,
+      10,
+      25,
+      50
+     ],
+     "icono": "coloquios"
+    },
+    {
+     "id": "alvelal8000",
+     "nombre": "Participantes en AlVelAl 8000",
+     "unidad": "personas",
+     "valor": null,
+     "hitos": [
+      100,
+      250,
+      500,
+      1000
+     ],
+     "icono": "alvelal8000"
+    }
+   ]
+  }
+ ]
+}

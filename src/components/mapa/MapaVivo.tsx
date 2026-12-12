@@ -3,8 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
-import { RETORNO_COLOR, type Retorno } from "@/lib/types";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
+import {
+  CATEGORIAS, GRUPO_COLOR, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
+  type Grupo, type Indicador, type RetornoId,
+} from "@/lib/mapa/retornos";
 
 const TILE_SET = new Set(MAP_TILES.list.split(","));
 
@@ -21,44 +24,38 @@ function clampTo(v: { s: number; x: number; y: number }, w: number, h: number, f
 export type KindInfo = {
   name: string;
   about: string;
-  retorno: Retorno | null;
+  retorno: RetornoId | null;
   photo: { src: string; page: string; caption: string } | null;
 };
 export type MapPlace = { key: string; name: string; about: string; x: number; y: number; photo: KindInfo["photo"]; big: boolean };
 export type MapTown = { name: string; x: number; y: number; size: number };
 
-type Layer = Retorno | "noticias" | "proyectos";
-type Zone = "natural" | "agricola" | "economica";
+/** Las tres zonas del paisaje. El nombre de cada una sale de un solo sitio: messages/*.json (mapa.zone.<id>). */
+type Zone = "natural" | "combinada" | "economica";
 type Selected =
   | { t: "item"; item: MapItem }
   | { t: "avatar"; a: MapAvatar }
   | { t: "place"; p: MapPlace };
 
-const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "noticias", "proyectos"];
-const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
-const ZONES: Zone[] = ["natural", "agricola", "economica"];
-const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
+const ZONES: Zone[] = ["natural", "combinada", "economica"];
+const ZONE_COLOR: Record<Zone, string> = { natural: "#6c9c44", combinada: "#d49a3c", economica: "#9A4124" };
 const MAX_S = 1.5;
 /** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
 const TILE_S = 0.075;
-/** Fincas y empresas: muchas; de lejos se ven como puntitos. */
-const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
-const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
+const INK = "#5c3c2c";
 
-function layerOf(i: MapItem): Layer {
-  if (i.kind === "proyecto") return "proyectos";
-  if (NEWS_KINDS.has(i.kind) || i.fresh) return "noticias";
+/** Grupo de un punto: su retorno, o «noticias» si viene de las noticias. */
+function grupoOf(i: MapItem): Grupo {
+  if (i.until || i.kind === "noticia" || i.kind === "plantacion" || i.kind === "jornada" || i.kind === "evento") return "noticias";
   return i.retorno ?? "noticias";
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, places, title, subtitle, hud, goals, legend,
+  width, height, items, kinds, avatars, towns, roads, places, title, credits, fontClass,
 }: {
   title: string;
-  subtitle: string;
-  hud?: React.ReactNode;
-  goals?: React.ReactNode;
-  legend?: React.ReactNode;
+  credits: string;
+  fontClass?: string;
   width: number;
   height: number;
   items: MapItem[];
@@ -73,9 +70,11 @@ export function MapaVivo({
   const [view, setView] = useState({ s: 0.5, x: 0, y: 0 });
   const [fit, setFit] = useState(0.5);
   const [size, setSize] = useState({ w: 800, h: 500 });
-  const [layers, setLayers] = useState<Set<Layer>>(() => new Set(LAYERS));
+  const [ret, setRet] = useState<RetornoId | null>(null);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [panel, setPanel] = useState<"retorno" | "noticias" | null>(null);
+  const [tab, setTab] = useState<"objetivos" | "mapa">("objetivos");
   const [zone, setZone] = useState<Zone | null>(null);
-  const [kindFilter, setKindFilter] = useState<string | null>(null);
   const [sel, setSel] = useState<Selected | null>(null);
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
   const viewRef = useRef(view);
@@ -177,31 +176,35 @@ export function MapaVivo({
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
-  // De momento el mapa va sin animales ni personas (lo pidió Miguel): solo el mapa.
+  // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
   void avatars; void roads;
 
-  // ---------- filtros ----------
-  const visible = useMemo(
-    () => items.filter((i) => layers.has(layerOf(i)) && (!kindFilter || i.kind === kindFilter)),
-    [items, layers, kindFilter],
+  // ---------- retornos, categorías y noticias ----------
+  const visible = useMemo(() => items.filter((i) => !hidden.has(i.kind)), [items, hidden]);
+  const news = useMemo(
+    () => items.filter((i) => grupoOf(i) === "noticias").sort((a, b) => (a.until ?? "").localeCompare(b.until ?? "")),
+    [items],
   );
-  const toggleLayer = (l: Layer) => {
-    setKindFilter(null);
-    setLayers((cur) => {
-      const n = new Set(cur);
-      if (n.size === LAYERS.length) return new Set([l]); // primer toque: solo esa capa
-      if (n.has(l)) n.delete(l);
-      else n.add(l);
-      return n.size ? n : new Set(LAYERS);
-    });
-  };
-  const counts = useMemo(() => {
+  const kindCount = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const i of items) c[layerOf(i)] = (c[layerOf(i)] ?? 0) + 1;
+    for (const i of items) c[i.kind] = (c[i.kind] ?? 0) + 1;
     return c;
   }, [items]);
+  /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
+  const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
+  const pickRet = (r: RetornoId) => {
+    if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
+    setRet(r);
+    setPanel("retorno");
+    setSel(null);
+  };
+  const allRet = () => { setRet(null); setPanel(null); setHidden(new Set()); };
+  const toggleKind = (k: string) => setHidden((cur) => {
+    const n = new Set(cur);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    return n;
+  });
 
-  const near = view.s >= 0.06; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -217,15 +220,13 @@ export function MapaVivo({
     });
   };
 
-  const [panel, setPanel] = useState<"goals" | "legend" | null>(null);
-  const hudBox = "border-2 border-[#26261F] bg-[rgb(255_252_244/0.94)] shadow-[3px_3px_0_rgb(38_38_31/0.45)]";
-  const hudBtn = `${hudBox} flex h-10 min-w-10 items-center justify-center gap-1.5 px-2.5 font-pixel text-[17px] leading-none text-[#26261F] active:translate-y-[1px]`;
   const NAV = "calc(76px + env(safe-area-inset-bottom))";
+  const retData = ret ? RETORNOS_DATA.find((r) => r.id === ret)! : null;
 
   return (
     <div
       ref={stage}
-      className="fixed inset-0 z-30 touch-none select-none overflow-hidden"
+      className={`mapa-ui ${fontClass ?? ""} fixed inset-0 z-30 touch-none select-none overflow-hidden`}
       style={{ background: "#F1EFE8", cursor: "grab" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -240,7 +241,7 @@ export function MapaVivo({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/mapa/mapa.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
-          className="absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]"
+          className="absolute inset-0"
           style={{ width, height, imageRendering: s >= 0.075 ? "pixelated" : "auto" }} />
         {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
         {ZONES.map((z) => (
@@ -255,147 +256,198 @@ export function MapaVivo({
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
         {/* Pueblos y lugares */}
-        {true
-          ? towns.filter((tw) => tw.size >= (s >= 0.05 ? 1 : s >= 0.028 ? 2 : 3)).map((tw) => (
-              <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
-                <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
-                  style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
-              </span>
-            ))
-          : null}
+        {towns.filter((tw) => tw.size >= (s >= 0.05 ? 1 : s >= 0.028 ? 2 : 3)).map((tw) => (
+          <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
+            <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[14px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#5c3c2c,-1px_1px_0_#5c3c2c,1px_-1px_0_#5c3c2c,-1px_-1px_0_#5c3c2c]"
+              style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
+          </span>
+        ))}
         {places.filter((p) => p.big || showLabels).map((p) => (
           <span key={p.key} className="absolute" style={{ left: p.x, top: p.y }}>
             <button type="button" data-nodrag
               onClick={() => { setSel({ t: "place", p }); }}
-              className="block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[3px] bg-[rgb(38_38_31/0.55)] px-1.5 py-0.5 font-pixel text-[15px] leading-none text-[#F3F7E6] hover:bg-[rgb(38_38_31/0.8)]"
+              className="block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-[rgb(92_60_44/0.6)] px-1.5 py-0.5 text-[13px] italic leading-none text-[#faf4e4] hover:bg-[rgb(92_60_44/0.85)]"
               style={{ transform: `translate(-50%, -50%) scale(${1 / s})` }}>
               {p.name}
             </button>
           </span>
         ))}
 
-        {/* Chinchetas */}
+        {/* Carteles: escala entera (×1, ×2) para que el pixel art se vea nítido */}
         {visible.map((i) => {
-          const small = SMALL_KINDS.has(i.kind) && !near;
-          const pinScale = (near ? 1.35 : 1.1) / s;
-          const color = i.retorno ? RETORNO_COLOR[i.retorno] : LAYER_COLOR[layerOf(i)];
+          const g = grupoOf(i);
+          const k = s >= 0.12 ? 2 : 1;
+          const dim = focusGroup !== null && g !== focusGroup;
           const active = sel?.t === "item" && sel.item.key === i.key;
           return (
-            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y) }}>
+            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y), opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
               <button
                 type="button"
                 data-nodrag
                 onClick={() => { setSel({ t: "item", item: i }); }}
                 aria-label={`${kinds[i.kind]?.name}: ${i.title}`}
                 className="absolute block"
-                style={{ transform: `scale(${small ? 1 / s : pinScale})`, transformOrigin: small ? "center" : "bottom center",
-                  left: small ? -3 : -9, top: small ? -3 : -22, width: small ? 6 : 18, height: small ? 6 : 22 }}
+                style={{ transform: `scale(${k / s})`, transformOrigin: "bottom center", left: -10, top: -25, width: 19, height: 25 }}
               >
-                {small ? (
-                  <span className="block h-1.5 w-1.5 shadow-[0_0_0_1px_rgb(255_252_244/0.85)]" style={{ background: color }} />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/art/mapa/iconos/${i.kind}.png`} alt="" width={18} height={22} draggable={false}
-                    className={`pixelated block ${i.fresh ? "animate-bounce" : ""} ${active ? "brightness-110" : ""}`} />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cartel(i.kind)} alt="" width={19} height={25} draggable={false}
+                  className={`px-img pixelated block ${active ? "brightness-110" : ""}`} />
               </button>
             </span>
           );
         })}
       </div>
 
-      {/* ===== Interfaz del «juego» ===== */}
-      {/* Arriba: título, capas y botones */}
-      <div data-nodrag className="pointer-events-none absolute inset-x-0 top-0 z-[55] flex flex-col gap-2 p-2 pt-[max(8px,env(safe-area-inset-top))]">
-        <div className="flex items-start gap-2">
-          <div className={`${hudBox} pointer-events-auto flex items-center gap-2 px-2.5 py-1.5`}>
-            <Brujula />
-            <div className="leading-none">
-              <h1 className="font-pixel text-[22px] leading-none text-[#26261F]">{title}</h1>
-              <p className="hidden text-[12px] text-gris sm:block">{subtitle}</p>
-            </div>
-          </div>
-          <div className="pointer-events-auto ml-auto flex gap-1.5">
-            <button type="button" onClick={() => setPanel((p) => (p === "goals" ? null : "goals"))} aria-pressed={panel === "goals"} className={`${hudBtn} ${panel === "goals" ? "!bg-[#FFE7A8]" : ""}`}>
-              <span aria-hidden>★</span><span className="hidden sm:inline">{t("hudGoals")}</span>
-            </button>
-            <button type="button" onClick={() => setPanel((p) => (p === "legend" ? null : "legend"))} aria-pressed={panel === "legend"} className={`${hudBtn} ${panel === "legend" ? "!bg-[#FFE7A8]" : ""}`}>
-              <span aria-hidden>?</span><span className="hidden sm:inline">{t("legendTitle")}</span>
-            </button>
-          </div>
-        </div>
-        <div className="pointer-events-auto -mx-2 flex gap-1.5 overflow-x-auto px-2 pb-1" role="group" aria-label={t("layers")}>
-          {LAYERS.map((l) => {
-            const on = layers.has(l) && !kindFilter;
+      {/* ===== Barra de arriba: título · cuatro retornos · noticias ===== */}
+      <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
+        <h1 className={`px-panel px-font hidden shrink-0 px-3 py-2 text-[20px] leading-none md:block`}>{title}</h1>
+        <h1 className="sr-only md:hidden">{title}</h1>
+        <div className="mx-auto flex min-w-0 items-start gap-1 sm:gap-2" role="group" aria-label={t("returns")}>
+          {RETORNOS.map((r) => {
+            const d = RETORNOS_DATA.find((x) => x.id === r)!;
+            const main = d.indicadores.find((x) => x.principal) ?? d.indicadores[0];
+            const on = ret === r;
             return (
-              <button
-                key={l}
-                type="button"
-                onClick={() => toggleLayer(l)}
-                aria-pressed={on}
-                className="flex h-9 shrink-0 items-center gap-1.5 border-2 border-[#26261F] px-2.5 font-pixel text-[16px] leading-none shadow-[2px_2px_0_rgb(38_38_31/0.45)]"
-                style={on ? { background: LAYER_COLOR[l], color: "#FFFCF4" } : { background: "rgb(255 252 244 / 0.92)", color: LAYER_COLOR[l] }}
-              >
-                {t(`layer.${l}`)}
-                <span className="text-[13px] opacity-80">{counts[l] ?? 0}</span>
+              <button key={r} type="button" onClick={() => pickRet(r)} aria-pressed={on}
+                aria-label={`${t("returnName", { r: d.nombre })}: ${main.valor != null ? cifra(main.valor, main.unidad) : ""} ${main.corto ?? ""}`}
+                className="flex w-[54px] flex-col items-center gap-0.5 sm:w-[96px]">
+                <span className={`block transition-transform ${on ? "-translate-y-0.5" : ""}`}
+                  style={{ filter: ret && !on ? "grayscale(0.6) opacity(0.7)" : undefined }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={medallon(r)} alt="" width={21} height={21} className="px-img pixelated block h-8 w-8 sm:h-[42px] sm:w-[42px]" />
+                </span>
+                <span className="px-panel flex flex-col items-center px-1.5 py-0.5" style={on ? { background: GRUPO_COLOR[r], color: "#faf4e4" } : undefined}>
+                  <span className="px-font text-[13px] leading-none sm:text-[16px]">
+                    {main.valor != null ? (mobile ? hitoCorto(main.valor, main.unidad) : cifra(main.valor, main.unidad)) : "—"}
+                  </span>
+                  <span className="hidden text-[10px] leading-tight sm:block">{main.corto}</span>
+                </span>
               </button>
             );
           })}
+          {ret || hidden.size ? (
+            <button type="button" onClick={allRet} className="px-btn px-font mt-1 h-8 shrink-0 px-1.5 text-[13px] leading-none sm:px-2 sm:text-[14px]">{t("allReturns")}</button>
+          ) : null}
         </div>
-      </div>
-
-      {/* Izquierda: barras de los cuatro retornos (como las barras de vida) */}
-      {hud ? (
-        <button type="button" data-nodrag onClick={() => setPanel((p) => (p === "goals" ? null : "goals"))}
-          className={`${hudBox} absolute left-2 top-[108px] z-[54] hidden w-[230px] p-2 text-left md:block`} aria-label={t("hudGoals")}>
-          {hud}
+        <button type="button" onClick={() => { setPanel((p) => (p === "noticias" ? null : "noticias")); setSel(null); }}
+          aria-pressed={panel === "noticias"} data-hundido={panel === "noticias"}
+          className="px-btn relative flex h-10 shrink-0 items-center gap-1.5 px-2" aria-label={t("newsCount", { n: news.length })}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cartelSinPoste("evento")} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+          <span className="px-font hidden text-[16px] leading-none sm:inline">{t("news")}</span>
+          {news.length ? (
+            <span className="px-font absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center px-1 text-[13px] leading-none text-[#faf4e4]"
+              style={{ background: GRUPO_COLOR.noticias, boxShadow: `0 0 0 2px ${INK}` }}>{news.length}</span>
+          ) : null}
         </button>
-      ) : null}
+      </div>
 
-      {/* Derecha: zoom */}
-      <div data-nodrag className="absolute right-2 top-1/2 z-[54] flex -translate-y-1/2 flex-col gap-1.5">
-        <button type="button" onClick={() => zoomAt(1.5, size.w / 2, size.h / 2)} aria-label={t("zoomIn")} className={`${hudBtn} w-10 !px-0 text-[24px]`}>+</button>
-        <button type="button" onClick={() => zoomAt(1 / 1.5, size.w / 2, size.h / 2)} aria-label={t("zoomOut")} className={`${hudBtn} w-10 !px-0 text-[24px]`}>−</button>
+      {/* Izquierda: zoom */}
+      <div data-nodrag className="absolute left-2 top-1/2 z-[54] flex -translate-y-1/2 flex-col gap-2.5">
+        <button type="button" onClick={() => zoomAt(1.5, size.w / 2, size.h / 2)} aria-label={t("zoomIn")} className="px-btn px-font flex h-9 w-9 items-center justify-center text-[22px] leading-none">+</button>
+        <button type="button" onClick={() => zoomAt(1 / 1.5, size.w / 2, size.h / 2)} aria-label={t("zoomOut")} className="px-btn px-font flex h-9 w-9 items-center justify-center text-[22px] leading-none">−</button>
         <button type="button" onClick={() => { setSel(null); setView(clamp({ s: fit, x: (size.w - width * fit) / 2, y: (size.h - height * fit) / 2 })); }}
-          aria-label={t("zoomAll")} className={`${hudBtn} w-10 !px-0 !font-sans !text-[12px] font-bold`}>{t("all")}</button>
+          aria-label={t("zoomAll")} className="px-btn flex h-9 w-9 items-center justify-center text-[11px] font-bold">{t("all")}</button>
       </div>
 
-      {/* Abajo: zonas del paisaje */}
-      <div data-nodrag className="absolute left-2 z-[54] flex max-w-[calc(100%-16px)] flex-col items-start gap-1.5" style={{ bottom: NAV }}>
-        {zone ? <p className={`${hudBox} max-w-[420px] px-3 py-2 text-[14px] leading-snug`}>{t(`zone.${zone}.about`)}</p> : null}
-        {kindFilter ? (
-          <p className={`${hudBox} flex items-center gap-2 px-3 py-1.5 text-[14px]`}>
-            {t("onlyKind", { kind: kinds[kindFilter]?.name ?? "" })}
-            <button type="button" onClick={() => setKindFilter(null)} className="font-bold text-oliva underline underline-offset-4">{t("showAll")}</button>
+      {/* Abajo a la izquierda: zonas del paisaje */}
+      <div data-nodrag className="absolute left-2 z-[54] max-w-[calc(100%-16px)] sm:max-w-[400px]" style={{ bottom: `calc(${NAV} + 4px)` }}>
+        <div className="px-panel flex flex-col gap-1.5 p-1.5">
+          <div className="flex gap-1.5" role="group" aria-label={t("zones")}>
+            {ZONES.map((z) => (
+              <button key={z} type="button" onClick={() => setZone((c) => (c === z ? null : z))} aria-pressed={zone === z} data-hundido={zone === z}
+                className="px-btn px-font flex h-8 flex-1 items-center justify-center gap-1.5 px-2 text-[15px] leading-none"
+                style={zone === z ? { background: ZONE_COLOR[z], color: "#faf4e4" } : undefined}>
+                <span className="inline-block h-2.5 w-2.5" style={{ background: ZONE_COLOR[z], boxShadow: `0 0 0 1px ${INK}` }} aria-hidden />
+                {t(`zone.${z}.short`)}
+              </button>
+            ))}
+          </div>
+          <p className="px-1 text-[12px] leading-snug sm:text-[13px]">
+            {zone ? <><b>{t(`zone.${zone}.name`)}.</b> {t(`zone.${zone}.about`)}</> : t("zonesHint")}
           </p>
-        ) : null}
-        <div className={`${hudBox} flex items-center gap-1 p-1`} role="group" aria-label={t("zones")}>
-          <span className="hidden px-1.5 font-pixel text-[15px] sm:inline">{t("zones")}</span>
-          {ZONES.map((z) => (
-            <button key={z} type="button" onClick={() => setZone((c) => (c === z ? null : z))} aria-pressed={zone === z}
-              className="flex h-8 items-center gap-1.5 px-2 font-pixel text-[15px] leading-none"
-              style={zone === z ? { background: ZONE_COLOR[z], color: "#FFFCF4" } : undefined}>
-              <span className="inline-block h-3 w-3 border border-[#26261F]" style={{ background: ZONE_COLOR[z] }} aria-hidden />
-              {t(`zone.${z}.name`)}
-            </button>
-          ))}
         </div>
       </div>
-      {!sel && !panel ? (
-        <p className="pointer-events-none absolute right-2 z-[54] hidden rounded-[3px] bg-[rgb(38_38_31/0.6)] px-2 py-1 text-[13px] text-crema md:block" style={{ bottom: NAV }}>{t("hint")}</p>
+
+      {/* Panel del retorno (a la derecha; en móvil, desde abajo) */}
+      {panel === "retorno" && retData ? (
+        <Panel mobile={mobile} bottom={NAV} color={GRUPO_COLOR[retData.id]} onClose={() => { setPanel(null); setRet(null); }}
+          head={<>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={medallon(retData.id)} alt="" width={21} height={21} className="px-img pixelated h-8 w-8" />
+            <h2 className="px-font text-[20px] leading-none text-[#faf4e4]">{t("returnName", { r: retData.nombre })}</h2>
+          </>}
+        >
+          <div className="flex gap-2 px-3 pt-3" role="tablist">
+            {(["objetivos", "mapa"] as const).map((x) => (
+              <button key={x} type="button" role="tab" aria-selected={tab === x} data-hundido={tab === x} onClick={() => setTab(x)}
+                className="px-btn px-font h-8 flex-1 text-[15px] leading-none"
+                style={tab === x ? { background: GRUPO_COLOR[retData.id], color: "#faf4e4" } : undefined}>
+                {x === "objetivos" ? t("tabGoals") : t("tabMap")}
+              </button>
+            ))}
+          </div>
+          {tab === "objetivos" ? (
+            <ul className="flex flex-col px-3 py-2">
+              {retData.indicadores.map((ind) => <Objetivo key={ind.id} ind={ind} color={GRUPO_COLOR[retData.id]} />)}
+            </ul>
+          ) : (
+            <div className="flex flex-col gap-2 px-3 py-3">
+              <ul className="flex flex-col gap-1.5">
+                {CATEGORIAS.filter((c) => c.retorno === retData.id).map((c) => {
+                  const on = !hidden.has(c.id);
+                  return (
+                    <li key={c.id}>
+                      <button type="button" onClick={() => toggleKind(c.id)} aria-pressed={on}
+                        className="flex w-full items-center gap-2 px-1 py-1 text-left hover:bg-[rgb(92_60_44/0.06)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={cartelSinPoste(c.id)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px] shrink-0" style={{ opacity: on ? 1 : 0.4 }} />
+                        <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{c.nombre}</span>
+                        <span className="px-font text-[15px] leading-none">{kindCount[c.id] ?? 0}</span>
+                        <Interruptor on={on} color={GRUPO_COLOR[retData.id]} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-[11px] leading-snug opacity-70">{credits}</p>
+            </div>
+          )}
+        </Panel>
       ) : null}
 
-      {/* Paneles: objetivos y leyenda */}
-      {panel ? (
-        <div data-nodrag role="dialog" aria-label={panel === "goals" ? t("hudGoals") : t("legendTitle")}
-          className={`${hudBox} absolute inset-x-2 z-[70] flex flex-col overflow-hidden md:inset-x-auto md:right-14 md:top-[108px] md:w-[420px]`}
-          style={{ bottom: NAV, top: mobile ? "38%" : undefined }}>
-          <div className="flex items-center justify-between bg-[#26261F] px-3 py-1.5">
-            <h2 className="font-pixel text-[20px] leading-none text-[#FFE7A8]">{panel === "goals" ? t("hudGoals") : t("legendTitle")}</h2>
-            <button type="button" onClick={() => setPanel(null)} aria-label={t("close")} className="font-pixel text-[22px] leading-none text-crema">×</button>
+      {/* Panel de noticias */}
+      {panel === "noticias" ? (
+        <Panel mobile={mobile} bottom={NAV} color={GRUPO_COLOR.noticias} onClose={() => setPanel(null)}
+          head={<>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cartelSinPoste("evento")} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+            <h2 className="px-font text-[20px] leading-none text-[#faf4e4]">{t("news")}</h2>
+          </>}
+        >
+          <div className="flex flex-col gap-1 px-3 py-3">
+            {news.length ? (
+              <ul className="flex flex-col">
+                {news.map((n) => (
+                  <li key={n.key} className="border-b border-dashed border-[rgb(92_60_44/0.3)] last:border-0">
+                    <button type="button" onClick={() => { setSel({ t: "item", item: n }); focus(n.x, n.y); if (mobile) setPanel(null); }}
+                      className="flex w-full items-start gap-2 py-2 text-left hover:bg-[rgb(92_60_44/0.06)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={cartelSinPoste(n.kind)} alt="" width={19} height={19} className="px-img pixelated mt-0.5 h-[19px] w-[19px] shrink-0" />
+                      <span className="flex flex-col">
+                        <span className="text-[14px] font-bold leading-snug">{n.title}</span>
+                        <span className="text-[12px] opacity-75">
+                          {[kinds[n.kind]?.name, n.place, n.until ? t("until", { date: new Date(n.until).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) }) : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-[14px]">{t("newsEmpty")}</p>}
+            <p className="text-[12px] leading-snug opacity-70">{t("newsHelp")}</p>
           </div>
-          <div className="overflow-y-auto overscroll-contain p-3">{panel === "goals" ? goals : legend}</div>
-        </div>
+        </Panel>
       ) : null}
 
       {/* Globo de información */}
@@ -410,14 +462,14 @@ export function MapaVivo({
         >
           {sel.t === "item" ? (
             <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
-              onKind={() => { setKindFilter(sel.item.kind); setSel(null); }} onFocus={() => focus(sel.item.x, sel.item.y)} />
+              onFocus={() => focus(sel.item.x, sel.item.y)} />
           ) : sel.t === "avatar" ? (
             <div className="flex items-center gap-3 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={48} className="pixelated h-12 w-auto" />
               <div>
                 <p className="font-bold">{sel.a.name}</p>
-                <p className="text-[14px] text-gris">{t("avatarNear", { place: sel.a.place })}</p>
+                <p className="text-[14px] opacity-75">{t("avatarNear", { place: sel.a.place })}</p>
               </div>
             </div>
           ) : (
@@ -426,6 +478,73 @@ export function MapaVivo({
         </Globo>
       ) : null}
     </div>
+  );
+}
+
+/** Panel lateral con cabecera del color del grupo. En móvil sale desde abajo. */
+function Panel({ mobile, bottom, color, head, onClose, children }: {
+  mobile: boolean; bottom: string; color: string; head: React.ReactNode; onClose: () => void; children: React.ReactNode;
+}) {
+  const t = useTranslations("mapa");
+  return (
+    <div data-nodrag role="dialog"
+      className="px-panel absolute z-[70] flex flex-col overflow-hidden"
+      style={mobile
+        ? { left: 6, right: 6, bottom: `calc(${bottom} + 4px)`, maxHeight: "56%" }
+        : { right: 10, top: 96, bottom: `calc(${bottom} + 6px)`, width: 380 }}>
+      <div className="flex shrink-0 items-center gap-2 px-3 py-2" style={{ background: color }}>
+        {head}
+        <button type="button" onClick={onClose} aria-label={t("close")} className="px-font ml-auto text-[24px] leading-none text-[#faf4e4]">×</button>
+      </div>
+      <div className="overflow-y-auto overscroll-contain">{children}</div>
+    </div>
+  );
+}
+
+/** Una fila de «Objetivos»: valor actual y el camino de hitos (sin porcentajes). */
+function Objetivo({ ind, color }: { ind: Indicador; color: string }) {
+  const t = useTranslations("mapa");
+  const v = ind.valor;
+  const next = v == null ? -1 : ind.hitos.findIndex((h) => v < h);
+  return (
+    <li className="flex gap-2 border-b border-dashed border-[rgb(92_60_44/0.3)] py-2.5 last:border-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={cartelSinPoste(ind.icono)} alt="" width={19} height={19} className="px-img pixelated mt-0.5 h-[19px] w-[19px] shrink-0" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[13px] font-bold leading-tight">{ind.nombre}</span>
+          <span className="px-font shrink-0 text-[18px] leading-none" style={{ color: v == null ? undefined : INK, opacity: v == null ? 0.5 : 1 }}>
+            {v == null ? t("toFill") : cifra(v, ind.unidad)}
+          </span>
+        </div>
+        <ol className="flex items-center" aria-label={t("milestones")}>
+          {ind.hitos.map((h, k) => {
+            const done = v != null && v >= h;
+            const isNext = k === next;
+            return (
+              <li key={h} className="flex flex-1 items-center" style={{ opacity: done || isNext ? 1 : 0.4 }}>
+                <span className="h-[2px] flex-1" style={{ background: done ? color : INK, opacity: done ? 1 : 0.5 }} />
+                <span className="flex flex-col items-center px-0.5">
+                  <span className={`block h-2.5 w-2.5 ${isNext ? "hito-siguiente" : ""}`}
+                    style={{ background: done ? color : "#faf4e4", border: `2px solid ${done ? color : INK}`, clipPath: "polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px)" }} />
+                  <span className="px-font mt-1 whitespace-nowrap text-[12px] leading-none">
+                    {hitoCorto(h, ind.unidad)}{done ? " ✓" : ""}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </li>
+  );
+}
+
+function Interruptor({ on, color }: { on: boolean; color: string }) {
+  return (
+    <span aria-hidden className="relative inline-block h-4 w-7 shrink-0" style={{ background: on ? color : "#d8ccb4", boxShadow: `0 0 0 2px ${INK}` }}>
+      <span className="absolute top-0 block h-4 w-3 bg-[#faf4e4] transition-[left]" style={{ left: on ? 16 : 0, boxShadow: `0 0 0 1px ${INK}` }} />
+    </span>
   );
 }
 
@@ -439,7 +558,7 @@ function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: bo
   );
   if (mobile) {
     return (
-      <div data-nodrag className="absolute inset-x-2 z-[72] max-h-[62%] overflow-y-auto border-2 border-[#26261F] bg-papel shadow-[3px_3px_0_rgb(38_38_31/0.45)]" style={{ bottom }} role="dialog">
+      <div data-nodrag className="px-panel absolute inset-x-2 z-[72] max-h-[62%] overflow-y-auto" style={{ bottom: `calc(${bottom} + 4px)` }} role="dialog">
         {close}
         {children}
       </div>
@@ -449,11 +568,11 @@ function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: bo
   const left = Math.min(Math.max(8, x - W / 2), stageW - W - 8);
   return (
     <div data-nodrag role="dialog" className="absolute z-[72]" style={{ left, top: below ? y + 14 : undefined, bottom: below ? undefined : `calc(100% - ${y - 30}px)`, width: W }}>
-      <div className="relative border-2 border-[#26261F] bg-papel shadow-[3px_3px_0_rgb(38_38_31/0.45)]">
+      <div className="px-panel relative">
         {close}
         {children}
       </div>
-      <span aria-hidden className="absolute h-3 w-3 rotate-45 border-[#26261F] bg-papel"
+      <span aria-hidden className="absolute h-3 w-3 rotate-45 border-[#5c3c2c] bg-[#faf4e4]"
         style={{ left: Math.min(W - 18, Math.max(6, x - left - 6)), ...(below ? { top: -5, borderLeftWidth: 2, borderTopWidth: 2 } : { bottom: -5, borderRightWidth: 2, borderBottomWidth: 2 }) }} />
     </div>
   );
@@ -485,33 +604,33 @@ function Foto({ src, alt, credit, creditUrl, photoOk, setPhotoOk, fallback }: {
   );
 }
 
-function ItemCard({ item, info, photoOk, setPhotoOk, onKind, onFocus }: {
+function ItemCard({ item, info, photoOk, setPhotoOk, onFocus }: {
   item: MapItem; info: KindInfo | undefined; photoOk: Record<string, boolean>;
-  setPhotoOk: React.Dispatch<React.SetStateAction<Record<string, boolean>>>; onKind: () => void; onFocus: () => void;
+  setPhotoOk: React.Dispatch<React.SetStateAction<Record<string, boolean>>>; onFocus: () => void;
 }) {
   const t = useTranslations("mapa");
-  const color = item.retorno ? RETORNO_COLOR[item.retorno] : LAYER_COLOR[layerOf(item)];
+  const g = grupoOf(item);
+  const color = GRUPO_COLOR[g];
   const src = item.photo ?? info?.photo?.src ?? null;
   return (
     <div className="flex flex-col">
       <Foto src={src} alt={item.title} credit={item.photo ? null : info?.photo?.caption} creditUrl={item.photo ? null : info?.photo?.page}
-        photoOk={photoOk} setPhotoOk={setPhotoOk} fallback={`/art/mapa/iconos/${item.kind}.png`} />
+        photoOk={photoOk} setPhotoOk={setPhotoOk} fallback={cartel(item.kind)} />
       <div className="flex flex-col gap-1.5 p-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={onKind} className="flex items-center gap-1 rounded-[3px] px-1.5 text-[12px] font-bold leading-5 text-crema" style={{ background: color }}>
-            {info?.name}
-          </button>
-          {item.retorno ? <span className="text-[12px] font-bold" style={{ color }}>{t("retorno", { r: t(`layer.${item.retorno}`) })}</span> : null}
-          {item.fresh ? <span className="rounded-[3px] bg-ocre px-1.5 text-[12px] font-bold leading-5 text-tinta">{t("new")}</span> : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cartelSinPoste(item.kind)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+          <span className="px-1.5 text-[12px] font-bold leading-5 text-[#faf4e4]" style={{ background: color }}>{info?.name}</span>
+          <span className="text-[12px] font-bold" style={{ color }}>{g === "noticias" ? t("news") : t("retorno", { r: t(`layer.${g}`) })}</span>
         </div>
         <p className="font-bold leading-snug">{item.title}</p>
-        {item.place ? <p className="text-[13px] text-gris">{item.place}</p> : null}
+        {item.place ? <p className="text-[13px] opacity-75">{item.place}</p> : null}
         <p className="text-[14px] leading-snug">{item.summary || info?.about}</p>
         <div className="mt-1 flex items-center gap-2">
-          <Link href={item.href} className="flex h-10 flex-1 items-center justify-center rounded-[5px] bg-oliva px-3 font-bold text-crema">
+          <Link href={item.href} className="px-btn flex h-9 flex-1 items-center justify-center px-3 font-bold text-[#faf4e4]" style={{ background: color }}>
             {t("more")}
           </Link>
-          <button type="button" onClick={onFocus} className="flex h-10 items-center rounded-[5px] border-2 border-linea bg-crema px-3 text-[14px] font-bold">{t("zoomHere")}</button>
+          <button type="button" onClick={onFocus} className="px-btn flex h-9 items-center px-3 text-[14px] font-bold">{t("zoomHere")}</button>
         </div>
       </div>
     </div>
@@ -521,28 +640,14 @@ function ItemCard({ item, info, photoOk, setPhotoOk, onKind, onFocus }: {
 function PlaceCard({ p, photoOk, setPhotoOk }: { p: MapPlace; photoOk: Record<string, boolean>; setPhotoOk: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) {
   return (
     <div className="flex flex-col">
-      <Foto src={p.photo?.src ?? null} alt={p.name} credit={p.photo?.caption} creditUrl={p.photo?.page} photoOk={photoOk} setPhotoOk={setPhotoOk} fallback="/art/mapa/iconos/restauracion.png" />
+      <Foto src={p.photo?.src ?? null} alt={p.name} credit={p.photo?.caption} creditUrl={p.photo?.page} photoOk={photoOk} setPhotoOk={setPhotoOk} fallback={cartel("restauracion")} />
       <div className="flex flex-col gap-1 p-3">
-        <p className="font-pixel text-[20px] leading-tight">{p.name}</p>
+        <p className="px-font text-[20px] leading-tight">{p.name}</p>
         <p className="text-[14px] leading-snug">{p.about}</p>
       </div>
     </div>
   );
 }
-
-function Brujula() {
-  // Norte arriba, sur abajo (vista desde el sur)
-  return (
-    <span aria-label="N" className="flex h-10 w-7 shrink-0 flex-col items-center">
-      <span className="font-pixel text-[13px] leading-none text-[#26261F]">N</span>
-      <svg viewBox="0 0 24 32" width={18} height={26} shapeRendering="crispEdges" aria-hidden>
-        <path d="M12 2 L17 16 L12 14 L7 16 Z" fill="#B24E2B" stroke="#26261F" strokeWidth="1.5" />
-        <path d="M12 30 L17 16 L12 18 L7 16 Z" fill="#FFFCF4" stroke="#26261F" strokeWidth="1.5" />
-      </svg>
-    </span>
-  );
-}
-
 
 /** Los trozos del mapa a tamaño real que se ven ahora (y uno más alrededor). */
 function Trozos({ view, size }: { view: { s: number; x: number; y: number }; size: { w: number; h: number } }) {

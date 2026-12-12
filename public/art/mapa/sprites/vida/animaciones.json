@@ -1,0 +1,254 @@
+{
+ "animados/caminante": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/caminante_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/agricultor_azada": {
+  "frame_w": 16,
+  "frame_h": 19,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/agricultor_azada_hacia_izquierda": {
+  "frame_w": 16,
+  "frame_h": 19,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/pastor": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/pastor_hacia_izquierda": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/ruta_estraperlo_fila": {
+  "frame_w": 48,
+  "frame_h": 36,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/ruta_estraperlo_fila_hacia_izquierda": {
+  "frame_w": 48,
+  "frame_h": 36,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/rebano_con_pastor": {
+  "frame_w": 50,
+  "frame_h": 30,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/ovejas_pastando": {
+  "frame_w": 26,
+  "frame_h": 31,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/cabras": {
+  "frame_w": 44,
+  "frame_h": 29,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/tractor_rojo_arando": {
+  "frame_w": 38,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 350
+ },
+ "animados/tractor_rojo_arando_hacia_izquierda": {
+  "frame_w": 38,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/tractor_verde": {
+  "frame_w": 32,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 350
+ },
+ "animados/tractor_verde_hacia_izquierda": {
+  "frame_w": 32,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/tractor_azul": {
+  "frame_w": 32,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 350
+ },
+ "animados/tractor_azul_hacia_izquierda": {
+  "frame_w": 32,
+  "frame_h": 24,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/cosechadora": {
+  "frame_w": 44,
+  "frame_h": 30,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/cosechadora_hacia_izquierda": {
+  "frame_w": 44,
+  "frame_h": 30,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/coche_rojo": {
+  "frame_w": 18,
+  "frame_h": 15,
+  "frames": 2,
+  "ms_por_frame": 350
+ },
+ "animados/coche_rojo_hacia_izquierda": {
+  "frame_w": 18,
+  "frame_h": 15,
+  "frames": 2,
+  "ms_por_frame": 180
+ },
+ "animados/coche_azul": {
+  "frame_w": 18,
+  "frame_h": 15,
+  "frames": 2,
+  "ms_por_frame": 350
+ },
+ "animados/coche_azul_hacia_izquierda": {
+  "frame_w": 18,
+  "frame_h": 15,
+  "frames": 2,
+  "ms_por_frame": 180
+ },
+ "animados/furgoneta": {
+  "frame_w": 20,
+  "frame_h": 17,
+  "frames": 2,
+  "ms_por_frame": 350
+ },
+ "animados/furgoneta_hacia_izquierda": {
+  "frame_w": 20,
+  "frame_h": 17,
+  "frames": 2,
+  "ms_por_frame": 180
+ },
+ "animados/camion_cooperativa": {
+  "frame_w": 26,
+  "frame_h": 22,
+  "frames": 2,
+  "ms_por_frame": 350
+ },
+ "animados/camion_cooperativa_hacia_izquierda": {
+  "frame_w": 26,
+  "frame_h": 22,
+  "frames": 2,
+  "ms_por_frame": 180
+ },
+ "proyectos/replantacion": {
+  "frame_w": 112,
+  "frame_h": 70,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/festival_orgullo_rural": {
+  "frame_w": 144,
+  "frame_h": 90,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/festival_regeneracion": {
+  "frame_w": 144,
+  "frame_h": 120,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/festival_cortijos_film": {
+  "frame_w": 144,
+  "frame_h": 108,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/festival_paisajes_sonoros": {
+  "frame_w": 144,
+  "frame_h": 84,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/coloquios": {
+  "frame_w": 144,
+  "frame_h": 86,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "proyectos/banco_de_maquinaria": {
+  "frame_w": 176,
+  "frame_h": 132,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "proyectos/almendrehesa": {
+  "frame_w": 160,
+  "frame_h": 106,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "proyectos/alianza_educacion": {
+  "frame_w": 160,
+  "frame_h": 120,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "proyectos/manifiesto": {
+  "frame_w": 128,
+  "frame_h": 76,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "proyectos/cursos_y_talleres": {
+  "frame_w": 144,
+  "frame_h": 100,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "proyectos/certificacion_regenerativa": {
+  "frame_w": 144,
+  "frame_h": 94,
+  "frames": 2,
+  "ms_por_frame": 260
+ },
+ "cielo/bandada": {
+  "frame_w": 48,
+  "frame_h": 26,
+  "frames": 3,
+  "ms_por_frame": 200
+ },
+ "cielo/buitre_planeando": {
+  "frame_w": 35,
+  "frame_h": 7,
+  "frames": 2,
+  "ms_por_frame": 200
+ },
+ "cielo/abejas": {
+  "frame_w": 18,
+  "frame_h": 14,
+  "frames": 4,
+  "ms_por_frame": 200
+ }
+}

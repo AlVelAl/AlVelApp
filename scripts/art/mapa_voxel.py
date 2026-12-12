@@ -811,7 +811,7 @@ def main(src, out_dir, proj_path):
     zone[(occ > 0) | (tcls == POLIGONO)] = 3
     zone[~inside] = 0
     ZC = {1: (46, 125, 50, 255), 2: (217, 164, 65, 255), 3: (154, 65, 36, 255)}
-    for zid, zname in ((1, "natural"), (2, "agricola"), (3, "economica")):
+    for zid, zname in ((1, "natural"), (2, "combinada"), (3, "economica")):
         zim = Image.new("RGBA", (W // OV, H // OV), (0, 0, 0, 0)); zd = ImageDraw.Draw(zim)
         for i, j in np.argwhere(zone == zid):
             x, y = top_xy(i, j, L[i, j])

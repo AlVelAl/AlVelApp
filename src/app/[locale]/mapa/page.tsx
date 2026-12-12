@@ -1,9 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MapaVivo, type KindInfo, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
-import { MapGoals } from "@/components/mapa/MapGoals";
-import { GoalsHud } from "@/components/mapa/GoalsHud";
-import { MapLegend } from "@/components/mapa/MapLegend";
-import { getMapAvatars, getMapGoals, getMapItems } from "@/lib/data-mapa";
+import { getMapAvatars, getMapItems } from "@/lib/data-mapa";
+import { mapaPixel, mapaTexto } from "@/lib/mapa/fonts";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
 import { photoFor } from "@/lib/mapa/photos";
 import { MAP_H, MAP_W, hasTown, project, townXY } from "@/lib/mapa/projection";
@@ -15,12 +13,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("title") };
 }
 
-/** El mapa vivo del territorio AlVelAl (Fase 4). */
+/** El mapa del territorio AlVelAl. */
 export default async function MapaPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const lang = locale === "en" ? "en" : "es";
-  const [t, items, avatars, goals] = await Promise.all([getTranslations("mapa"), getMapItems(), getMapAvatars(), getMapGoals()]);
+  const [t, items, avatars] = await Promise.all([getTranslations("mapa"), getMapItems(), getMapAvatars()]);
   const kinds: Record<string, KindInfo> = Object.fromEntries(
     MAP_KINDS.map((k) => [k.id, { name: k.name[lang], about: k.about[lang], retorno: k.retorno, photo: photoFor(k.photo) }]),
   );
@@ -43,7 +41,8 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
   return (
     <MapaVivo
       title={t("title")}
-      subtitle={t("subtitle")}
+      credits={t("credits")}
+      fontClass={`${mapaPixel.variable} ${mapaTexto.variable}`}
       width={MAP_W}
       height={MAP_H}
       items={items.map(round)}
@@ -52,15 +51,6 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       towns={towns.map(round)}
       roads={roads}
       places={places.map(round)}
-      hud={<GoalsHud goals={goals} />}
-      goals={<MapGoals goals={goals} />}
-      legend={
-        <div className="flex flex-col gap-4">
-          <p className="text-[15px] leading-snug">{t("intro")}</p>
-          <MapLegend items={items} />
-          <p className="text-[12px] text-gris">{t("credits")}</p>
-        </div>
-      }
     />
   );
 }
