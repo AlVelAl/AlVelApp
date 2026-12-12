@@ -6,7 +6,7 @@ import { MapLegend } from "@/components/mapa/MapLegend";
 import { getMapAvatars, getMapGoals, getMapItems } from "@/lib/data-mapa";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
 import { photoFor } from "@/lib/mapa/photos";
-import { MAP_H, MAP_W, project, townXY } from "@/lib/mapa/projection";
+import { MAP_H, MAP_W, hasTown, project, townXY } from "@/lib/mapa/projection";
 import { PLACES, ROADS } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
 
@@ -24,7 +24,7 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
   const kinds: Record<string, KindInfo> = Object.fromEntries(
     MAP_KINDS.map((k) => [k.id, { name: k.name[lang], about: k.about[lang], retorno: k.retorno, photo: photoFor(k.photo) }]),
   );
-  const towns: MapTown[] = MUNIS.map((m) => ({ name: m.name, size: m.size, ...townXY(m.name, m.lat, m.lng) }));
+  const towns: MapTown[] = MUNIS.filter((m) => hasTown(m.name)).map((m) => ({ name: m.name, size: m.size, ...townXY(m.name, m.lat, m.lng) }));
   const roads = ROADS.map((r) => {
     // puntos cada ~1 km para que los coches sigan el relieve
     const out: { x: number; y: number }[] = [];

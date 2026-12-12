@@ -61,3 +61,7 @@ export function townXY(name: string, lat: number, lng: number): { x: number; y: 
   const t = TOWNS[name];
   return t ? { x: t[0], y: t[1] } : project(lat, lng);
 }
+/** ¿Está dibujado ese pueblo en el mapa? (sin datos de pueblos, todos) */
+export function hasTown(name: string): boolean {
+  return Object.keys(TOWNS).length === 0 || name in TOWNS;
+}
