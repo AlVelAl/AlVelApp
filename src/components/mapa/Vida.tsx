@@ -1,241 +1,491 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
-import type { MapItem } from "@/lib/data-mapa";
-import { SP, SpriteImg, spriteScale } from "./sprites";
+import { useEffect, useRef } from "react";
+import { ANIMS, SP } from "./sprites";
+import ANIMADAS from "../../../public/art/mapa/sprites/animadas/animadas.json";
+import COLOCADOS from "@data/mapa/colocados.json";
+import {
+  T, NI, NJ, cargarSuelo, casillaDe, casillaLibre as casillaLibreIn, centro, cima, dentro, idx, prof, profundidadEn, type Suelo,
+} from "@/lib/mapa/suelo";
 
 /**
- * La vida del mapa: nubes, pájaros, ganado, vehículos y gente.
- * Un solo bucle de requestAnimationFrame mueve todo por tiempo, tocando el DOM directamente
- * (sin repintar React). Solo se animan los que se ven, como mucho 40. Con «reducir movimiento»
- * todo se queda quieto.
+ * La vida del mapa, pintada en un lienzo encima del terreno:
+ * - coches y camiones por la red de carreteras (nacen y mueren en los pueblos y en el borde),
+ * - tractores en los campos, gente paseando cerca de los pueblos, cabras montesas en la sierra,
+ * - las filas de la ruta del Estraperlo, las baldosas animadas del campo y los dibujos de los proyectos,
+ * - nubes (alejado) y bandadas de pájaros, atadas al terreno.
+ * Todo va pegado al suelo: cada uno sabe en qué casilla está y a qué altura, y lo que tiene delante
+ * (árboles, casas) lo tapa, gracias a la profundidad de cada píxel que guarda el mapa.
  */
 
-type Road = { t: "autovia" | "principal" | "secundaria"; p: string };
-type Pt = { x: number; y: number };
-type Actor = {
-  id: string;
-  src: string;          // tira hacia la derecha
-  srcL?: string;        // tira hacia la izquierda (si no hay, se voltea)
-  zl: number;           // nivel de zoom desde el que aparece
-  /** Movimiento: por un camino (ida y vuelta), dando vueltas, o paseando cerca de un punto. */
-  mode: "path" | "circle" | "wander";
-  path?: { pts: Pt[]; acc: number[]; total: number };
-  cx: number; cy: number; r: number;
-  speed: number;        // píxeles del mapa por segundo
-  phase: number;
-  scale?: number;       // escala fija en pantalla (pájaros)
+export type Fijo = { key: string; src: string; x: number; y: number; d: number; dim?: boolean };
+export type RutaVida = { id: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
+
+type View = { s: number; x: number; y: number };
+type Ent = {
+  k: "veh" | "per" | "cab" | "trac" | "quieto";
+  src: string; srcL: string; sc: number;
+  x: number; y: number; left: boolean; d: number;
+  // casilla y movimiento
+  i: number; j: number; from: number; to: number; t: number; speed: number;
+  hx: number; hy: number; tx: number; ty: number; wait: number; home: [number, number]; axis: number; ph: number;
 };
 
-const MAX_VISIBLE = 40;
+const ESC = 2;                      // los que se mueven: a ×2 (el grano del mapa)
+const MIN_S_VIDA = 0.1;             // por debajo no se ven (demasiado pequeños)
+const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -1], 8: [0, 1] };
+const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
+const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
+const VEL: Record<number, number> = { [T.AUTOVIA]: 55, [T.ROTONDA]: 26, [T.CARRETERA]: 34, [T.LOCAL]: 26, [T.CAMINO]: 10 };
+const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL, T.GEOPARQUE]);
 
-/** Generador pseudoaleatorio con semilla: el mapa sale igual cada vez. */
+const VEHICULOS = [
+  ["animados/coche_rojo", 1], ["animados/coche_azul", 1], ["animados/furgoneta", 0.95], ["animados/camion_cooperativa", 0.8],
+] as const;
+const TRACTORES = ["animados/tractor_verde", "animados/tractor_azul", "animados/tractor_rojo_arando"];
+const GENTE = Object.keys(ANIMS).filter((k) => k.startsWith("gente/") && !k.endsWith("_hacia_izquierda") && ANIMS[`${k}_hacia_izquierda`]);
+const ANIM_TILES = ANIMADAS as Record<string, { frame_w: number; frame_h: number; frames: number; ms_por_frame: number }>;
+const COL = COLOCADOS as unknown as { animadas: [string, number, number, number][] };
+
 function rng(seed: number) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-function parsePath(p: string): { pts: Pt[]; acc: number[]; total: number } {
-  const pts = p.split(" ").map((xy) => { const [x, y] = xy.split(",").map(Number); return { x, y }; });
-  const acc = [0];
-  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-  return { pts, acc, total: acc[acc.length - 1] };
+// --- imágenes
+const IMG = new Map<string, HTMLImageElement>();
+function img(path: string) {
+  let im = IMG.get(path);
+  if (!im) { im = new Image(); im.src = path; IMG.set(path, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+const tira = (src: string) => `${SP}vida/${src}_tira.png`;
+
+// --- pintar tapando lo que queda delante
+let scratch: HTMLCanvasElement | null = null;
+/** Pinta un fotograma en (mx, my) del mapa; los trozos de 4×4 cuyo píxel del mapa está delante (más profundidad) se borran.
+ *  Devuelve false si faltaba por cargar algún trozo de profundidad. */
+function pintaTapado(dst: CanvasRenderingContext2D, im: CanvasImageSource, sx: number, sy: number, sw: number, sh: number,
+  mx: number, my: number, sc: number, d0: number, tapa: boolean): boolean {
+  const dw = Math.round(sw * sc), dh = Math.round(sh * sc);
+  if (!tapa) { dst.drawImage(im, sx, sy, sw, sh, mx, my, dw, dh); return true; }
+  if (!scratch) scratch = document.createElement("canvas");
+  if (scratch.width < dw || scratch.height < dh) { scratch.width = Math.max(scratch.width, dw); scratch.height = Math.max(scratch.height, dh); }
+  const g = scratch.getContext("2d")!;
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, dw, dh);
+  g.drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh);
+  let ok = true;
+  const ox = ((-Math.floor(mx)) % 4 + 4) % 4, oy = ((-Math.floor(my)) % 4 + 4) % 4;
+  for (let by = oy - 4; by < dh; by += 4) {
+    for (let bx = ox - 4; bx < dw; bx += 4) {
+      const z = profundidadEn(mx + bx + 2, my + by + 2);
+      if (z < 0) { ok = false; continue; }
+      if (z > d0) g.clearRect(bx, by, 4, 4);
+    }
+  }
+  dst.drawImage(scratch, 0, 0, dw, dh, mx, my, dw, dh);
+  return ok;
 }
 
-function along(path: NonNullable<Actor["path"]>, d: number): { x: number; y: number; left: boolean } {
-  const { pts, acc } = path;
-  let i = 1;
-  while (i < acc.length - 1 && acc[i] < d) i++;
-  const a = pts[i - 1], b = pts[i];
-  const seg = acc[i] - acc[i - 1] || 1;
-  const f = Math.min(1, Math.max(0, (d - acc[i - 1]) / seg));
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, left: b.x < a.x };
-}
-
-export function Vida({ s, zl, view, size, roads, items, towns, sierras, buitres }: {
-  s: number;
-  zl: number;
-  view: { current: { s: number; x: number; y: number } };
+export function Vida({ view, size, fijos, rutas, zl }: {
+  view: { current: View };
   size: { w: number; h: number };
-  roads: Road[];
-  items: MapItem[];
-  towns: { x: number; y: number; size: number }[];
-  /** Laderas de sierra (para las cabras). */
-  sierras: Pt[];
-  /** Cumbres donde planean los buitres. */
-  buitres: Pt[];
+  /** Dibujos de proyectos e hitos ya colocados en su casilla (píxel de arriba a la izquierda). */
+  fijos: Fijo[];
+  rutas: RutaVida[];
+  zl: number;
 }) {
-  const actors = useMemo<Actor[]>(() => {
-    const R = rng(2026);
-    const out: Actor[] = [];
-    const A = "vida/animados/", C = "vida/cielo/";
-    const month = new Date().getMonth(); // 0 = enero
-    // Vehículos por las carreteras (ida y vuelta)
-    const long = roads.filter((r) => r.t !== "secundaria").map((r) => parsePath(r.p)).filter((p) => p.total > 4000);
-    const veh = ["coche_rojo", "coche_azul", "furgoneta", "camion_cooperativa", "coche_rojo", "coche_azul"];
-    long.sort(() => R() - 0.5).slice(0, 24).forEach((p, k) => {
-      const v = veh[k % veh.length];
-      out.push({ id: `v${k}`, src: `${A}${v}_tira.png`, srcL: `${A}${v}_hacia_izquierda_tira.png`, zl: 2, mode: "path", path: p, cx: 0, cy: 0, r: 0, speed: 260 + R() * 160, phase: R() * p.total * 2 });
-    });
-    // En las fincas: tractores, ganado, abejas y gente
-    const fincas = items.filter((i) => i.kind.startsWith("finca"));
-    fincas.slice(0, 160).forEach((f, k) => {
-      const r = R();
-      if (f.kind === "finca_ganadera" && r < 0.6) {
-        out.push({ id: `g${k}`, src: `${A}${R() < 0.5 ? "rebano_con_pastor" : "ovejas_pastando"}_tira.png`, zl: 2, mode: "wander", cx: f.x + 120, cy: f.y + 60, r: 260, speed: 0.05 + R() * 0.05, phase: R() * 10 });
-      } else if (f.kind === "finca_apicola") {
-        out.push({ id: `a${k}`, src: `${C}abejas_tira.png`, zl: 2, mode: "wander", cx: f.x - 90, cy: f.y + 20, r: 80, speed: 0.4, phase: R() * 10 });
-      } else if (r < 0.35) {
-        const tr = month >= 5 && month <= 6 && R() < 0.4 ? "cosechadora" : ["tractor_rojo_arando", "tractor_verde", "tractor_azul"][Math.floor(R() * 3)];
-        const dx = 220, dy = 110;   // a lo largo de la diagonal de la parcela
-        const pts = [{ x: f.x + 150 - dx, y: f.y + 80 - dy }, { x: f.x + 150 + dx, y: f.y + 80 + dy }];
-        out.push({ id: `t${k}`, src: `${A}${tr}_tira.png`, srcL: `${A}${tr}_hacia_izquierda_tira.png`, zl: 2, mode: "path", path: parsePath(pts.map((q) => `${q.x},${q.y}`).join(" ")), cx: 0, cy: 0, r: 0, speed: 30, phase: R() * 1000 });
-      } else if (r < 0.5) {
-        out.push({ id: `p${k}`, src: `${A}agricultor_azada_tira.png`, srcL: `${A}agricultor_azada_hacia_izquierda_tira.png`, zl: 2, mode: "wander", cx: f.x + 60, cy: f.y + 40, r: 120, speed: 0.08, phase: R() * 10 });
-      }
-    });
-    // Cerca de los pueblos: caminantes y pastores
-    towns.filter((t) => t.size >= 2).forEach((t, k) => {
-      const who = R() < 0.7 ? "caminante" : "pastor";
-      out.push({ id: `c${k}`, src: `${A}${who}_tira.png`, srcL: `${A}${who}_hacia_izquierda_tira.png`, zl: 2, mode: "wander", cx: t.x + (R() - 0.5) * 600, cy: t.y + 200 + R() * 200, r: 220, speed: 0.07, phase: R() * 10 });
-    });
-    // Cabras en las laderas
-    sierras.forEach((p, k) => {
-      for (let n = 0; n < 3; n++) out.push({ id: `k${k}_${n}`, src: `${A}cabras_tira.png`, zl: 2, mode: "wander", cx: p.x + (R() - 0.5) * 2400, cy: p.y + (R() - 0.5) * 1200, r: 200, speed: 0.05, phase: R() * 10 });
-    });
-    // Buitres planeando en círculo sobre las sierras
-    buitres.forEach((p, k) => {
-      out.push({ id: `b${k}`, src: `${C}buitre_planeando_tira.png`, zl: 1, mode: "circle", cx: p.x, cy: p.y - 900, r: 700, speed: 0.12 + R() * 0.05, phase: R() * 6, scale: 2 });
-    });
-    return out;
-  }, [roads, items, towns, sierras, buitres]);
-
-  const els = useRef<(HTMLSpanElement | null)[]>([]);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const fijosRef = useRef(fijos);
+  fijosRef.current = fijos;
   const zlRef = useRef(zl);
   zlRef.current = zl;
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const t = (now - t0) / 1000;
-      const v = view.current, sz = sizeRef.current;
-      let shown = 0;
-      actors.forEach((a, k) => {
-        const el = els.current[k];
-        if (!el) return;
-        if (a.zl > zlRef.current) { el.style.display = "none"; return; }
-        let x = a.cx, y = a.cy, left = false;
-        const tt = reduce ? 0 : t;
-        if (a.mode === "path" && a.path) {
-          const T = a.path.total;
-          const d = (a.phase + tt * a.speed) % (2 * T);
-          const fwd = d < T;
-          const p = along(a.path, fwd ? d : 2 * T - d);
-          x = p.x; y = p.y; left = fwd ? p.left : !p.left;
-        } else if (a.mode === "circle") {
-          const ang = a.phase + tt * a.speed;
-          x = a.cx + Math.cos(ang) * a.r; y = a.cy + Math.sin(ang) * a.r * 0.5;
-          left = Math.sin(ang) > 0;
-        } else {
-          // paseo lento: dos senos desfasados, siempre dentro de su radio
-          const u = a.phase + tt * a.speed;
-          x = a.cx + Math.sin(u) * a.r; y = a.cy + Math.sin(u * 0.7 + 1.3) * a.r * 0.5;
-          left = Math.cos(u) < 0;
-        }
-        const sx = x * v.s + v.x, sy = y * v.s + v.y;
-        const vis = sx > -80 && sx < sz.w + 80 && sy > -80 && sy < sz.h + 120 && shown < MAX_VISIBLE;
-        if (!vis) { el.style.display = "none"; return; }
-        shown++;
-        el.style.display = "";
-        el.style.left = `${Math.round(x)}px`;
-        el.style.top = `${Math.round(y)}px`;
-        const wrap = el.firstElementChild as HTMLElement | null;
-        const r = wrap?.firstElementChild as HTMLElement | null, l = wrap?.lastElementChild as HTMLElement | null;
-        if (a.srcL && r && l && r !== l) { r.style.display = left ? "none" : ""; l.style.display = left ? "" : "none"; }
-        else if (r) r.style.transform = left ? "scaleX(-1)" : "";
-      });
-      if (!reduce) raf = requestAnimationFrame(step);
+    const canvas = cv.current;
+    if (!canvas) return;
+    let S: Suelo | null = null;
+    const ents: Ent[] = [];
+    let portals: [number, number, number][] = [];
+    let raf = 0, last = performance.now(), stop = false;
+    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const R = rng(7);
+
+    const bitsDe = (i: number, j: number) => {
+      const k = idx(i, j), t = S!.typ[k];
+      return ROAD.has(t) ? S!.conn[k] & 15 : t === T.CAMINO ? S!.conn[k] >> 4 : 0;
     };
-    raf = requestAnimationFrame(step);
-    // con «reducir movimiento» se coloca una vez y se repite al mover el mapa
-    const iv = reduce ? window.setInterval(() => requestAnimationFrame(step), 400) : 0;
-    return () => { cancelAnimationFrame(raf); if (iv) window.clearInterval(iv); };
-  }, [actors, view]);
+    const esVia = (i: number, j: number) => dentro(i, j) && (ROAD.has(S!.typ[idx(i, j)]) || S!.typ[idx(i, j)] === T.CAMINO);
+    /** Punto medio del lado `bit` de la casilla, a media altura con la vecina. */
+    const lado = (i: number, j: number, bit: number) => {
+      const [di, dj] = STEP[bit];
+      const l0 = S!.lev[idx(i, j)];
+      const l1 = dentro(i + di, j + dj) ? S!.lev[idx(i + di, j + dj)] : l0;
+      const c = cima(i, j, (l0 + l1) / 2);
+      const off = bit === 1 ? [-40, 20] : bit === 2 ? [40, 60] : bit === 4 ? [40, 20] : [-40, 60];
+      return { x: c.x + off[0], y: c.y + off[1] };
+    };
+    const elige = (e: Ent) => {
+      const b = bitsDe(e.i, e.j);
+      const opts: number[] = [];
+      for (const bit of [1, 2, 4, 8]) {
+        if (!(b & bit) || bit === e.from) continue;
+        const [di, dj] = STEP[bit];
+        const ni = e.i + di, nj = e.j + dj;
+        // los coches casi nunca se meten por los caminos de tierra
+        if (dentro(ni, nj) && S!.typ[idx(ni, nj)] === T.CAMINO && S!.typ[idx(e.i, e.j)] !== T.CAMINO && R() < 0.9) continue;
+        opts.push(bit);
+      }
+      e.to = opts.length ? opts[Math.floor(R() * opts.length)] : e.from;   // sin salida: media vuelta
+    };
+    const nace = (e: Ent) => {
+      if (!portals.length) return;
+      const [i, j, bit] = portals[Math.floor(R() * portals.length)];
+      e.i = i; e.j = j; e.from = bit; e.t = 0;
+      elige(e);
+    };
 
-  // Las personas, animales y vehículos se ven al menos a ×1 para que se distingan
-  const k = s < 0.375 ? 1 : spriteScale(s);
-  return (
-    <>
-      {actors.map((a, i) => (
-        <span key={a.id} ref={(el) => { els.current[i] = el; }} data-vida={a.id} className="pointer-events-none absolute" style={{ display: "none", zIndex: 20 }}>
-          <span className="absolute bottom-0 left-0 block" style={{ transform: `scale(${(a.scale ?? k) / s}) translateX(-50%)`, transformOrigin: "0 100%" }}>
-            <span className="block"><SpriteImg src={a.src} /></span>
-            {a.srcL ? <span className="block" style={{ display: "none" }}><SpriteImg src={a.srcL} /></span> : null}
-          </span>
-        </span>
-      ))}
-    </>
-  );
-}
-
-/** Nubes (solo de lejos) y bandadas que cruzan la pantalla. Van sobre el mapa y bajo la interfaz. */
-export function Cielo({ zl, size }: { zl: number; size: { w: number; h: number } }) {
-  const nubes = useRef<(HTMLDivElement | null)[]>([]);
-  const bandada = useRef<HTMLDivElement | null>(null);
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
-  const conf = useMemo(() => [
-    { n: 1, y: 0.22, x0: 0.1, v: 4 },
-    { n: 3, y: 0.55, x0: 0.55, v: 3.4 },
-    { n: 4, y: 0.38, x0: 0.85, v: 4.6 },
-  ], []);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const t0 = performance.now();
-    let next = 6 + Math.random() * 10, start = -1, dir = 1, by = 0.3;
-    const step = (now: number) => {
-      raf = requestAnimationFrame(step);
-      const t = (now - t0) / 1000, { w, h } = sizeRef.current;
-      conf.forEach((c, k) => {
-        const el = nubes.current[k];
-        if (!el) return;
-        const span = w + 500;
-        const x = ((c.x0 * span + t * c.v) % span) - 250;
-        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(c.y * h)}px)`;
+    const crea = () => {
+      const s0 = S!;
+      const roadTiles: number[] = [];
+      const pisables: number[] = [];
+      const monte: number[] = [];
+      const campo: number[] = [];
+      const cercaPueblo = new Uint8Array(NI * NJ);
+      for (let i = 0; i < NI; i++) for (let j = 0; j < NJ; j++) {
+        const k = idx(i, j), t = s0.typ[k];
+        if (t === T.PUEBLO) {
+          for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) if (dentro(i + a, j + b)) cercaPueblo[idx(i + a, j + b)] = 1;
+        }
+      }
+      for (let i = 0; i < NI; i++) for (let j = 0; j < NJ; j++) {
+        const k = idx(i, j), t = s0.typ[k];
+        if (ROAD.has(t) || t === T.CAMINO) {
+          roadTiles.push(k);
+          const b = bitsDe(i, j);
+          for (const bit of [1, 2, 4, 8]) {
+            if (!(b & bit)) continue;
+            const [di, dj] = STEP[bit];
+            const ni = i + di, nj = j + dj;
+            if (!dentro(ni, nj) || s0.typ[idx(ni, nj)] === T.PUEBLO || s0.typ[idx(ni, nj)] === T.FUERA) portals.push([i, j, bit]);
+          }
+        }
+        if (PISABLE.has(t) && cercaPueblo[k]) pisables.push(k);
+        if (t === T.MONTE && s0.lev[k] >= 36) monte.push(k);
+        if ((t === T.CULTIVO || t === T.LLANO) && !cercaPueblo[k]) campo.push(k);
+      }
+      portals = portals.filter(([i, j]) => ROAD.has(s0.typ[idx(i, j)]));
+      const base = (k: Ent["k"], src: string, sc = ESC): Ent => ({
+        k, src, srcL: `${src}_hacia_izquierda`, sc, x: 0, y: 0, left: false, d: 0, i: 0, j: 0, from: 0, to: 0, t: 0, speed: 1,
+        hx: 0, hy: 0, tx: 0, ty: 0, wait: 0, home: [0, 0], axis: 0, ph: R() * 10,
       });
-      // una bandada cada 20–40 s
-      const b = bandada.current;
-      if (!b) return;
-      if (start < 0 && t > next) { start = t; dir = Math.random() < 0.5 ? 1 : -1; by = 0.15 + Math.random() * 0.5; }
-      if (start >= 0) {
-        const p = (t - start) * 70;
-        const x = dir > 0 ? -120 + p : w + 120 - p;
-        b.style.display = "";
-        b.style.transform = `translate(${Math.round(x)}px, ${Math.round(by * h - p * 0.12)}px) scaleX(${dir})`;
-        if (p > w + 240) { start = -1; next = t + 20 + Math.random() * 20; b.style.display = "none"; }
+      const pick = <X,>(a: X[]) => a[Math.floor(R() * a.length)];
+      // vehículos repartidos por la red
+      const nV = Math.max(150, Math.min(900, Math.round(roadTiles.length / 9)));
+      for (let n = 0; n < nV && roadTiles.length; n++) {
+        const [src, f] = VEHICULOS[Math.floor(R() * VEHICULOS.length)];
+        const e = base("veh", src); e.speed = f;
+        const k = pick(roadTiles);
+        e.i = Math.floor(k / NJ); e.j = k % NJ;
+        if (!ROAD.has(s0.typ[k])) { nace(e); } else {
+          const b = bitsDe(e.i, e.j);
+          const bs = [1, 2, 4, 8].filter((x) => b & x);
+          e.from = bs.length ? pick(bs) : 1; e.t = R(); elige(e);
+        }
+        ents.push(e);
+      }
+      // gente cerca de los pueblos
+      for (let n = 0; n < 900 && pisables.length && GENTE.length; n++) {
+        const k = pick(pisables);
+        const e = base("per", pick(GENTE));
+        e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j];
+        const c = centro(s0, e.i, e.j);
+        e.x = e.hx = e.tx = c.x + (R() - 0.5) * 50; e.y = e.hy = e.ty = c.y + (R() - 0.5) * 24;
+        e.wait = R() * 4; e.speed = 6 + R() * 4;
+        ents.push(e);
+      }
+      // vecinos charlando: quietos en las afueras
+      for (let n = 0; n < 60 && pisables.length; n++) {
+        const k = pick(pisables);
+        const e = base("quieto", "gente/gente_vecinos_charlando");
+        e.i = Math.floor(k / NJ); e.j = k % NJ;
+        const c = centro(s0, e.i, e.j); e.x = c.x + (R() - 0.5) * 40; e.y = c.y + (R() - 0.5) * 20;
+        ents.push(e);
+      }
+      // cabras montesas en grupos por la sierra
+      for (let n = 0; n < 70 && monte.length; n++) {
+        const k = pick(monte);
+        for (let m = 0; m < 3; m++) {
+          const e = base("cab", "animados/cabra_montes");
+          e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j];
+          const c = centro(s0, e.i, e.j);
+          e.x = e.tx = c.x + (R() - 0.5) * 60; e.y = e.ty = c.y + (R() - 0.5) * 30;
+          e.wait = R() * 6; e.speed = 4 + R() * 2;
+          ents.push(e);
+        }
+      }
+      // tractores arando: van y vienen por una fila de su parcela
+      for (let n = 0; n < 120 && campo.length; n++) {
+        const k = pick(campo);
+        const e = base("trac", pick(TRACTORES));
+        e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j]; e.axis = R() < 0.5 ? 0 : 1;
+        e.from = 1; e.t = R(); e.speed = 6 + R() * 2;
+        ents.push(e);
       }
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [conf]);
-  return (
-    <div className="pointer-events-none absolute inset-0 z-[52] overflow-hidden" aria-hidden>
-      {zl === 0 ? conf.map((c, k) => (
-        <div key={c.n} ref={(el) => { nubes.current[k] = el; }} className="absolute left-0 top-0" style={{ transform: `translate(${c.x0 * size.w}px, ${c.y * size.h}px)` }}>
-          {/* la sombra cae en el suelo, un poco más abajo */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${SP}vida/cielo/nube_${c.n}_sombra.png`} alt="" className="pixelated absolute max-w-none" style={{ left: 20, top: 70, opacity: 0.15, transform: "scale(2)", transformOrigin: "0 0" }} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${SP}vida/cielo/nube_${c.n}.png`} alt="" className="pixelated absolute max-w-none" style={{ left: 0, top: 0, opacity: 0.85, transform: "scale(2)", transformOrigin: "0 0" }} />
-        </div>
-      )) : null}
-      <div ref={bandada} className="absolute left-0 top-0" style={{ display: "none" }}>
-        <span className="block" style={{ transform: "scale(2)", transformOrigin: "0 0" }}><SpriteImg src="vida/cielo/bandada_tira.png" /></span>
-      </div>
-    </div>
-  );
+
+    // --- movimiento
+    const mueveVeh = (e: Ent, dt: number) => {
+      const t = S!.typ[idx(e.i, e.j)];
+      const v = (VEL[t] ?? 20) * e.speed;
+      e.t += (v * dt) / 180;
+      while (e.t >= 1) {
+        e.t -= 1;
+        const [di, dj] = STEP[e.to];
+        const ni = e.i + di, nj = e.j + dj;
+        if (!esVia(ni, nj)) { nace(e); return; }             // llega a un pueblo o al borde: desaparece
+        e.i = ni; e.j = nj; e.from = OPP[e.to];
+        elige(e);
+      }
+      const a = e.from ? lado(e.i, e.j, e.from) : centro(S!, e.i, e.j);
+      const c = centro(S!, e.i, e.j);
+      const b = lado(e.i, e.j, e.to);
+      let x0, y0, x1, y1, f;
+      if (e.t < 0.5) { x0 = a.x; y0 = a.y; x1 = c.x; y1 = c.y; f = e.t * 2; } else { x0 = c.x; y0 = c.y; x1 = b.x; y1 = b.y; f = e.t * 2 - 1; }
+      const dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1;
+      // por su carril (a la derecha)
+      const lane = t === T.CAMINO ? 0 : 9;
+      e.x = x0 + dx * f - (dy / n) * lane; e.y = y0 + dy * f + (dx / n) * lane;
+      if (Math.abs(dx) > 0.5) e.left = dx < 0;
+      e.d = prof(e.i, e.j) + 2;
+    };
+    const paseo = (e: Ent, dt: number, ok: (t: number) => boolean, radio: number) => {
+      if (e.wait > 0) { e.wait -= dt; return; }
+      const dx = e.tx - e.x, dy = e.ty - e.y, n = Math.hypot(dx, dy);
+      if (n < 1) {
+        // siguiente casilla: una vecina por la que se pueda pisar, sin alejarse de casa
+        e.wait = R() < 0.3 ? 1 + R() * 4 : 0;
+        const dirs = [1, 2, 4, 8].sort(() => R() - 0.5);
+        for (const bit of dirs) {
+          const [di, dj] = STEP[bit];
+          const ni = e.i + di, nj = e.j + dj;
+          if (!dentro(ni, nj) || Math.abs(ni - e.home[0]) > radio || Math.abs(nj - e.home[1]) > radio) continue;
+          const k = idx(ni, nj);
+          if (!ok(S!.typ[k]) || Math.abs(S!.lev[k] - S!.lev[idx(e.i, e.j)]) > 1) continue;
+          e.i = ni; e.j = nj;
+          const c = centro(S!, ni, nj);
+          e.tx = c.x + (R() - 0.5) * 60; e.ty = c.y + (R() - 0.5) * 28;
+          break;
+        }
+        return;
+      }
+      const st = Math.min(n, e.speed * dt);
+      e.x += (dx / n) * st; e.y += (dy / n) * st;
+      if (Math.abs(dx) > 0.3) e.left = dx < 0;
+    };
+    const mueveTrac = (e: Ent, dt: number) => {
+      // va y viene por 4 casillas de su parcela
+      e.t += (e.speed * dt) / 160 / 4;
+      const ph = e.t % 2, f = ph < 1 ? ph : 2 - ph;
+      const [hi, hj] = e.home;
+      const fi = e.axis === 0 ? hi + f * 4 : hi, fj = e.axis === 0 ? hj : hj + f * 4;
+      const i = Math.floor(fi), j = Math.floor(fj);
+      if (!dentro(i, j)) return;
+      const t = S!.typ[idx(i, j)];
+      if (t !== T.CULTIVO && t !== T.LLANO && t !== T.ANIMADA) { e.t += 1; return; }   // fin de la parcela: media vuelta
+      const lv = S!.lev[idx(i, j)];
+      const c = cima(fi + 0.5 - 0.5, fj + 0.5 - 0.5, lv);
+      const nx = c.x, ny = c.y + 40;
+      if (Math.abs(nx - e.x) > 0.2) e.left = nx < e.x;
+      e.x = nx; e.y = ny; e.i = i; e.j = j;
+    };
+
+    // --- pintar
+    const ctx = canvas.getContext("2d")!;
+    const cache = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
+    /** Dibujo quieto (o baldosa animada): su máscara de lo que tiene delante se guarda una vez por fotograma. */
+    const pintaFijo = (key: string, im: HTMLImageElement, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean) => {
+      if (!tapa) { ctx.drawImage(im, fr * fw, 0, fw, fh, mx, my, fw, fh); return; }
+      const ck = `${key}:${fr}`;
+      let e = cache.get(ck);
+      if (!e || !e.ok) {
+        const c = e?.c ?? document.createElement("canvas");
+        c.width = fw; c.height = fh;
+        const g = c.getContext("2d")!;
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, fw, fh);
+        const ok = pintaTapado(g, im, fr * fw, 0, fw, fh, 0, 0, 1, 1e9, false);
+        // borrar lo tapado, con las coordenadas del mapa
+        let todo = ok;
+        const ox = ((-Math.floor(mx)) % 4 + 4) % 4, oy = ((-Math.floor(my)) % 4 + 4) % 4;
+        for (let by = oy - 4; by < fh; by += 4) for (let bx = ox - 4; bx < fw; bx += 4) {
+          const z = profundidadEn(mx + bx + 2, my + by + 2);
+          if (z < 0) { todo = false; continue; }
+          if (z > d0) g.clearRect(bx, by, 4, 4);
+        }
+        e = { c, ok: todo };
+        cache.set(ck, e);
+      }
+      ctx.drawImage(e.c, mx, my);
+    };
+
+    const nubes = (() => {
+      const r = rng(3);
+      return Array.from({ length: 14 }, (_, k) => ({ n: 1 + (k % 4), x: r() * 80000, y: r() * 40000, v: 18 + r() * 14 }));
+    })();
+    const bandadas = (() => {
+      const r = rng(5);
+      return Array.from({ length: 10 }, () => ({ x: r() * 80000, y: r() * 40000, v: 110 + r() * 60, dir: r() < 0.5 ? 1 : -1 }));
+    })();
+    const rutasPx = rutas.map((r) => {
+      const acc = [0];
+      for (let k = 1; k < r.pts.length; k++) acc.push(acc[k - 1] + Math.hypot(r.pts[k][0] - r.pts[k - 1][0], r.pts[k][1] - r.pts[k - 1][1]));
+      return { r, acc, total: acc[acc.length - 1] || 1 };
+    });
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (stop || document.hidden) { last = now; return; }
+      const dt = Math.min(0.1, (now - last) / 1000);
+      if (now - last < 33) return;      // ~30 imágenes por segundo
+      last = now;
+      const v = view.current;
+      const dpr = window.devicePixelRatio || 1;
+      const W = size.w, H = size.h;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(v.s * dpr, 0, 0, v.s * dpr, v.x * dpr, v.y * dpr);
+      ctx.imageSmoothingEnabled = false;
+      // lo que se ve, en píxeles del mapa (con margen)
+      const x0 = -v.x / v.s - 300, y0 = -v.y / v.s - 300, x1 = (W - v.x) / v.s + 300, y1 = (H - v.y) / v.s + 300;
+      const seVe = (x: number, y: number) => x > x0 && x < x1 && y > y0 && y < y1;
+      const tapa = v.s >= 0.09;
+      const zlNow = zlRef.current;
+
+      if (S && !quieto) {
+        for (const e of ents) {
+          if (e.k === "veh") mueveVeh(e, dt);
+          else if (e.k === "per") paseo(e, dt, (t) => PISABLE.has(t), 7);
+          else if (e.k === "cab") paseo(e, dt, (t) => t === T.MONTE || t === T.NIEVE, 5);
+          else if (e.k === "trac") mueveTrac(e, dt);
+        }
+      }
+
+      // todo lo que va en el suelo, de atrás adelante
+      type D = { d: number; y: number; f: () => void };
+      const draws: D[] = [];
+      if (zlNow >= 1) {
+        for (const f of fijosRef.current) {
+          if (!seVe(f.x, f.y)) continue;
+          const a = ANIMS[f.src.replace(/^vida\//, "").replace(/_tira\.png$/, "").replace(/\.png$/, "")];
+          const im = img(SP + f.src);
+          if (!im) continue;
+          const fw = a ? a.frame_w : im.naturalWidth, fh = a ? a.frame_h : im.naturalHeight;
+          const fr = a && !quieto ? Math.floor(now / a.ms_por_frame) % a.frames : 0;
+          // el dibujo se apoya en la casilla: el borde de abajo, en el de la baldosa
+          const mx = f.x, my = f.y - fh;
+          draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa); ctx.globalAlpha = 1; } });
+        }
+      }
+      if (v.s >= MIN_S_VIDA && !quieto) {
+        for (const [k, mx, my, d] of COL.animadas) {
+          if (!seVe(mx, my)) continue;
+          const a = ANIM_TILES[k];
+          const im = img(`${SP}animadas/${k}_tira.png`);
+          if (!a || !im) continue;
+          const fr = Math.floor(now / a.ms_por_frame) % a.frames;
+          draws.push({ d, y: my + a.frame_h, f: () => pintaFijo(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d, true) });
+        }
+        if (S) {
+          for (const e of ents) {
+            if (!seVe(e.x, e.y)) continue;
+            const src = e.left && ANIMS[e.srcL] ? e.srcL : e.src;
+            const a = ANIMS[src];
+            const im = img(tira(src));
+            if (!a || !im) continue;
+            const moving = e.k === "veh" || e.k === "trac" || e.k === "quieto" || (e.wait <= 0);
+            const fr = moving ? Math.floor((now + e.ph * 1000) / a.ms_por_frame) % a.frames : 0;
+            if (e.k !== "veh") { const c = casillaDe(S, e.x, e.y); e.d = prof(c.i, c.j) + 2; }
+            const w = a.frame_w * e.sc, h = a.frame_h * e.sc;
+            const mx = Math.round(e.x - w / 2), my = Math.round(e.y - h + 2);
+            draws.push({ d: e.d, y: e.y, f: () => pintaTapado(ctx, im, fr * a.frame_w, 0, a.frame_w, a.frame_h, mx, my, e.sc, e.d, true) });
+          }
+          // la ruta del Estraperlo
+          for (const { r, acc, total } of rutasPx) {
+            const dist = ((now / 1000) * r.speed) % (2 * total);
+            const back = dist > total, dd = back ? 2 * total - dist : dist;
+            let k = 1;
+            while (k < acc.length - 1 && acc[k] < dd) k++;
+            const [ax, ay] = r.pts[k - 1], [bx, by] = r.pts[k];
+            const f = Math.min(1, Math.max(0, (dd - acc[k - 1]) / ((acc[k] - acc[k - 1]) || 1)));
+            const x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+            if (!seVe(x, y)) continue;
+            const left = back ? bx > ax : bx < ax;
+            const src = (left ? r.spriteLeft : r.sprite).replace(/^vida\//, "").replace(/_tira\.png$/, "");
+            const a = ANIMS[src], im = img(SP + (left ? r.spriteLeft : r.sprite));
+            if (!a || !im) continue;
+            const c = casillaDe(S, x, y), d = prof(c.i, c.j) + 2;
+            const fr = Math.floor(now / a.ms_por_frame) % a.frames;
+            const w = a.frame_w * ESC, h = a.frame_h * ESC;
+            draws.push({ d, y, f: () => pintaTapado(ctx, im, fr * a.frame_w, 0, a.frame_w, a.frame_h, Math.round(x - w / 2), Math.round(y - h + 2), ESC, d, true) });
+          }
+        }
+      }
+      draws.sort((a, b) => a.d - b.d || a.y - b.y);
+      for (const d of draws) d.f();
+
+      // cielo: pájaros (de cerca) y nubes (de lejos), atados al terreno
+      if (!quieto) {
+        const tt = now / 1000;
+        if (zlNow >= 1) {
+          const a = ANIMS["cielo/bandada"], im = img(`${SP}vida/cielo/bandada_tira.png`);
+          if (a && im) for (const b of bandadas) {
+            const x = ((b.x + b.dir * b.v * tt) % 80000 + 80000) % 80000, y = b.y - 600;
+            if (!seVe(x, y)) continue;
+            const fr = Math.floor(now / a.ms_por_frame) % a.frames;
+            ctx.save(); ctx.translate(x, y); if (b.dir < 0) ctx.scale(-1, 1);
+            ctx.drawImage(im, fr * a.frame_w, 0, a.frame_w, a.frame_h, -a.frame_w * 1.5, -a.frame_h * 1.5, a.frame_w * 3, a.frame_h * 3);
+            ctx.restore();
+          }
+        } else {
+          for (const n of nubes) {
+            const im = img(`${SP}vida/cielo/nube_${n.n}.png`), sh = img(`${SP}vida/cielo/nube_${n.n}_sombra.png`);
+            if (!im) continue;
+            const sc = 2600 / im.naturalWidth;
+            const x = ((n.x + n.v * tt) % 84000 + 84000) % 84000 - 2000, y = n.y;
+            if (!seVe(x, y) && !seVe(x + 2600, y)) continue;
+            if (sh) { ctx.globalAlpha = 0.15; ctx.drawImage(sh, x + 700, y + 1200, sh.naturalWidth * sc, sh.naturalHeight * sc); }
+            ctx.globalAlpha = 0.85; ctx.drawImage(im, x, y, im.naturalWidth * sc, im.naturalHeight * sc);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    };
+
+    cargarSuelo().then((s0) => { if (stop) return; S = s0; crea(); }).catch(() => {});
+    raf = requestAnimationFrame(frame);
+    return () => { stop = true; cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h]);
+
+  return <canvas ref={cv} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+/** Coloca los dibujos con forma de baldosa en una casilla llana y libre (fuera de pueblos y carreteras). */
+export function colocaFijos<X extends { key: string; x: number; y: number; src: string; dim?: boolean }>(S: Suelo, list: X[]) {
+  const ocupadas = new Set<number>();
+  const out: (X & { fx: number; fy: number; d: number; cx: number; cy: number })[] = [];
+  for (const it of list) {
+    const c = casillaDe(S, it.x, it.y);
+    const best = (dentro(c.i, c.j) && casillaLibreIn(S, c.i, c.j, ocupadas)) || null;
+    if (!best) continue;
+    ocupadas.add(idx(best.i, best.j));
+    const top = cima(best.i, best.j, S.lev[idx(best.i, best.j)]);
+    // esquina de abajo a la izquierda de la baldosa (160 de ancho, 104 de alto con su bloque)
+    out.push({ ...it, fx: top.x - 80, fy: top.y + 104, d: prof(best.i, best.j), cx: top.x, cy: top.y + 40 });
+  }
+  return out;
 }

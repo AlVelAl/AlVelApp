@@ -250,5 +250,299 @@
   "frame_h": 14,
   "frames": 4,
   "ms_por_frame": 200
+ },
+ "gente/gente_abuela_panuelo_cesta_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_abuela_panuelo_cesta": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_abuela_rodete_bolso_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_abuela_rodete_bolso": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_abuelo_boina_baston_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 17,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_abuelo_boina_baston": {
+  "frame_w": 8,
+  "frame_h": 17,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_agricultor_paja_botijo_hacia_izquierda": {
+  "frame_w": 16,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_agricultor_paja_botijo": {
+  "frame_w": 16,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_agricultora_gorra_hacia_izquierda": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_agricultora_gorra": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_apicultor_hacia_izquierda": {
+  "frame_w": 16,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_apicultor": {
+  "frame_w": 16,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_chica_largo_vestido_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_chica_largo_vestido": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_chica_pelirroja_falda_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_chica_pelirroja_falda": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_chico_gorra_turista_hacia_izquierda": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_chico_gorra_turista": {
+  "frame_w": 12,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_familia_paseando_hacia_izquierda": {
+  "frame_w": 22,
+  "frame_h": 23,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_familia_paseando": {
+  "frame_w": 22,
+  "frame_h": 23,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_hombre_barba_chaleco_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_hombre_barba_chaleco": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_hombre_calvo_carpeta_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_hombre_calvo_carpeta": {
+  "frame_w": 8,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_joven_coleta_mochila_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_joven_coleta_mochila": {
+  "frame_w": 10,
+  "frame_h": 16,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_joven_rizado_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_joven_rizado": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_mujer_rizado_mochila_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_mujer_rizado_mochila": {
+  "frame_w": 10,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_mujer_rodete_rayas_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_mujer_rodete_rayas": {
+  "frame_w": 8,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_nina_coletas_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_nina_coletas": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_nina_rubia_mochila_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_nina_rubia_mochila": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_nino_gorra_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_nino_gorra": {
+  "frame_w": 10,
+  "frame_h": 12,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_nino_rizado_hacia_izquierda": {
+  "frame_w": 10,
+  "frame_h": 14,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_nino_rizado": {
+  "frame_w": 10,
+  "frame_h": 14,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_pastora_panuelo_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 17,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_pastora_panuelo": {
+  "frame_w": 8,
+  "frame_h": 17,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_senora_canosa_perro_hacia_izquierda": {
+  "frame_w": 14,
+  "frame_h": 23,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_senora_canosa_perro": {
+  "frame_w": 14,
+  "frame_h": 23,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_vecinos_charlando": {
+  "frame_w": 9,
+  "frame_h": 23,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "gente/gente_tecnico_gorro_hacia_izquierda": {
+  "frame_w": 8,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "gente/gente_tecnico_gorro": {
+  "frame_w": 8,
+  "frame_h": 18,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "animados/cabra_montes_hacia_izquierda": {
+  "frame_w": 18,
+  "frame_h": 26,
+  "frames": 4,
+  "ms_por_frame": 180
+ },
+ "animados/cabra_montes": {
+  "frame_w": 18,
+  "frame_h": 26,
+  "frames": 4,
+  "ms_por_frame": 260
  }
 }

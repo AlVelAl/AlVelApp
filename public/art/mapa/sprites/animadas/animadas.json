@@ -1,0 +1,32 @@
+{
+ "cereal_segador": {
+  "frame_w": 160,
+  "frame_h": 120,
+  "frames": 12,
+  "ms_por_frame": 220
+ },
+ "barbecho_cavando": {
+  "frame_w": 160,
+  "frame_h": 112,
+  "frames": 8,
+  "ms_por_frame": 240
+ },
+ "almendro_vareo": {
+  "frame_w": 160,
+  "frame_h": 156,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "olivo_vareo_y_recogida": {
+  "frame_w": 160,
+  "frame_h": 148,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "redil_ovejas": {
+  "frame_w": 160,
+  "frame_h": 124,
+  "frames": 4,
+  "ms_por_frame": 420
+ }
+}

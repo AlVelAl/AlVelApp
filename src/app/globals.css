@@ -244,3 +244,11 @@ body {
 }
 .salto-noticia { animation: salto-noticia 1.4s steps(12, end) infinite; }
 @media (prefers-reduced-motion: reduce) { .salto-noticia { animation: none; } }
+
+/* Icono que flota sobre los hitos y proyectos dibujados en el mapa */
+@keyframes hito-flota {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+.hito-flota > span { animation: hito-flota 1.6s steps(6, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .hito-flota > span { animation: none; } }

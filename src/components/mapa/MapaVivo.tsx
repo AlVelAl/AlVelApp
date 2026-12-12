@@ -4,8 +4,10 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
-import { SP, SpriteImg, animOf, spriteScale } from "./sprites";
-import { Cielo, Vida } from "./Vida";
+import { SpriteImg } from "./sprites";
+import { Vida, colocaFijos } from "./Vida";
+import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
+import COLOCADOS from "@data/mapa/colocados.json";
 import {
   CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
   type Grupo, type Indicador, type RetornoId,
@@ -79,10 +81,9 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, borders, landmarks, carcavas, routes, title, credits, fontClass,
+  width, height, items, kinds, avatars, towns, parks, places, comarcas, borders, landmarks, routes, title, credits, fontClass,
 }: {
   landmarks: MapLandmark[];
-  carcavas: { x: number; y: number; v: number }[];
   routes: MapRoute[];
   comarcas: MapComarca[];
   borders: [number, number][][];
@@ -96,7 +97,6 @@ export function MapaVivo({
   kinds: Record<string, KindInfo>;
   avatars: MapAvatar[];
   towns: MapTown[];
-  roads: MapRoad[];
   places: MapPlace[];
 }) {
   const t = useTranslations("mapa");
@@ -113,12 +113,20 @@ export function MapaVivo({
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
   const viewRef = useRef(view);
   viewRef.current = view;
+  const [suelo, setSuelo] = useState<Suelo | null>(null);
+  useEffect(() => { cargarSuelo().then(setSuelo).catch(() => {}); }, []);
 
   // ---------- encuadre ----------
   const clamp = useCallback(
     (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => clampTo(v, w, h, f),
     [size.w, size.h, fit],
   );
+  // Solo en desarrollo: ir a un punto del mapa desde las pruebas (window.__mapaIr(x, y, s))
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    (window as unknown as { __mapaIr: (x: number, y: number, s: number) => void }).__mapaIr = (x, y, s2) =>
+      setView(clamp({ s: s2, x: size.w / 2 - x * s2, y: size.h / 2 - y * s2 }));
+  }, [clamp, size]);
 
   useEffect(() => {
     const el = stage.current;
@@ -214,11 +222,6 @@ export function MapaVivo({
   // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
   void avatars;
 
-  const sierraPts = useMemo(() => [...parks.map((p) => ({ x: p.x, y: p.y })), ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y + 1500 }))], [parks, landmarks]);
-  const buitrePts = useMemo(() => [
-    ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y })),
-    ...parks.filter((p) => /Mar[ií]a|Baza/.test(p.name)).map((p) => ({ x: p.x, y: p.y })),
-  ], [parks, landmarks]);
   // ---------- retornos, categorías y noticias ----------
   const visible = useMemo(() => items.filter((i) => !hidden.has(i.kind)), [items, hidden]);
   const news = useMemo(
@@ -230,6 +233,25 @@ export function MapaVivo({
     for (const i of items) c[i.kind] = (c[i.kind] ?? 0) + 1;
     return c;
   }, [items]);
+  // ---------- dibujos con forma de baldosa: cada uno en una casilla llana y libre ----------
+  const placed = useMemo(() => {
+    if (!suelo) return [];
+    type P = { key: string; x: number; y: number; src: string; label: string; item?: Pin; lm?: MapLandmark; ref: { key: string } };
+    const list: P[] = [];
+    for (const l of landmarks) {
+      if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
+      list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l });
+    }
+    for (const i of visible) if (i.sprite) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
+    const out = colocaFijos(suelo, list);
+    // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
+    const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
+    const lc = landmarks.find((l) => l.key === "carcavas-del-geoparque");
+    if (lc && hz[lc.key]) out.push({ key: `l:${lc.key}`, x: 0, y: 0, src: "", label: lc.name, lm: lc, ref: lc, fx: 0, fy: 0, d: 0, cx: hz[lc.key][0], cy: hz[lc.key][1] + 40 });
+    return out;
+  }, [suelo, landmarks, visible, kinds]);
+  const placedKeys = useMemo(() => new Set(placed.filter((p) => p.item).map((p) => p.item!.key)), [placed]);
+
   // ---------- burbujas ----------
   const zl = view.s < Z1 ? 0 : view.s < Z2 ? 1 : 2;
   // escala redondeada a medios pasos de ×√2, para no recalcular en cada fotograma del zoom
@@ -264,6 +286,10 @@ export function MapaVivo({
 
   /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
   const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
+  const fijos = useMemo(() => placed.filter((p) => p.src).map((p) => ({
+    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d,
+    dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
+  })), [placed, focusGroup]);
   const pickRet = (r: RetornoId) => {
     if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
     setRet(r);
@@ -316,12 +342,6 @@ export function MapaVivo({
           className="absolute inset-0"
           style={{ width, height, imageRendering: s >= 0.075 ? "pixelated" : "auto" }} />
         {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
-        {/* Cárcavas del Geoparque: baldosas sobre el relieve más quebrado de la Hoya de Guadix-Baza */}
-        {zl >= 1 ? carcavas.map((c) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={`${c.x}_${c.y}`} src={`/art/mapa/sprites/baldosas/terrenos/x2/carcavas_${c.v}.png`} alt="" width={160} height={104} draggable={false}
-            className="pixelated absolute" style={{ left: c.x, top: c.y, width: 160, height: 104 }} />
-        )) : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
@@ -329,6 +349,8 @@ export function MapaVivo({
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
       </div>
+      {/* Vida: coches, gente, animales, dibujos de proyectos y baldosas animadas, pegados al suelo */}
+      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} />
       {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
       {zl === 0 ? (
         <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
@@ -344,8 +366,6 @@ export function MapaVivo({
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
-        {/* Vida: ganado, vehículos y gente (Z2) y buitres (desde Z1) */}
-        <Vida s={s} zl={zl} view={viewRef} size={size} roads={roads} items={items} towns={towns} sierras={sierraPts} buitres={buitrePts} />
         {/* Comarcas (Z0): nombres grandes */}
         {zl === 0 ? comarcas.map((c) => (
           <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
@@ -380,16 +400,29 @@ export function MapaVivo({
           </span>
         )) : null}
 
-        {/* Hitos del territorio (desde Z1) */}
-        {zl >= 1 ? landmarks.map((l) => (
-          <Sprite key={l.key} x={l.x} y={l.y} s={s} src={l.sprite} color={INK} dim={focusGroup !== null} active={sel?.t === "landmark" && sel.l.key === l.key}
-            label={l.name} onPick={() => setSel({ t: "landmark", l })} />
-        )) : null}
-        {/* Rutas: la fila del Estraperlo andando en bucle */}
-        {zl >= 1 ? routes.map((r) => (
-          <Caminantes key={r.id} r={r} s={s} dim={focusGroup !== null && focusGroup !== "inspiracion"}
-            onPick={() => { const it = items.find((x) => x.kind === r.kind); if (it) setSel({ t: "item", item: it }); }} />
-        )) : null}
+        {/* Dibujos de proyectos e hitos: van pintados en su casilla; aquí, lo que se pulsa y el icono que flota encima */}
+        {zl >= 1 ? placed.map((p) => {
+          const active = sel?.t === "item" ? sel.item.key === p.ref.key : sel?.t === "landmark" && p.lm?.key === sel.l.key;
+          const dim = p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null;
+          const color = p.item ? GRUPO_COLOR[grupoOf(p.item)] : INK;
+          const icon = p.item ? cartelSinPoste(p.item.cartel ?? p.item.kind) : cartelSinPoste("centro_interpretacion");
+          const pick = () => (p.item ? setSel({ t: "item", item: p.item }) : p.lm ? setSel({ t: "landmark", l: p.lm }) : undefined);
+          return (
+            <span key={p.key} className="absolute" style={{ left: p.cx, top: p.cy, zIndex: active ? 50 : 30, opacity: dim ? 0.3 : 1, transition: "opacity 200ms" }}>
+              <button type="button" data-nodrag aria-label={p.label} onClick={pick}
+                className="absolute block" style={{ left: -80, top: -70, width: 160, height: 110 }} />
+              <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
+                className="hito-flota absolute block" style={{ left: 0, top: -96, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s})`, transformOrigin: "50% 100%" }}>
+                <span className="relative -left-1/2 -top-full flex h-[24px] w-[24px] -translate-x-1/2 items-center justify-center"
+                  style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
+                    clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={icon} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[19px] w-[19px]" />
+                </span>
+              </button>
+            </span>
+          );
+        }) : null}
 
         {/* Carteles y burbujas: escala entera (×1, ×2) para que el pixel art se vea nítido */}
         {marks.map((m) => {
@@ -413,14 +446,7 @@ export function MapaVivo({
           }
           const i = m.i;
           const g = grupoOf(i);
-          if (i.sprite && zl >= 1) {
-            const dim = focusGroup !== null && g !== focusGroup;
-            const active = sel?.t === "item" && sel.item.key === i.key;
-            return (
-              <Sprite key={i.key} x={i.x} y={i.y} s={s} src={i.sprite} color={GRUPO_COLOR[g]} dim={dim} active={active}
-                label={`${kinds[i.kind]?.name}: ${i.title}`} onPick={() => setSel({ t: "item", item: i })} />
-            );
-          }
+          if (i.sprite && zl >= 1 && placedKeys.has(i.key)) return null;
           const k = s >= 0.12 ? 2 : 1;
           const dim = focusGroup !== null && g !== focusGroup;
           const active = sel?.t === "item" && sel.item.key === i.key;
@@ -447,7 +473,6 @@ export function MapaVivo({
         })}
       </div>
 
-      <Cielo zl={zl} size={size} />
 
       {/* ===== Barra de arriba: título · cuatro retornos · noticias ===== */}
       <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
@@ -849,95 +874,6 @@ function PlaceCard({ p, photoOk, setPhotoOk }: { p: MapPlace; photoOk: Record<st
 
 
 /** Máscara alfa de cada imagen, para pulsar solo sobre los píxeles opacos. */
-const MASKS = new Map<string, ImageData | "cargando">();
-function opaqueAt(src: string, x: number, y: number): boolean {
-  const m = MASKS.get(src);
-  if (!m) {
-    MASKS.set(src, "cargando");
-    const im = new Image();
-    im.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = im.width; c.height = im.height;
-      const g = c.getContext("2d")!;
-      g.drawImage(im, 0, 0);
-      MASKS.set(src, g.getImageData(0, 0, im.width, im.height));
-    };
-    im.src = src;
-    return true; // mientras carga, vale todo el rectángulo
-  }
-  if (m === "cargando") return true;
-  const px = Math.floor(x), py = Math.floor(y);
-  if (px < 0 || py < 0 || px >= m.width || py >= m.height) return false;
-  return m.data[(py * m.width + px) * 4 + 3] > 16;
-}
-
-/** Sprite de AlVelAl o hito del territorio: anclado por el pie, con contorno al pasar y clic solo en lo opaco. */
-function Sprite({ x, y, s, src, color, dim, active, label, onPick }: {
-  x: number; y: number; s: number; src: string; color: string; dim: boolean; active: boolean; label: string; onPick: () => void;
-}) {
-  const k = spriteScale(s);
-  const a = animOf(src);
-  return (
-    <span className="absolute" style={{ left: x, top: y, zIndex: active ? 50 : 30, opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
-      <button type="button" data-nodrag aria-label={label} data-activo={active}
-        className="sprite-btn absolute bottom-0 left-0 block"
-        style={{ transform: `scale(${k / s}) translateX(-50%)`, transformOrigin: "0 100%", ["--c" as string]: color } as React.CSSProperties}
-        onClick={(e) => {
-          const r = (e.currentTarget.firstChild as HTMLElement).getBoundingClientRect();
-          const w = a ? a.frame_w : (e.currentTarget.firstChild as HTMLElement).offsetWidth;
-          const h = a ? a.frame_h : (e.currentTarget.firstChild as HTMLElement).offsetHeight;
-          const px = ((e.clientX - r.left) / r.width) * w, py = ((e.clientY - r.top) / r.height) * h;
-          if (!opaqueAt(SP + src, px, py)) return;
-          onPick();
-        }}>
-        <SpriteImg src={src} />
-      </button>
-    </span>
-  );
-}
-
-/** Una fila de caminantes que recorre la ruta en bucle (unos 20 px/s del dibujo). Se mueve sola, sin repintar el mapa. */
-function Caminantes({ r, s, dim, onPick }: { r: MapRoute; s: number; dim: boolean; onPick: () => void }) {
-  const [pos, setPos] = useState({ x: r.pts[0][0], y: r.pts[0][1], left: false });
-  const segs = useMemo(() => {
-    const out: { x0: number; y0: number; dx: number; dy: number; len: number; at: number }[] = [];
-    let at = 0;
-    for (let k = 0; k < r.pts.length - 1; k++) {
-      const [x0, y0] = r.pts[k], [x1, y1] = r.pts[k + 1];
-      const len = Math.hypot(x1 - x0, y1 - y0);
-      out.push({ x0, y0, dx: x1 - x0, dy: y1 - y0, len, at });
-      at += len;
-    }
-    return { out, total: at };
-  }, [r.pts]);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const t0 = performance.now();
-    let last = 0;
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      if (now - last < 80) return; // ~12 pasos por segundo bastan
-      last = now;
-      const d = (((now - t0) / 1000) * r.speed * 2) % segs.total; // ×2: las piezas del mapa van a doble tamaño
-      const sg = segs.out.find((q) => d >= q.at && d < q.at + q.len) ?? segs.out[0];
-      const f = (d - sg.at) / sg.len;
-      setPos({ x: Math.round(sg.x0 + sg.dx * f), y: Math.round(sg.y0 + sg.dy * f), left: sg.dx < 0 });
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [segs, r.speed]);
-  const k = spriteScale(s);
-  return (
-    <span className="absolute" style={{ left: pos.x, top: pos.y, zIndex: 31, opacity: dim ? 0.25 : 1 }}>
-      <button type="button" data-nodrag aria-label={r.id} onClick={onPick} className="sprite-btn absolute bottom-0 left-0 block"
-        style={{ transform: `scale(${k / s}) translateX(-50%)`, transformOrigin: "0 100%", ["--c" as string]: GRUPO_COLOR.inspiracion } as React.CSSProperties}>
-        <SpriteImg src={pos.left ? r.spriteLeft : r.sprite} />
-      </button>
-    </span>
-  );
-}
-
 function LandmarkCard({ l, onFocus }: { l: MapLandmark; onFocus: () => void }) {
   const t = useTranslations("mapa");
   return (
