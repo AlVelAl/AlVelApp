@@ -35,7 +35,9 @@ const MIN_S_VIDA = 0.1;             // por debajo no se ven (demasiado pequeños
 const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -1], 8: [0, 1] };
 const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
 const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
-const VEL: Record<number, number> = { [T.AUTOVIA]: 55, [T.ROTONDA]: 26, [T.CARRETERA]: 34, [T.LOCAL]: 26, [T.CAMINO]: 10 };
+const VEL: Record<number, number> = { [T.AUTOVIA]: 95, [T.ROTONDA]: 45, [T.CARRETERA]: 60, [T.LOCAL]: 45, [T.CAMINO]: 18 };
+/** Las baldosas animadas van más despacio que su tira original. */
+const LENTO_ANIMADAS = 2.2;
 const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL, T.GEOPARQUE]);
 
 const VEHICULOS = [
@@ -256,7 +258,8 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       // por su carril (a la derecha)
       const lane = t === T.CAMINO ? 0 : 9;
       e.x = x0 + dx * f - (dy / n) * lane; e.y = y0 + dy * f + (dx / n) * lane;
-      if (Math.abs(dx) > 0.5) e.left = dx < 0;
+      // el dibujo «derecha» va en el eje NO–SE y el «izquierda» en el eje NE–SO: se elige por el eje, nunca de lado
+      if (Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5) e.left = dx * dy < 0;
       e.d = prof(e.i, e.j) + 2;
     };
     const paseo = (e: Ent, dt: number, ok: (t: number) => boolean, radio: number) => {
@@ -296,7 +299,7 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       const lv = S!.lev[idx(i, j)];
       const c = cima(fi + 0.5 - 0.5, fj + 0.5 - 0.5, lv);
       const nx = c.x, ny = c.y + 40;
-      if (Math.abs(nx - e.x) > 0.2) e.left = nx < e.x;
+      e.left = e.axis === 1;   // por el eje de la fila, nunca de lado
       e.x = nx; e.y = ny; e.i = i; e.j = j;
     };
 
@@ -396,7 +399,7 @@ export function Vida({ view, size, fijos, rutas, zl }: {
           const a = ANIM_TILES[k];
           const im = img(`${SP}animadas/${k}_tira.png`);
           if (!a || !im) continue;
-          const fr = Math.floor(now / a.ms_por_frame) % a.frames;
+          const fr = Math.floor(now / (a.ms_por_frame * LENTO_ANIMADAS)) % a.frames;
           draws.push({ d, y: my + a.frame_h, f: () => pintaFijo(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d, true) });
         }
         if (S) {
