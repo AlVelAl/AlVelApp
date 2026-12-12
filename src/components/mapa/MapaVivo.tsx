@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
+import ANIM from "../../../public/art/mapa/sprites/vida/animaciones.json";
 import {
   CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
   type Grupo, type Indicador, type RetornoId,
@@ -31,6 +32,8 @@ export type MapPlace = { key: string; name: string; about: string; x: number; y:
 export type MapTown = { name: string; x: number; y: number; size: number };
 export type MapRoad = { t: "autovia" | "principal" | "secundaria"; p: string };
 export type MapPark = { name: string; d: string; x: number; y: number };
+export type MapLandmark = { key: string; name: string; about: string; place: string | null; sprite: string; x: number; y: number };
+export type MapRoute = { id: string; kind: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
 export type MapComarca = { id: string; name: string; x: number; y: number; lines: [number, number][][] };
 type Pin = MapItem & { com?: string };
 /** Lo que se pinta: un punto suelto o una burbuja con varios. */
@@ -55,7 +58,8 @@ type Zone = "natural" | "combinada" | "economica";
 type Selected =
   | { t: "item"; item: MapItem }
   | { t: "avatar"; a: MapAvatar }
-  | { t: "place"; p: MapPlace };
+  | { t: "place"; p: MapPlace }
+  | { t: "landmark"; l: MapLandmark };
 
 const ZONES: Zone[] = ["natural", "combinada", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#6c9c44", combinada: "#d49a3c", economica: "#9A4124" };
@@ -71,8 +75,11 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, title, credits, fontClass,
+  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, landmarks, carcavas, routes, title, credits, fontClass,
 }: {
+  landmarks: MapLandmark[];
+  carcavas: { x: number; y: number; v: number }[];
+  routes: MapRoute[];
   comarcas: MapComarca[];
   parks: MapPark[];
   title: string;
@@ -294,7 +301,7 @@ export function MapaVivo({
 
   // ---------- globo ----------
   const selPos = sel
-    ? sel.t === "item" ? { x: sel.item.x, y: sel.item.y } : sel.t === "avatar" ? { x: sel.a.x, y: sel.a.y } : { x: sel.p.x, y: sel.p.y }
+    ? sel.t === "item" ? { x: sel.item.x, y: sel.item.y } : sel.t === "avatar" ? { x: sel.a.x, y: sel.a.y } : sel.t === "landmark" ? { x: sel.l.x, y: sel.l.y } : { x: sel.p.x, y: sel.p.y }
     : null;
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
@@ -328,6 +335,12 @@ export function MapaVivo({
           className="absolute inset-0"
           style={{ width, height, imageRendering: s >= 0.075 ? "pixelated" : "auto" }} />
         {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
+        {/* Cárcavas del Geoparque: baldosas sobre el relieve más quebrado de la Hoya de Guadix-Baza */}
+        {zl >= 1 ? carcavas.map((c) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={`${c.x}_${c.y}`} src={`/art/mapa/sprites/baldosas/terrenos/x2/carcavas_${c.v}.png`} alt="" width={160} height={104} draggable={false}
+            className="pixelated absolute" style={{ left: c.x, top: c.y, width: 160, height: 104 }} />
+        )) : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
@@ -399,6 +412,17 @@ export function MapaVivo({
           </span>
         )) : null}
 
+        {/* Hitos del territorio (desde Z1) */}
+        {zl >= 1 ? landmarks.map((l) => (
+          <Sprite key={l.key} x={l.x} y={l.y} s={s} src={l.sprite} color={INK} dim={focusGroup !== null} active={sel?.t === "landmark" && sel.l.key === l.key}
+            label={l.name} onPick={() => setSel({ t: "landmark", l })} />
+        )) : null}
+        {/* Rutas: la fila del Estraperlo andando en bucle */}
+        {zl >= 1 ? routes.map((r) => (
+          <Caminantes key={r.id} r={r} s={s} dim={focusGroup !== null && focusGroup !== "inspiracion"}
+            onPick={() => { const it = items.find((x) => x.kind === r.kind); if (it) setSel({ t: "item", item: it }); }} />
+        )) : null}
+
         {/* Carteles y burbujas: escala entera (×1, ×2) para que el pixel art se vea nítido */}
         {marks.map((m) => {
           if (m.t === "group") {
@@ -421,6 +445,14 @@ export function MapaVivo({
           }
           const i = m.i;
           const g = grupoOf(i);
+          if (i.sprite && zl >= 1) {
+            const dim = focusGroup !== null && g !== focusGroup;
+            const active = sel?.t === "item" && sel.item.key === i.key;
+            return (
+              <Sprite key={i.key} x={i.x} y={i.y} s={s} src={i.sprite} color={GRUPO_COLOR[g]} dim={dim} active={active}
+                label={`${kinds[i.kind]?.name}: ${i.title}`} onPick={() => setSel({ t: "item", item: i })} />
+            );
+          }
           const k = s >= 0.12 ? 2 : 1;
           const dim = focusGroup !== null && g !== focusGroup;
           const active = sel?.t === "item" && sel.item.key === i.key;
@@ -608,6 +640,8 @@ export function MapaVivo({
           {sel.t === "item" ? (
             <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
               onFocus={() => focus(sel.item.x, sel.item.y)} />
+          ) : sel.t === "landmark" ? (
+            <LandmarkCard l={sel.l} onFocus={() => focus(sel.l.x, sel.l.y)} />
           ) : sel.t === "avatar" ? (
             <div className="flex items-center gap-3 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -759,8 +793,14 @@ function ItemCard({ item, info, photoOk, setPhotoOk, onFocus }: {
   const src = item.photo ?? info?.photo?.src ?? null;
   return (
     <div className="flex flex-col">
-      <Foto src={src} alt={item.title} credit={item.photo ? null : info?.photo?.caption} creditUrl={item.photo ? null : info?.photo?.page}
-        photoOk={photoOk} setPhotoOk={setPhotoOk} fallback={cartel(item.kind)} />
+      <div className="h-1.5 shrink-0" style={{ background: color }} />
+      {item.sprite && (item.photoPage || !item.photo) ? (
+        // Sin foto propia, el dibujo del proyecto
+        <div className="flex items-end justify-center bg-[linear-gradient(#cfe4f2,#faf4e4)] px-3 pt-3"><SpriteImg src={item.sprite} /></div>
+      ) : (
+        <Foto src={src} alt={item.title} credit={item.photo ? null : info?.photo?.caption} creditUrl={item.photo ? null : info?.photo?.page}
+          photoOk={photoOk} setPhotoOk={setPhotoOk} fallback={cartel(item.kind)} />
+      )}
       <div className="flex flex-col gap-1.5 p-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -793,6 +833,145 @@ function PlaceCard({ p, photoOk, setPhotoOk }: { p: MapPlace; photoOk: Record<st
       <div className="flex flex-col gap-1 p-3">
         <p className="px-font text-[20px] leading-tight">{p.name}</p>
         <p className="text-[14px] leading-snug">{p.about}</p>
+      </div>
+    </div>
+  );
+}
+
+
+type Anim = { frame_w: number; frame_h: number; frames: number; ms_por_frame: number };
+const ANIMS = ANIM as Record<string, Anim>;
+const SP = "/art/mapa/sprites/";
+/** «vida/proyectos/coloquios_tira.png» → su entrada de animaciones.json (o null si es un dibujo quieto). */
+function animOf(src: string): Anim | null {
+  const m = src.match(/vida\/(.+)_tira\.png$/);
+  return m ? ANIMS[m[1]] ?? null : null;
+}
+/** Escala en pantalla de un sprite: la del mapa (las piezas van a ×2), pero nunca menos de ½ y en pasos enteros hasta ×3. */
+function spriteScale(s: number) {
+  const q = 2 * s;
+  return q < 0.75 ? 0.5 : q < 1.5 ? 1 : q < 2.5 ? 2 : q < 3.5 ? 3 : q;
+}
+
+/** Máscara alfa de cada imagen, para pulsar solo sobre los píxeles opacos. */
+const MASKS = new Map<string, ImageData | "cargando">();
+function opaqueAt(src: string, x: number, y: number): boolean {
+  const m = MASKS.get(src);
+  if (!m) {
+    MASKS.set(src, "cargando");
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = im.width; c.height = im.height;
+      const g = c.getContext("2d")!;
+      g.drawImage(im, 0, 0);
+      MASKS.set(src, g.getImageData(0, 0, im.width, im.height));
+    };
+    im.src = src;
+    return true; // mientras carga, vale todo el rectángulo
+  }
+  if (m === "cargando") return true;
+  const px = Math.floor(x), py = Math.floor(y);
+  if (px < 0 || py < 0 || px >= m.width || py >= m.height) return false;
+  return m.data[(py * m.width + px) * 4 + 3] > 16;
+}
+
+function SpriteImg({ src, flip }: { src: string; flip?: boolean }) {
+  const a = animOf(src);
+  if (a) {
+    return (
+      <span className="sprite-img tira block" style={{
+        width: a.frame_w, height: a.frame_h, backgroundImage: `url(${SP}${src})`,
+        ["--tira-dx" as string]: `-${a.frame_w * a.frames}px`, ["--tira-n" as string]: a.frames, ["--tira-ms" as string]: `${a.frames * a.ms_por_frame}ms`,
+        transform: flip ? "scaleX(-1)" : undefined,
+      } as React.CSSProperties} />
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={SP + src} alt="" draggable={false} className="sprite-img px-img pixelated block max-w-none" />;
+}
+
+/** Sprite de AlVelAl o hito del territorio: anclado por el pie, con contorno al pasar y clic solo en lo opaco. */
+function Sprite({ x, y, s, src, color, dim, active, label, onPick }: {
+  x: number; y: number; s: number; src: string; color: string; dim: boolean; active: boolean; label: string; onPick: () => void;
+}) {
+  const k = spriteScale(s);
+  const a = animOf(src);
+  return (
+    <span className="absolute" style={{ left: x, top: y, zIndex: active ? 50 : 30, opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
+      <button type="button" data-nodrag aria-label={label} data-activo={active}
+        className="sprite-btn absolute bottom-0 left-0 block"
+        style={{ transform: `scale(${k / s}) translateX(-50%)`, transformOrigin: "0 100%", ["--c" as string]: color } as React.CSSProperties}
+        onClick={(e) => {
+          const r = (e.currentTarget.firstChild as HTMLElement).getBoundingClientRect();
+          const w = a ? a.frame_w : (e.currentTarget.firstChild as HTMLElement).offsetWidth;
+          const h = a ? a.frame_h : (e.currentTarget.firstChild as HTMLElement).offsetHeight;
+          const px = ((e.clientX - r.left) / r.width) * w, py = ((e.clientY - r.top) / r.height) * h;
+          if (!opaqueAt(SP + src, px, py)) return;
+          onPick();
+        }}>
+        <SpriteImg src={src} />
+      </button>
+    </span>
+  );
+}
+
+/** Una fila de caminantes que recorre la ruta en bucle (unos 20 px/s del dibujo). Se mueve sola, sin repintar el mapa. */
+function Caminantes({ r, s, dim, onPick }: { r: MapRoute; s: number; dim: boolean; onPick: () => void }) {
+  const [pos, setPos] = useState({ x: r.pts[0][0], y: r.pts[0][1], left: false });
+  const segs = useMemo(() => {
+    const out: { x0: number; y0: number; dx: number; dy: number; len: number; at: number }[] = [];
+    let at = 0;
+    for (let k = 0; k < r.pts.length - 1; k++) {
+      const [x0, y0] = r.pts[k], [x1, y1] = r.pts[k + 1];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      out.push({ x0, y0, dx: x1 - x0, dy: y1 - y0, len, at });
+      at += len;
+    }
+    return { out, total: at };
+  }, [r.pts]);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const t0 = performance.now();
+    let last = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 80) return; // ~12 pasos por segundo bastan
+      last = now;
+      const d = (((now - t0) / 1000) * r.speed * 2) % segs.total; // ×2: las piezas del mapa van a doble tamaño
+      const sg = segs.out.find((q) => d >= q.at && d < q.at + q.len) ?? segs.out[0];
+      const f = (d - sg.at) / sg.len;
+      setPos({ x: Math.round(sg.x0 + sg.dx * f), y: Math.round(sg.y0 + sg.dy * f), left: sg.dx < 0 });
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [segs, r.speed]);
+  const k = spriteScale(s);
+  return (
+    <span className="absolute" style={{ left: pos.x, top: pos.y, zIndex: 31, opacity: dim ? 0.25 : 1 }}>
+      <button type="button" data-nodrag aria-label={r.id} onClick={onPick} className="sprite-btn absolute bottom-0 left-0 block"
+        style={{ transform: `scale(${k / s}) translateX(-50%)`, transformOrigin: "0 100%", ["--c" as string]: GRUPO_COLOR.inspiracion } as React.CSSProperties}>
+        <SpriteImg src={pos.left ? r.spriteLeft : r.sprite} />
+      </button>
+    </span>
+  );
+}
+
+function LandmarkCard({ l, onFocus }: { l: MapLandmark; onFocus: () => void }) {
+  const t = useTranslations("mapa");
+  return (
+    <div className="flex flex-col">
+      <div className="h-1.5" style={{ background: INK }} />
+      <div className="flex items-end justify-center bg-[linear-gradient(#cfe4f2,#faf4e4)] px-3 pt-3">
+        <SpriteImg src={l.sprite} />
+      </div>
+      <div className="flex flex-col gap-1.5 p-3">
+        <p className="text-[12px] font-bold opacity-70">{t("landmark")}</p>
+        <p className="px-font text-[20px] leading-tight">{l.name}</p>
+        {l.place ? <p className="text-[13px] opacity-75">{l.place}</p> : null}
+        <p className="text-[14px] leading-snug">{l.about}</p>
+        <button type="button" onClick={onFocus} className="px-btn mt-1 flex h-9 items-center justify-center px-3 text-[14px] font-bold">{t("zoomHere")}</button>
       </div>
     </div>
   );

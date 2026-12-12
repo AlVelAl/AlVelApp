@@ -85,3 +85,39 @@ export function projectLine(lat: number, lng: number): { x: number; y: number } 
   }
   return { x: gx + P.mx, y: gy + P.rt - Math.max(0, L) * P.lp };
 }
+
+/**
+ * Casillas de cárcavas: alrededor de unos centros, las casillas del mapa con el relieve más
+ * quebrado (mayor salto de bancal con sus vecinas). Devuelve la esquina de arriba de cada
+ * baldosa (160×104 px, la de las piezas del mapa) y una variante 1..4.
+ */
+export function carcavaCells(centers: { lat: number; lng: number }[], radiusKm: number, perCenter: number) {
+  const out = new Map<string, { x: number; y: number; v: number }>();
+  const R = radiusKm * P.a;
+  const lv = (gx: number, gy: number) => levelAt(gx, gy + 40);
+  for (const c of centers) {
+    const g = ground(c.lat, c.lng);
+    const cand: { m: number; n: number; s: number; L: number }[] = [];
+    const m0 = Math.round(g.gx / 80), n0 = Math.round(g.gy / 40);
+    const dm = Math.ceil(R / 80), dn = Math.ceil(R / 80);
+    for (let n = n0 - dn; n <= n0 + dn; n++) for (let m = m0 - dm; m <= m0 + dm; m++) {
+      if (((m + n) & 1) !== 0) continue;
+      const gx = m * 80, gy = n * 40;
+      if ((gx - g.gx) ** 2 + ((gy - g.gy) * 2) ** 2 > R * R) continue;
+      const L = lv(gx, gy);
+      if (L < 0) continue;
+      let s = 0;
+      for (const [ax, ay] of [[80, 40], [-80, 40], [80, -40], [-80, -40]]) {
+        const l2 = lv(gx + ax, gy + ay);
+        if (l2 >= 0) s = Math.max(s, Math.abs(l2 - L));
+      }
+      if (s >= 1) cand.push({ m, n, s, L });
+    }
+    cand.sort((a, b) => b.s - a.s || ((a.m * 7 + a.n * 13) % 5) - ((b.m * 7 + b.n * 13) % 5));
+    for (const k of cand.slice(0, perCenter)) {
+      const v = 1 + (((k.m * 73856093) ^ (k.n * 19349663)) >>> 0) % 4;
+      out.set(`${k.m}_${k.n}`, { x: k.m * 80 + P.mx - 80, y: k.n * 40 + P.rt - k.L * P.lp, v });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.y - b.y);
+}

@@ -1406,7 +1406,8 @@
     "zonesHint": "Pulsa una zona para verla en el mapa.",
     "example": "ejemplo",
     "verify": "ubicación por confirmar",
-    "groupLabel": "{n} puntos: pulsa para acercar"
+    "groupLabel": "{n} puntos: pulsa para acercar",
+    "landmark": "Hito del territorio"
   },
   "panelMapa": {
     "intro": "Lo que sale en el mapa del territorio: las cuatro barras de objetivos y los puntos de la leyenda. Las noticias salen en el mapa si al publicarlas en «Avisos» les pones un lugar.",

@@ -1,16 +1,17 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MapaVivo, type KindInfo, type MapComarca, type MapPark, type MapPlace, type MapRoad, type MapTown } from "@/components/mapa/MapaVivo";
+import { MapaVivo, type KindInfo, type MapComarca, type MapLandmark, type MapPark, type MapRoute, type MapPlace, type MapRoad, type MapTown } from "@/components/mapa/MapaVivo";
 import { getMapAvatars, getMapItems } from "@/lib/data-mapa";
 import { mapaPixel, mapaTexto } from "@/lib/mapa/fonts";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
 import { photoFor } from "@/lib/mapa/photos";
-import { MAP_H, MAP_W, hasTown, project, projectLine, townXY } from "@/lib/mapa/projection";
+import { MAP_H, MAP_W, carcavaCells, hasTown, project, projectLine, townXY } from "@/lib/mapa/projection";
 import { PLACES } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
 import COMARCAS from "@data/mapa/comarcas.json";
 import CARRETERAS from "@data/mapa/carreteras.geojson.json";
 import PARQUES from "@data/mapa/parques.geojson.json";
 import { demoMunicipalities } from "@/lib/demo/municipalities";
+import { CARCAVAS_ZONAS, HITOS_TERRITORIO, RUTAS_MAPA } from "@/lib/mapa/datos";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "mapa" });
@@ -54,6 +55,18 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       lines: c.lineas.map((l) => l.map(([la, ln]) => { const q = projectLine(la, ln); return [r1(q.x), r1(q.y)] as [number, number]; })),
     };
   });
+  // Hitos del territorio, cárcavas del Geoparque y rutas animadas
+  const muniName = (id: string | null) => MUNIS.find((m) => m.id === id)?.name ?? null;
+  const landmarks: MapLandmark[] = HITOS_TERRITORIO.filter((h) => h.lat != null && h.lon != null).map((h) => ({
+    key: h.id, name: h.nombre, about: h.descripcion, place: muniName(h.municipio), sprite: h.sprite!, ...project(h.lat!, h.lon!),
+  }));
+  const carcavas = carcavaCells(
+    CARCAVAS_ZONAS.map((id) => MUNIS.find((m) => m.id === id)).filter(Boolean).map((m) => ({ lat: m!.lat, lng: m!.lng })), 6, 45,
+  );
+  const routes: MapRoute[] = RUTAS_MAPA.map((r) => ({
+    id: r.id, kind: r.categoria, sprite: r.sprite, spriteLeft: r.sprite_izquierda, speed: r.velocidad_px_s,
+    pts: r.puntos.map(([la, ln]) => { const q = projectLine(la, ln); return [Math.round(q.x), Math.round(q.y)] as [number, number]; }),
+  }));
   const round = <T extends { x: number; y: number }>(o: T) => ({ ...o, x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
 
   return (
@@ -70,6 +83,9 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       towns={towns.map(round)}
       roads={roads}
       parks={parks}
+      landmarks={landmarks.map(round)}
+      carcavas={carcavas}
+      routes={routes}
       places={places.map(round)}
     />
   );

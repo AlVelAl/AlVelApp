@@ -217,3 +217,19 @@ body {
   50% { transform: scale(1.25); opacity: 0.6; }
 }
 .mapa-ui .hito-siguiente { animation: hito-latido 1.8s ease-in-out infinite; }
+/* Tiras animadas de los sprites: la imagen se desplaza fotograma a fotograma */
+@keyframes tira-sprite {
+  from { background-position: 0 0; }
+  to { background-position: var(--tira-dx) 0; }
+}
+.mapa-ui .tira {
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: tira-sprite var(--tira-ms) steps(var(--tira-n)) infinite;
+}
+/* Sprites de AlVelAl: al pasar por encima, contorno del color del retorno y suben 2 px */
+.mapa-ui .sprite-btn { cursor: pointer; }
+.mapa-ui .sprite-btn:hover .sprite-img, .mapa-ui .sprite-btn[data-activo="true"] .sprite-img {
+  filter: drop-shadow(1px 0 0 var(--c)) drop-shadow(-1px 0 0 var(--c)) drop-shadow(0 1px 0 var(--c)) drop-shadow(0 -1px 0 var(--c));
+  transform: translateY(-2px);
+}
