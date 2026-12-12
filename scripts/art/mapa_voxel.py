@@ -14,6 +14,7 @@ Uso: python3 mapa_voxel.py <carpeta con d/ y meta.json> <public/art/mapa> <proye
 """
 import json, math, os, sys, time
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,10 +29,11 @@ T0 = time.time()
 TW_, TH_ = 160, 80            # casilla: rombo de 160 x 80 píxeles
 SIDE = 24                     # grosor del bloque de tierra de una casilla
 LP = 24                       # píxeles que sube cada escalón
-STEP_M = 100.0                # metros de cada escalón
-A = 80 * math.sqrt(2)         # píxeles por km en horizontal (1 casilla = 1 km de lado)
+STEP_M = 40.0                 # metros de cada escalón (montañas más altas)
+K = 2                         # casillas por km (cada casilla, medio km de lado)
+A = 80 * math.sqrt(2) * K     # píxeles por km en horizontal
 TILE = 512
-OV = 4
+OV = 8
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
 ALMENDRO, OLIVO, VINA, CEREAL, CEREAL_V, BARBECHO, LAVANDA, HUERTA, SALVIA, TOMILLO, ROMERO, AZAFRAN = range(1, 13)
@@ -212,7 +214,10 @@ CROPS = {
 }
 
 
-def ground_piece(c, crop, elev, i, j):
+EARTH = ["tierra_1", "tierra_2", "tierra_1", "barbecho_arado_1", "barbecho_arado_2"]
+
+
+def ground_piece(c, crop, elev, i, j, edge=False):
     """Nombre de la pieza de una casilla del territorio según su suelo, su cultivo y su altura."""
     r = hsh(i, j, 1)
     if c == NIEVE or elev > 2150:
@@ -223,9 +228,13 @@ def ground_piece(c, crop, elev, i, j):
         return pick(["roca_caliza_1", "roca_caliza_2", "roca_1", "roca_2", "pedregal_1"], i, j)
     if c == BOSQUE:
         # bosquetes: la especie cambia por manchas y con la altura
-        z = hsh(i // 4, j // 4, 7)
-        if r < 0.14:
-            return pick(["suelo_de_pinar_1", "suelo_de_pinar_2", "matorral_1", "coscoja_1"], i, j, 2)
+        z = hsh(i // 8, j // 8, 7)
+        # más claro en las cumbres y en el borde del bosque
+        thin = 0.14 + (0.4 if edge else 0) + (0.4 if elev > 1750 else 0)
+        if r < thin:
+            if elev > 1750:
+                return pick(["pedregal_1", "pedregal_2", "matorral_2", "roca_caliza_1", "enebro_1", "suelo_de_pinar_1"], i, j, 2)
+            return pick(["suelo_de_pinar_1", "suelo_de_pinar_2", "matorral_1", "coscoja_1", "espartal_1", "tierra_1"], i, j, 2)
         if elev > 1650:
             sp = "sabina" if z < 0.25 else "negral"
         elif elev > 1250:
@@ -234,7 +243,7 @@ def ground_piece(c, crop, elev, i, j):
             sp = "carrasco" if z < 0.45 else ("encina" if z < 0.75 else "pinonero")
         return pick(TREES[sp], i, j, 3)
     if c == DEHESA:
-        if r < 0.55:
+        if r < 0.4:
             return pick(TREES["encina"], i, j, 3)
         return pick(["prado_1", "prado_2", "espartal_1", "matorral_2"], i, j, 4)
     if c == MATORRAL:
@@ -243,6 +252,8 @@ def ground_piece(c, crop, elev, i, j):
         return pick(["matorral_1", "matorral_2", "coscoja_1", "coscoja_2", "retama_en_flor_1", "retama_en_flor_2",
                      "romero_1", "tomillo_2", "espartal_1", "aromaticas_sin_flor_2", "enebro_1"], i, j, 5)
     if c == ARIDO:
+        if r < 0.3:
+            return pick(EARTH, i, j, 95)
         return pick(["espartal_1", "espartal_2", "estepa_1", "estepa_2", "tierra_1", "pedregal_2", "matorral_1"], i, j, 6)
     if c == CARCAVA:
         return pick(["tierra_roja_1", "tierra_roja_2", "tierra_2", "pedregal_1", "tierra_roja_1", "espartal_2"], i, j, 7)
@@ -251,17 +262,25 @@ def ground_piece(c, crop, elev, i, j):
     if c == AGUA:
         return pick(["agua_1", "agua_2"], i, j)
     if c in (CULTIVO, POLIGONO, PUEBLO, CARRETERA, RIO, RAMBLA):
+        # parcelas sin cultivar (tierra, barbecho, pasto) y casillas sueltas de tierra
+        zb = hsh(i // 6, j // 5, 91)
+        if zb < 0.3:
+            return pick(EARTH + ["prado_1", "espartal_1", "rastrojo_1", "prado_2"], i // 2, j // 2, 92)
+        if r < 0.12:
+            return pick(EARTH, i, j, 93)
+        if crop in (ALMENDRO, OLIVO) and r < 0.3:
+            return pick(EARTH, i, j, 94)
         if crop in CROPS:
             # parcelas: varias casillas seguidas con la misma fase
             groups = CROPS[crop]
             if crop == ALMENDRO:     # la misma estación por comarcas: casi todo verde, algo de fruto y poco de invierno
-                z = hsh(i // 9, j // 9, 21)
+                z = hsh(i // 18, j // 18, 21)
                 g = groups[0] if z < 0.6 else (groups[1] if z < 0.9 else groups[2])
             else:
-                g = groups[int(hsh(i // 4, j // 3, 11 + crop) * len(groups)) % len(groups)]
-            return g[(i + j) % len(g)] if len(g) <= 2 else pick(g, i // 2, j // 2, 12)
+                g = groups[int(hsh(i // 8, j // 6, 11 + crop) * len(groups)) % len(groups)]
+            return g[(i + j) % len(g)] if len(g) <= 2 else pick(g, i // 4, j // 4, 12)
         if c == CULTIVO:
-            g = CROPS[CEREAL][int(hsh(i // 4, j // 3, 11) * 8) % 8]
+            g = CROPS[CEREAL][int(hsh(i // 8, j // 6, 11) * 8) % 8]
             return g[(i + j) % len(g)]
         return pick(["prado_1", "prado_2", "prado_florido_1", "tierra_1"], i, j, 13)
     return pick(["prado_1", "prado_2"], i, j)
@@ -383,7 +402,7 @@ def main(src, out_dir, proj_path):
     cw = cw / np.maximum(cw.sum(0, keepdims=True), 1e-6)
     cum = np.cumsum(cw, 0)
     pi_, pj_ = np.mgrid[0:NI, 0:NJ]
-    rr_ = np.vectorize(lambda a_, b_: hsh(a_ // 4, b_ // 3, 77))(pi_, pj_)
+    rr_ = np.vectorize(lambda a_, b_: hsh(a_ // 8, b_ // 6, 77))(pi_, pj_)
     tcrop = np.argmax(cum > rr_[None], 0)
     tcrop[cropc.max(0).reshape(NI, NJ) <= 0] = 0
     keys = [AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, RIBERA, POLIGONO, PUEBLO]
@@ -403,9 +422,12 @@ def main(src, out_dir, proj_path):
     eo = dem(gxc, gyc) if dem else np.full((NI, NJ), 500.0)
     sea = (eo <= 0.5) & ~inside
     e = np.where(inside, elev, eo)
+    e = np.where(sea, e, ndimage.uniform_filter(e, size=3))
+    # las sierras, más altas: por encima de 1100 m cada metro cuenta casi el doble
+    e = e + np.maximum(0, e - 1100) * 0.9
     # en el borde del territorio, las dos cotas se mezclan para que no haya escalones raros
-    L = np.where(sea, 0, np.clip(np.floor((e - 200) / STEP_M) + 1, 1, 40)).astype(int)
-    for _ in range(2):
+    L = np.where(sea, 0, np.clip(np.floor((e - 200) / STEP_M) + 1, 1, 120)).astype(int)
+    for _ in range(3):
         pd_ = np.pad(L, 1, mode="edge")
         nb = np.stack([pd_[:-2, 1:-1], pd_[2:, 1:-1], pd_[1:-1, :-2], pd_[1:-1, 2:]])
         lone = (nb != L).all(0) & ~sea
@@ -424,10 +446,9 @@ def main(src, out_dir, proj_path):
     for la, ln, rk in EMBALSES:
         pp, qq = tile_of(la, ln)
         dd = np.hypot(ii + 0.5 - pp, jj + 0.5 - qq)
-        lake |= (dd <= max(1.0, rk * 0.6)) & (frac[AGUA] > 0.25)
+        lake |= (dd <= max(1.0, rk * 0.6 * K)) & (frac[AGUA] > 0.25)
     lake &= inside
     # cada embalse, plano a la cota más baja de su orilla
-    from scipy import ndimage
     lab, nl = ndimage.label(lake)
     for k in range(1, nl + 1):
         m = lab == k
@@ -501,7 +522,7 @@ def main(src, out_dir, proj_path):
             return False
         return bool(inside[i0:i0 + na, j0:j0 + nb].mean() > 0.6) and not lake[i0:i0 + na, j0:j0 + nb].any()
 
-    def place(art, p0, q0, label, gap=1, maxr=12):
+    def place(art, p0, q0, label, gap=2, maxr=24):
         A_, B_, _ = slab(art)
         na, nb = max(1, math.ceil(A_ - 0.05)), max(1, math.ceil(B_ - 0.05))
         bi, bj = int(round(p0 - na / 2)), int(round(q0 - nb / 2))
@@ -529,14 +550,14 @@ def main(src, out_dir, proj_path):
     for s, name, la, ln, size, art in plan:
         p0, q0 = tile_of(la, ln)
         big = s in TOWNS_ART
-        r_ = place(art, p0, q0, name, maxr=12 if big else 4)
-        if r_ is None and big:
-            r_ = place(art, p0, q0, name, gap=0, maxr=12)
+        r_ = place(art, p0, q0, name, maxr=24 if big else 8)
+        if r_ is None:
+            r_ = place(art, p0, q0, name, gap=1, maxr=24 if big else 8)
         if r_ is None:
             hamlets.append((s, name, p0, q0))
             continue
         i0, j0, na, nb = r_
-        dkm = math.hypot(i0 + na / 2 - p0, j0 + nb / 2 - q0)
+        dkm = math.hypot(i0 + na / 2 - p0, j0 + nb / 2 - q0) / K
         if dkm > 1.5:
             moved.append((name, round(dkm, 1)))
         placed[s] = objs[-1]
@@ -545,7 +566,7 @@ def main(src, out_dir, proj_path):
         got = []
         for k in range(3 if hsh(len(name), 5) < 0.5 else 2):
             art = pick(CASAS, len(name), k, 41)
-            r_ = place(art, p0 + (k % 2) * 1.2, q0 + (k // 2) * 1.2 - (k % 2) * 0.6, name if k == 0 else None, gap=0, maxr=10)
+            r_ = place(art, p0 + (k % 2) * 1.2, q0 + (k // 2) * 1.2 - (k % 2) * 0.6, name if k == 0 else None, gap=1, maxr=20)
             if r_:
                 got.append(objs[-1])
         if got:
@@ -556,7 +577,7 @@ def main(src, out_dir, proj_path):
     log("pueblos", len(placed), "apartados >1.5 km:", moved)
     names_of = {s: name for s, name, *_ in plan}
     town_mask = occ > 0
-    near_town = ndimage.binary_dilation(town_mask, iterations=4)
+    near_town = ndimage.binary_dilation(town_mask, iterations=8)
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, _ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
@@ -581,18 +602,20 @@ def main(src, out_dir, proj_path):
                 L[i0:i0 + na, j0:j0 + nb] = int(np.median(L[i0:i0 + na, j0:j0 + nb]))
                 n += 1
         return n
-    ring = ndimage.binary_dilation(town_mask, iterations=3) & ~ndimage.binary_dilation(town_mask, iterations=1)
+    ring = ndimage.binary_dilation(town_mask, iterations=6) & ~ndimage.binary_dilation(town_mask, iterations=2)
     olive = tcrop == OLIVO
-    n1 = scatter(["almazara"], ring & olive & inside, 3, 31)
-    n2 = scatter(["nave_agricola", "almacen_con_silos", "nave_ganadera"], ring & inside & (tcls == CULTIVO), 6, 33)
-    n3 = scatter(["nave_agricola", "almacen_con_silos"], inside & (frac[POLIGONO] > 0.15), 2, 35)
+    n1 = scatter(["almazara"], ring & olive & inside, 14, 31)
+    n2 = scatter(["nave_agricola", "almacen_con_silos", "nave_ganadera"], ring & inside & (tcls == CULTIVO), 24, 33)
+    n3 = scatter(["nave_agricola", "almacen_con_silos"], inside & (frac[POLIGONO] > 0.15), 8, 35)
     agri = inside & ~near_town & np.isin(tcls, [CULTIVO, DEHESA]) & ~rambla
-    n4 = scatter(CASAS, agri, 45, 37)
+    n4 = scatter(CASAS, agri, 70, 37)
     guadix_baza = (ii > 0)  # todo; se filtra por cárcavas
-    n5 = scatter(CUEVAS, inside & (tcls == CARCAVA) & ndimage.binary_dilation(town_mask, iterations=8) & guadix_baza, 6, 39)
+    n5 = scatter(CUEVAS, inside & (tcls == CARCAVA) & ndimage.binary_dilation(town_mask, iterations=16) & guadix_baza, 18, 39)
     log("almazaras", n1, "naves", n2 + n3, "cortijos", n4, "cuevas", n5)
 
     # --- pieza de cada casilla
+    forest = tcls == BOSQUE
+    fedge = forest & ~ndimage.binary_erosion(forest, iterations=2)
     names = np.empty((NI, NJ), object)
     for i in range(NI):
         for j in range(NJ):
@@ -606,7 +629,7 @@ def main(src, out_dir, proj_path):
                 names[i, j] = pick(["rambla_1", "rambla_2"], i, j)
             else:
                 e_ = elev[i, j]
-                names[i, j] = ground_piece(int(tcls[i, j]), int(tcrop[i, j]), e_, i, j)
+                names[i, j] = ground_piece(int(tcls[i, j]), int(tcrop[i, j]), e_, i, j, bool(fedge[i, j]))
     # alrededor de los pueblos, nada alto pegado a las casas: prado y huertas
     for i, j in np.argwhere(ndimage.binary_dilation(town_mask, iterations=1) & ~town_mask & inside):
         nm = names[i, j]
@@ -714,7 +737,7 @@ def main(src, out_dir, proj_path):
             lv = int(L[i, j])
             lo = front_min(i, j)
             sb = soil_block(i, j)
-            for l_ in range(max(lo, lv - 30), lv):
+            for l_ in range(max(lo, lv - 120), lv):
                 x, y = top_xy(i, j, l_)
                 canvas.paste(sb, (x - 80, y), sb)
             if occ[i, j]:
