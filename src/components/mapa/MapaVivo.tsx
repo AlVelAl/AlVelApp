@@ -32,10 +32,10 @@ export type KindInfo = {
 export type MapPlace = { key: string; name: string; about: string; x: number; y: number; photo: KindInfo["photo"]; big: boolean };
 export type MapTown = { name: string; x: number; y: number; size: number };
 export type MapRoad = { t: "autovia" | "principal" | "secundaria"; p: string };
-export type MapPark = { name: string; d: string; x: number; y: number };
+export type MapPark = { name: string; x: number; y: number };
 export type MapLandmark = { key: string; name: string; about: string; place: string | null; sprite: string; x: number; y: number };
 export type MapRoute = { id: string; kind: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
-export type MapComarca = { id: string; name: string; x: number; y: number; lines: [number, number][][] };
+export type MapComarca = { id: string; name: string; x: number; y: number };
 type Pin = MapItem & { com?: string };
 /** Lo que se pinta: un punto suelto o una burbuja con varios. */
 type Mark =
@@ -68,6 +68,9 @@ const MAX_S = 1.5;
 /** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
 const TILE_S = 0.075;
 const INK = "#5c3c2c";
+const LOGO = "/art/mapa/sprites/interfaz/marca/logo-alvelal.png";
+const BRUJULA = "/art/mapa/sprites/interfaz/marca/brujula.png";
+const EXCLAMACION = "/art/mapa/sprites/interfaz/marca/exclamacion.png";
 
 /** Grupo de un punto: su retorno, o «noticias» si viene de las noticias. */
 function grupoOf(i: MapItem): Grupo {
@@ -76,12 +79,13 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, landmarks, carcavas, routes, title, credits, fontClass,
+  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, borders, landmarks, carcavas, routes, title, credits, fontClass,
 }: {
   landmarks: MapLandmark[];
   carcavas: { x: number; y: number; v: number }[];
   routes: MapRoute[];
   comarcas: MapComarca[];
+  borders: [number, number][][];
   parks: MapPark[];
   title: string;
   credits: string;
@@ -103,7 +107,7 @@ export function MapaVivo({
   const [ret, setRet] = useState<RetornoId | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [panel, setPanel] = useState<"retorno" | "noticias" | null>(null);
-  const [tab, setTab] = useState<"objetivos" | "mapa">("objetivos");
+  const [tab, setTab] = useState<"resumen" | "objetivos" | "mapa">("resumen");
   const [zone, setZone] = useState<Zone | null>(null);
   const [sel, setSel] = useState<Selected | null>(null);
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
@@ -126,7 +130,8 @@ export function MapaVivo({
       setSize({ w, h });
       setFit(f);
       // En móvil se empieza más cerca, centrado en el altiplano
-      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f;
+      // (alejado del todo se ve el borde blanco y el mar; se empieza un poco más cerca)
+      const s0 = w < 640 ? Math.max(f, (h / height) * 1.5) : f * 1.08;
       const cx = width * 0.5, cy = height * 0.52;
       setView((v) => (v.s === 0.5 && v.x === 0 ? clampTo({ s: s0, x: w / 2 - cx * s0, y: h / 2 - cy * s0 }, w, h, f) : v));
     };
@@ -209,28 +214,11 @@ export function MapaVivo({
   // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
   void avatars;
 
-  // Carreteras y parques: los trazos se calculan una vez; al mover el mapa solo cambia la transformación
-  const roadEls = useMemo(() => {
-    const W = { autovia: [6, 4], principal: [5, 3], secundaria: [3, 2] } as const;
-    const layer = (t: MapRoad["t"], what: "borde" | "asfalto" | "centro") => roads.filter((r) => r.t === t).map((r, k) => (
-      <polyline key={`${t}${what}${k}`} points={r.p} fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="square"
-        stroke={what === "borde" ? (t === "secundaria" ? "#b09a7c" : "#6c6a74") : what === "asfalto" ? (t === "secundaria" ? "#e4d4b0" : "#8c8a94") : "#f0e8c8"}
-        strokeWidth={what === "centro" ? 1 : W[t][what === "borde" ? 0 : 1]} strokeDasharray={what === "centro" ? "4 4" : undefined} />
-    ));
-    return {
-      main: [...layer("principal", "borde"), ...layer("autovia", "borde"), ...layer("principal", "asfalto"), ...layer("autovia", "asfalto"), ...layer("autovia", "centro")],
-      sec: [...layer("secundaria", "borde"), ...layer("secundaria", "asfalto")],
-    };
-  }, [roads]);
   const sierraPts = useMemo(() => [...parks.map((p) => ({ x: p.x, y: p.y })), ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y + 1500 }))], [parks, landmarks]);
   const buitrePts = useMemo(() => [
     ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y })),
     ...parks.filter((p) => /Mar[ií]a|Baza/.test(p.name)).map((p) => ({ x: p.x, y: p.y })),
   ], [parks, landmarks]);
-  const parkEls = useMemo(() => parks.map((p) => (
-    <path key={p.name} d={p.d} fill="url(#trama-parque)" stroke="#2f5a1c" strokeOpacity={0.8} strokeWidth={2} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
-  )), [parks]);
-
   // ---------- retornos, categorías y noticias ----------
   const visible = useMemo(() => items.filter((i) => !hidden.has(i.kind)), [items, hidden]);
   const news = useMemo(
@@ -247,21 +235,8 @@ export function MapaVivo({
   // escala redondeada a medios pasos de ×√2, para no recalcular en cada fotograma del zoom
   const sq = Math.pow(2, Math.round(Math.log2(view.s) * 2) / 2);
   const marks = useMemo<Mark[]>(() => {
-    if (zl === 0) {
-      // Todo el territorio: una burbuja por retorno y comarca
-      const by = new Map<string, Pin[]>();
-      for (const i of visible) {
-        const k = `${i.com ?? ""}|${grupoOf(i)}`;
-        if (!by.has(k)) by.set(k, []);
-        by.get(k)!.push(i);
-      }
-      const out: Mark[] = [];
-      for (const c of comarcas) {
-        const gs = (["natural", "economico", "social", "inspiracion", "noticias"] as Grupo[]).filter((g) => by.has(`${c.id}|${g}`));
-        gs.forEach((g, k) => out.push({ t: "group", key: `${c.id}-${g}`, x: c.x, y: c.y, g, items: by.get(`${c.id}|${g}`)!, slot: k, slots: gs.length, com: c.id }));
-      }
-      return out;
-    }
+    // Todo el territorio (Z0): solo los nombres de las comarcas, sin burbujas
+    if (zl === 0) return [];
     // Más cerca: los que se agrupan (fincas, empresas…) se juntan si están a menos de 40 px en pantalla
     const cell = CLUSTER_PX / sq;
     const grid = new Map<string, Pin[]>();
@@ -279,7 +254,7 @@ export function MapaVivo({
       out.push({ t: "group", key: k, x, y, g: mayoria(list), items: list });
     }
     return out;
-  }, [visible, zl, sq, comarcas]);
+  }, [visible, zl, sq]);
   const openGroup = (m: Extract<Mark, { t: "group" }>) => {
     setSel(null);
     const target = zl === 0 ? Math.max(Z1 * 1.25, view.s * 2) : Math.min(MAX_S, view.s * 2.5);
@@ -354,29 +329,14 @@ export function MapaVivo({
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
       </div>
-      {/* Parques (trama suave) y carreteras (cintas de asfalto), desde Z1 */}
-      {zl >= 1 ? (
-        <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden shapeRendering="crispEdges">
-          <defs>
-            <pattern id="trama-parque" patternUnits="userSpaceOnUse" width={8 / s} height={8 / s} patternTransform="rotate(45)">
-              <rect width={2 / s} height={8 / s} fill="#2f5a1c" fillOpacity={0.3} />
-            </pattern>
-          </defs>
-          <g transform={`translate(${view.x} ${view.y}) scale(${s})`}>
-            {parkEls}
-            {zl === 2 ? roadEls.sec : null}
-            {roadEls.main}
-          </g>
-        </svg>
-      ) : null}
       {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
       {zl === 0 ? (
         <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
           <g transform={`translate(${view.x} ${view.y}) scale(${s})`}>
-            {comarcas.map((c) => c.lines.map((l, k) => (
-              <polyline key={`${c.id}${k}`} points={l.map((p) => p.join(",")).join(" ")} fill="none" stroke={INK} strokeOpacity={0.6}
+            {borders.map((l, k) => (
+              <polyline key={k} points={l.map((p) => p.join(",")).join(" ")} fill="none" stroke={INK} strokeOpacity={0.6}
                 strokeWidth={2} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-            )))}
+            ))}
           </g>
         </svg>
       ) : null}
@@ -390,7 +350,7 @@ export function MapaVivo({
         {zl === 0 ? comarcas.map((c) => (
           <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
             <span className="px-font block whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]"
-              style={{ transform: `scale(${1 / s}) translate(-50%, -160%)`, transformOrigin: "0 0" }}>{c.name}</span>
+              style={{ transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>{c.name}</span>
           </span>
         )) : null}
 
@@ -477,6 +437,10 @@ export function MapaVivo({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={cartel(i.cartel ?? i.kind)} alt="" width={19} height={25} draggable={false}
                   className={`px-img pixelated block ${active ? "brightness-110" : ""}`} />
+                {g === "noticias" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={EXCLAMACION} alt="" width={14} height={18} draggable={false} className="salto-noticia px-img pixelated absolute left-[2.5px] top-[-21px] block h-[18px] w-[14px]" />
+                ) : null}
               </button>
             </span>
           );
@@ -487,28 +451,31 @@ export function MapaVivo({
 
       {/* ===== Barra de arriba: título · cuatro retornos · noticias ===== */}
       <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
-        <h1 className={`px-panel px-font hidden shrink-0 px-3 py-2 text-[20px] leading-none md:block`}>{title}</h1>
+        <div className="hidden shrink-0 flex-col items-center gap-1 md:flex">
+          <h1 className="px-panel px-font flex items-center gap-2 px-3 py-1.5 text-[22px] leading-none" aria-label={title}>
+            <span aria-hidden>Territorio</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LOGO} alt="" width={93} height={36} className="block h-[34px] w-auto" aria-hidden />
+          </h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={BRUJULA} alt={t("north")} title={t("north")} width={22} height={30} className="px-img pixelated block h-[60px] w-[44px]" />
+        </div>
         <h1 className="sr-only md:hidden">{title}</h1>
         <div className="mx-auto flex min-w-0 items-start gap-1 sm:gap-2" role="group" aria-label={t("returns")}>
           {RETORNOS.map((r) => {
             const d = RETORNOS_DATA.find((x) => x.id === r)!;
-            const main = d.indicadores.find((x) => x.principal) ?? d.indicadores[0];
+            const p = progreso(d.indicadores);
             const on = ret === r;
             return (
               <button key={r} type="button" onClick={() => pickRet(r)} aria-pressed={on}
-                aria-label={`${t("returnName", { r: d.nombre })}: ${main.valor != null ? cifra(main.valor, main.unidad) : ""} ${main.corto ?? ""}`}
-                className="flex w-[54px] flex-col items-center gap-0.5 sm:w-[96px]">
-                <span className={`block transition-transform ${on ? "-translate-y-0.5" : ""}`}
+                aria-label={`${t("returnName", { r: d.nombre })}: ${Math.round(p * 100)} %`}
+                className="flex flex-col items-center gap-1 sm:flex-row sm:gap-1.5">
+                <span className={`block shrink-0 transition-transform ${on ? "-translate-y-0.5" : ""}`}
                   style={{ filter: ret && !on ? "grayscale(0.6) opacity(0.7)" : undefined }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={medallon(r)} alt="" width={21} height={21} className="px-img pixelated block h-8 w-8 sm:h-[42px] sm:w-[42px]" />
+                  <img src={medallon(r)} alt="" width={21} height={21} className="px-img pixelated block h-9 w-9 sm:h-[42px] sm:w-[42px]" />
                 </span>
-                <span className="px-panel flex flex-col items-center px-1.5 py-0.5" style={on ? { background: GRUPO_COLOR[r], color: "#faf4e4" } : undefined}>
-                  <span className="px-font text-[13px] leading-none sm:text-[16px]">
-                    {main.valor != null ? (mobile ? hitoCorto(main.valor, main.unidad) : cifra(main.valor, main.unidad)) : "—"}
-                  </span>
-                  <span className="hidden text-[10px] leading-tight sm:block">{main.corto}</span>
-                </span>
+                <PixelBar value={p} color={GRUPO_COLOR[r]} segs={mobile ? 6 : 10} className="w-[52px] sm:w-[88px]" h={mobile ? 6 : 9} glow={on} />
               </button>
             );
           })}
@@ -520,7 +487,7 @@ export function MapaVivo({
           aria-pressed={panel === "noticias"} data-hundido={panel === "noticias"}
           className="px-btn relative flex h-10 shrink-0 items-center gap-1.5 px-2" aria-label={t("newsCount", { n: news.length })}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cartelSinPoste("evento")} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+          <img src={EXCLAMACION} alt="" width={14} height={18} className={`px-img pixelated h-[22px] w-[17px] ${news.length ? "salto-noticia" : ""}`} />
           <span className="px-font hidden text-[16px] leading-none sm:inline">{t("news")}</span>
           {news.length ? (
             <span className="px-font absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center px-1 text-[13px] leading-none text-[#faf4e4]"
@@ -566,15 +533,24 @@ export function MapaVivo({
           </>}
         >
           <div className="flex gap-2 px-3 pt-3" role="tablist">
-            {(["objetivos", "mapa"] as const).map((x) => (
+            {(["resumen", "objetivos", "mapa"] as const).map((x) => (
               <button key={x} type="button" role="tab" aria-selected={tab === x} data-hundido={tab === x} onClick={() => setTab(x)}
                 className="px-btn px-font h-8 flex-1 text-[15px] leading-none"
                 style={tab === x ? { background: GRUPO_COLOR[retData.id], color: "#faf4e4" } : undefined}>
-                {x === "objetivos" ? t("tabGoals") : t("tabMap")}
+                {x === "resumen" ? t("tabSummary") : x === "objetivos" ? t("tabGoals") : t("tabMap")}
               </button>
             ))}
           </div>
-          {tab === "objetivos" ? (
+          {tab === "resumen" ? (
+            <div className="flex flex-col gap-3 px-3 py-3">
+              {retData.resumen.map((par, k) => <p key={k} className="text-[14px] leading-snug">{par}</p>)}
+              <div className="flex flex-col gap-1.5 pt-1">
+                <span className="px-font text-[15px] leading-none">{t("overall")}</span>
+                <PixelBar value={progreso(retData.indicadores)} color={GRUPO_COLOR[retData.id]} segs={16} h={12} className="w-full" />
+              </div>
+              <button type="button" onClick={() => setTab("objetivos")} className="px-btn px-font h-8 self-start px-3 text-[15px] leading-none">{t("seeGoals")}</button>
+            </div>
+          ) : tab === "objetivos" ? (
             <ul className="flex flex-col px-3 py-2">
               {retData.indicadores.map((ind) => <Objetivo key={ind.id} ind={ind} color={GRUPO_COLOR[retData.id]} />)}
             </ul>
@@ -608,7 +584,7 @@ export function MapaVivo({
         <Panel mobile={mobile} bottom={NAV} color={GRUPO_COLOR.noticias} onClose={() => setPanel(null)}
           head={<>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cartelSinPoste("evento")} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+            <img src={EXCLAMACION} alt="" width={14} height={18} className="px-img pixelated h-[22px] w-[17px]" />
             <h2 className="px-font text-[20px] leading-none text-[#faf4e4]">{t("news")}</h2>
           </>}
         >
@@ -694,38 +670,61 @@ function Panel({ mobile, bottom, color, head, onClose, children }: {
 function Objetivo({ ind, color }: { ind: Indicador; color: string }) {
   const t = useTranslations("mapa");
   const v = ind.valor;
+  const last = ind.hitos[ind.hitos.length - 1];
   const next = v == null ? -1 : ind.hitos.findIndex((h) => v < h);
   return (
     <li className="flex gap-2 border-b border-dashed border-[rgb(92_60_44/0.3)] py-2.5 last:border-0">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={cartelSinPoste(ind.icono)} alt="" width={19} height={19} className="px-img pixelated mt-0.5 h-[19px] w-[19px] shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[13px] font-bold leading-tight">{ind.nombre}{ind.ejemplo ? <span className="ml-1 text-[11px] font-normal opacity-60">({t("example")})</span> : null}</span>
           <span className="px-font shrink-0 text-[18px] leading-none" style={{ color: v == null ? undefined : INK, opacity: v == null ? 0.5 : 1 }}>
             {v == null ? t("toFill") : cifra(v, ind.unidad)}
           </span>
         </div>
-        <ol className="flex items-center" aria-label={t("milestones")}>
+        <PixelBar value={v == null ? 0 : Math.min(1, v / last)} color={color} segs={20} h={10} className="w-full" />
+        <ol className="relative h-[14px]" aria-label={t("milestones")}>
           {ind.hitos.map((h, k) => {
             const done = v != null && v >= h;
-            const isNext = k === next;
+            const pos = (h / last) * 100;
             return (
-              <li key={h} className="flex flex-1 items-center" style={{ opacity: done || isNext ? 1 : 0.4 }}>
-                <span className="h-[2px] flex-1" style={{ background: done ? color : INK, opacity: done ? 1 : 0.5 }} />
-                <span className="flex flex-col items-center px-0.5">
-                  <span className={`block h-2.5 w-2.5 ${isNext ? "hito-siguiente" : ""}`}
-                    style={{ background: done ? color : "#faf4e4", border: `2px solid ${done ? color : INK}`, clipPath: "polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px)" }} />
-                  <span className="px-font mt-1 whitespace-nowrap text-[12px] leading-none">
-                    {hitoCorto(h, ind.unidad)}{done ? " ✓" : ""}
-                  </span>
-                </span>
+              <li key={h} className={`px-font absolute top-0 whitespace-nowrap text-[12px] leading-none ${k === next ? "hito-siguiente" : ""}`}
+                style={{ left: `${pos}%`, transform: `translateX(${k === ind.hitos.length - 1 ? "-100%" : "-50%"})`, opacity: done || k === next ? 1 : 0.45, color: done ? color : INK }}>
+                <span aria-hidden className="absolute -top-[3px] left-1/2 block h-[3px] w-[2px] -translate-x-1/2" style={{ background: INK, left: k === ind.hitos.length - 1 ? "calc(100% - 3px)" : "50%" }} />
+                {hitoCorto(h, ind.unidad)}{done ? "✓" : ""}
               </li>
             );
           })}
         </ol>
       </div>
     </li>
+  );
+}
+
+/** Progreso de un retorno: la media de sus objetivos (cada uno, lo que lleva hasta su último hito). */
+function progreso(inds: Indicador[]) {
+  const xs = inds.filter((i) => i.valor != null).map((i) => Math.min(1, i.valor! / i.hitos[i.hitos.length - 1]));
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+}
+
+/** Barra de progreso en pixel art: marco oscuro con esquinas en escalón y casillas que se llenan. */
+function PixelBar({ value, color, segs, h, className, glow }: { value: number; color: string; segs: number; h: number; className?: string; glow?: boolean }) {
+  const full = value * segs;
+  return (
+    <span aria-hidden className={`block p-[2px] ${className ?? ""}`}
+      style={{ background: INK, clipPath: "polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px)", boxShadow: glow ? `0 0 0 2px #faf4e4` : undefined }}>
+      <span className="flex gap-[2px] bg-[#3c2a20]">
+        {Array.from({ length: segs }, (_, k) => {
+          const f = Math.max(0, Math.min(1, full - k));
+          return (
+            <span key={k} className="relative block flex-1 overflow-hidden bg-[#d8ccb4]" style={{ height: h, boxShadow: "inset 0 2px 0 rgb(255 255 255 / 0.5)" }}>
+              {f > 0 ? <span className="absolute inset-y-0 left-0 block" style={{ width: `${f * 100}%`, background: color, boxShadow: "inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.22)" }} /> : null}
+            </span>
+          );
+        })}
+      </span>
+    </span>
   );
 }
 

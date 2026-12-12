@@ -26,7 +26,7 @@ export type Indicador = {
   /** Valor de ejemplo, pendiente del dato real. */
   ejemplo?: boolean;
 };
-export type RetornoData = { id: RetornoId; nombre: string; color: string; indicadores: Indicador[] };
+export type RetornoData = { id: RetornoId; nombre: string; color: string; resumen: string[]; indicadores: Indicador[] };
 
 export const RETORNOS_DATA = DATA.retornos as RetornoData[];
 

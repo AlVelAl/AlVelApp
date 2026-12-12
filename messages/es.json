@@ -27,7 +27,7 @@
     },
     "mapa": {
       "short": "Mapa",
-      "long": "Mapa del territorio"
+      "long": "Territorio AlVelAl"
     },
     "productos": {
       "short": "Empresas 4R",
@@ -1329,7 +1329,7 @@
     }
   },
   "mapa": {
-    "title": "Mapa del territorio",
+    "title": "Territorio AlVelAl",
     "subtitle": "El territorio AlVelAl, en pixel art y en movimiento",
     "intro": "Las cinco comarcas de AlVelAl vistas desde el aire, con su relieve de verdad. Pulsa los iconos para saber qué es cada cosa, enciende las capas por retorno o mira las tres zonas del paisaje. Lo que AlVelAl publica en las noticias con un lugar (plantaciones, jornadas…) aparece aquí.",
     "layers": "Capas",
@@ -1362,7 +1362,7 @@
     "lifeOff": "Vida: no",
     "onlyKind": "Solo: {kind}.",
     "showAll": "Ver todo",
-    "mapLabel": "Mapa del territorio. Arrastra para moverte, rueda o pellizca para acercar.",
+    "mapLabel": "Territorio AlVelAl. Arrastra para moverte, rueda o pellizca para acercar.",
     "imageAlt": "Ilustración isométrica del territorio AlVelAl con sus sierras, campos y pueblos",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
@@ -1407,7 +1407,11 @@
     "example": "ejemplo",
     "verify": "ubicación por confirmar",
     "groupLabel": "{n} puntos: pulsa para acercar",
-    "landmark": "Hito del territorio"
+    "landmark": "Hito del territorio",
+    "tabSummary": "Resumen",
+    "overall": "Progreso de todos sus objetivos",
+    "seeGoals": "Ver objetivos",
+    "north": "Norte"
   },
   "panelMapa": {
     "intro": "Lo que sale en el mapa del territorio: las cuatro barras de objetivos y los puntos de la leyenda. Las noticias salen en el mapa si al publicarlas en «Avisos» les pones un lugar.",

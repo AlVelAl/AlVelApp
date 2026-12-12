@@ -1,345 +1,347 @@
 {
- "_nota": "Indicadores de cada retorno. 'ejemplo': true = valor de ejemplo, cámbialo por el real y quita la marca. Los hitos salvo los de árboles son de ejemplo.",
- "retornos": [
-  {
-   "id": "natural",
-   "nombre": "Natural",
-   "color": "#6c9c44",
-   "indicadores": [
+  "_nota": "Indicadores de cada retorno. 'ejemplo': true = valor de ejemplo, cámbialo por el real y quita la marca. Los hitos salvo los de árboles son de ejemplo.",
+  "retornos": [
     {
-     "id": "arboles",
-     "nombre": "Árboles y plantas autóctonas plantadas",
-     "unidad": "plantas",
-     "valor": 294000,
-     "hitos": [
-      100000,
-      250000,
-      500000,
-      1000000
-     ],
-     "icono": "restauracion",
-     "principal": true,
-     "corto": "árboles plantados"
+      "id": "natural",
+      "nombre": "Natural",
+      "color": "#6c9c44",
+      "indicadores": [
+        {
+          "id": "arboles",
+          "nombre": "Árboles y plantas autóctonas plantadas",
+          "unidad": "plantas",
+          "valor": 294000,
+          "hitos": [
+            100000,
+            250000,
+            500000,
+            1000000
+          ],
+          "icono": "restauracion",
+          "principal": true,
+          "corto": "árboles plantados"
+        },
+        {
+          "id": "semillas",
+          "nombre": "Semillas autóctonas",
+          "unidad": "semillas",
+          "valor": 799000,
+          "hitos": [
+            250000,
+            500000,
+            1000000,
+            2000000
+          ],
+          "icono": "plantacion"
+        },
+        {
+          "id": "ha_manejo",
+          "nombre": "Hectáreas en mejora de manejo",
+          "unidad": "ha",
+          "valor": 11560,
+          "hitos": [
+            5000,
+            10000,
+            25000,
+            50000
+          ],
+          "icono": "finca"
+        },
+        {
+          "id": "ha_influencia",
+          "nombre": "Hectáreas influenciadas positivamente",
+          "unidad": "ha",
+          "valor": 42000,
+          "hitos": [
+            10000,
+            25000,
+            50000,
+            100000
+          ],
+          "icono": "finca_educacion"
+        },
+        {
+          "id": "ha_natural",
+          "nombre": "Hectáreas de zona natural con intervención",
+          "unidad": "ha",
+          "valor": 267,
+          "hitos": [
+            100,
+            250,
+            500,
+            1000
+          ],
+          "icono": "restauracion"
+        },
+        {
+          "id": "balsas",
+          "nombre": "Balsas o charcas de biodiversidad",
+          "unidad": "balsas",
+          "valor": 34,
+          "hitos": [
+            10,
+            25,
+            50,
+            100
+          ],
+          "icono": "restauracion",
+          "ejemplo": true
+        },
+        {
+          "id": "suelos",
+          "nombre": "Análisis de suelo",
+          "unidad": "análisis",
+          "valor": 370,
+          "hitos": [
+            100,
+            250,
+            500,
+            1000
+          ],
+          "icono": "certificacion"
+        }
+      ],
+      "resumen": [
+        "El retorno natural es devolverle la vida al paisaje: suelo con materia orgánica que retiene el agua, setos y bosquetes entre los cultivos, flora y fauna que vuelven.",
+        "Se mide en árboles plantados, semillas sembradas, hectáreas que se manejan de forma regenerativa y zonas naturales que se recuperan, además de balsas y análisis de suelo."
+      ]
     },
     {
-     "id": "semillas",
-     "nombre": "Semillas autóctonas",
-     "unidad": "semillas",
-     "valor": 799000,
-     "hitos": [
-      250000,
-      500000,
-      1000000,
-      2000000
-     ],
-     "icono": "plantacion"
+      "id": "economico",
+      "nombre": "Económico",
+      "color": "#d49a3c",
+      "indicadores": [
+        {
+          "id": "empresas",
+          "nombre": "Empresas asociadas",
+          "unidad": "empresas",
+          "valor": 86,
+          "hitos": [
+            25,
+            50,
+            100,
+            200
+          ],
+          "icono": "empresa",
+          "principal": true,
+          "corto": "empresas asociadas"
+        },
+        {
+          "id": "empresas_4r",
+          "nombre": "Empresas homologadas 4R",
+          "unidad": "empresas",
+          "valor": 23,
+          "hitos": [
+            10,
+            25,
+            50,
+            100
+          ],
+          "icono": "empresa"
+        },
+        {
+          "id": "ecorregenerativa",
+          "nombre": "Empresas con certificación ecorregenerativa",
+          "unidad": "empresas",
+          "valor": 3,
+          "hitos": [
+            1,
+            5,
+            10,
+            25
+          ],
+          "icono": "certificacion"
+        },
+        {
+          "id": "agroturismo",
+          "nombre": "Empresas de agroturismo",
+          "unidad": "empresas",
+          "valor": 26,
+          "hitos": [
+            10,
+            25,
+            50,
+            100
+          ],
+          "icono": "finca_turistica"
+        },
+        {
+          "id": "casos_negocio",
+          "nombre": "Casos de negocio impulsados",
+          "unidad": "casos",
+          "valor": 4,
+          "hitos": [
+            1,
+            5,
+            10,
+            25
+          ],
+          "icono": "procesamiento"
+        },
+        {
+          "id": "inversion",
+          "nombre": "Inversión movilizada",
+          "unidad": "€",
+          "valor": 7500000,
+          "hitos": [
+            1000000,
+            5000000,
+            10000000,
+            25000000
+          ],
+          "icono": "habitat"
+        }
+      ],
+      "resumen": [
+        "El retorno económico es que cuidar la tierra también dé de comer: fincas y empresas del territorio que ganan dinero con productos regenerativos y crean empleo en los pueblos.",
+        "Aquí cuentan las empresas asociadas, las que trabajan con las 4 vueltas, la certificación ecorregenerativa, el agroturismo y la inversión que llega a la comarca."
+      ]
     },
     {
-     "id": "ha_manejo",
-     "nombre": "Hectáreas en mejora de manejo",
-     "unidad": "ha",
-     "valor": 11560,
-     "hitos": [
-      5000,
-      10000,
-      25000,
-      50000
-     ],
-     "icono": "finca"
+      "id": "social",
+      "nombre": "Social",
+      "color": "#c45c44",
+      "indicadores": [
+        {
+          "id": "personas",
+          "nombre": "Personas asociadas",
+          "unidad": "personas",
+          "valor": 606,
+          "hitos": [
+            250,
+            500,
+            1000,
+            2500
+          ],
+          "icono": "socio",
+          "principal": true,
+          "corto": "personas asociadas"
+        },
+        {
+          "id": "maquinaria",
+          "nombre": "Usuarios del banco de maquinaria",
+          "unidad": "usuarios",
+          "valor": 76,
+          "hitos": [
+            25,
+            50,
+            100,
+            250
+          ],
+          "icono": "maquinaria"
+        },
+        {
+          "id": "fondos",
+          "nombre": "Personas apoyadas con fondos",
+          "unidad": "personas",
+          "valor": 401,
+          "hitos": [
+            100,
+            250,
+            500,
+            1000
+          ],
+          "icono": "socio"
+        },
+        {
+          "id": "evaluaciones",
+          "nombre": "Evaluaciones 4R en fincas",
+          "unidad": "evaluaciones",
+          "valor": 127,
+          "hitos": [
+            50,
+            100,
+            250,
+            500
+          ],
+          "icono": "certificacion"
+        },
+        {
+          "id": "explotaciones",
+          "nombre": "Explotaciones agrícolas",
+          "unidad": "explotaciones",
+          "valor": 419,
+          "hitos": [
+            100,
+            250,
+            500,
+            1000
+          ],
+          "icono": "finca"
+        },
+        {
+          "id": "cursos",
+          "nombre": "Cursos impartidos",
+          "unidad": "cursos",
+          "valor": 48,
+          "hitos": [
+            10,
+            25,
+            50,
+            100
+          ],
+          "icono": "cursos",
+          "ejemplo": true
+        }
+      ],
+      "resumen": [
+        "El retorno social es la comunidad: agricultores, ganaderos y vecinos que aprenden juntos, comparten maquinaria y conocimiento, y hacen que los pueblos sigan teniendo vida.",
+        "Se mide en personas que participan, explotaciones acompañadas, cursos, préstamos de maquinaria y ayudas conseguidas."
+      ]
     },
     {
-     "id": "ha_influencia",
-     "nombre": "Hectáreas influenciadas positivamente",
-     "unidad": "ha",
-     "valor": 42000,
-     "hitos": [
-      10000,
-      25000,
-      50000,
-      100000
-     ],
-     "icono": "finca_educacion"
-    },
-    {
-     "id": "ha_natural",
-     "nombre": "Hectáreas de zona natural con intervención",
-     "unidad": "ha",
-     "valor": 267,
-     "hitos": [
-      100,
-      250,
-      500,
-      1000
-     ],
-     "icono": "restauracion"
-    },
-    {
-     "id": "balsas",
-     "nombre": "Balsas o charcas de biodiversidad",
-     "unidad": "balsas",
-     "valor": 34,
-     "hitos": [
-      10,
-      25,
-      50,
-      100
-     ],
-     "icono": "restauracion",
-     "ejemplo": true
-    },
-    {
-     "id": "suelos",
-     "nombre": "Análisis de suelo",
-     "unidad": "análisis",
-     "valor": 370,
-     "hitos": [
-      100,
-      250,
-      500,
-      1000
-     ],
-     "icono": "certificacion"
+      "id": "inspiracion",
+      "nombre": "Inspiración",
+      "color": "#4c74b0",
+      "indicadores": [
+        {
+          "id": "eventos",
+          "nombre": "Personas involucradas en eventos",
+          "unidad": "personas",
+          "valor": 6000,
+          "hitos": [
+            1000,
+            5000,
+            10000,
+            25000
+          ],
+          "icono": "orgullo_rural",
+          "principal": true,
+          "corto": "personas en eventos"
+        },
+        {
+          "id": "festivales",
+          "nombre": "Festivales celebrados",
+          "unidad": "festivales",
+          "valor": 12,
+          "hitos": [
+            5,
+            10,
+            25,
+            50
+          ],
+          "icono": "regeneracion",
+          "ejemplo": true
+        },
+        {
+          "id": "coloquios",
+          "nombre": "Coloquios",
+          "unidad": "coloquios",
+          "valor": 20,
+          "hitos": [
+            5,
+            10,
+            25,
+            50
+          ],
+          "icono": "coloquios",
+          "ejemplo": true
+        }
+      ],
+      "resumen": [
+        "El retorno de inspiración es el orgullo de vivir aquí y las ganas de cuidar el territorio: que la gente vuelva a mirar el Altiplano con otros ojos.",
+        "Lo forman los eventos, festivales y coloquios que reúnen a la gente y cuentan lo que se está haciendo, dentro y fuera de la comarca."
+      ]
     }
-   ]
-  },
-  {
-   "id": "economico",
-   "nombre": "Económico",
-   "color": "#d49a3c",
-   "indicadores": [
-    {
-     "id": "empresas",
-     "nombre": "Empresas asociadas",
-     "unidad": "empresas",
-     "valor": 86,
-     "hitos": [
-      25,
-      50,
-      100,
-      200
-     ],
-     "icono": "empresa",
-     "principal": true,
-     "corto": "empresas asociadas"
-    },
-    {
-     "id": "empresas_4r",
-     "nombre": "Empresas homologadas 4R",
-     "unidad": "empresas",
-     "valor": 23,
-     "hitos": [
-      10,
-      25,
-      50,
-      100
-     ],
-     "icono": "empresa"
-    },
-    {
-     "id": "ecorregenerativa",
-     "nombre": "Empresas con certificación ecorregenerativa",
-     "unidad": "empresas",
-     "valor": 3,
-     "hitos": [
-      1,
-      5,
-      10,
-      25
-     ],
-     "icono": "certificacion"
-    },
-    {
-     "id": "agroturismo",
-     "nombre": "Empresas de agroturismo",
-     "unidad": "empresas",
-     "valor": 26,
-     "hitos": [
-      10,
-      25,
-      50,
-      100
-     ],
-     "icono": "finca_turistica"
-    },
-    {
-     "id": "casos_negocio",
-     "nombre": "Casos de negocio impulsados",
-     "unidad": "casos",
-     "valor": 4,
-     "hitos": [
-      1,
-      5,
-      10,
-      25
-     ],
-     "icono": "procesamiento"
-    },
-    {
-     "id": "inversion",
-     "nombre": "Inversión movilizada",
-     "unidad": "€",
-     "valor": 7500000,
-     "hitos": [
-      1000000,
-      5000000,
-      10000000,
-      25000000
-     ],
-     "icono": "habitat"
-    }
-   ]
-  },
-  {
-   "id": "social",
-   "nombre": "Social",
-   "color": "#c45c44",
-   "indicadores": [
-    {
-     "id": "personas",
-     "nombre": "Personas asociadas",
-     "unidad": "personas",
-     "valor": 606,
-     "hitos": [
-      250,
-      500,
-      1000,
-      2500
-     ],
-     "icono": "socio",
-     "principal": true,
-     "corto": "personas asociadas"
-    },
-    {
-     "id": "maquinaria",
-     "nombre": "Usuarios del banco de maquinaria",
-     "unidad": "usuarios",
-     "valor": 76,
-     "hitos": [
-      25,
-      50,
-      100,
-      250
-     ],
-     "icono": "maquinaria"
-    },
-    {
-     "id": "fondos",
-     "nombre": "Personas apoyadas con fondos",
-     "unidad": "personas",
-     "valor": 401,
-     "hitos": [
-      100,
-      250,
-      500,
-      1000
-     ],
-     "icono": "socio"
-    },
-    {
-     "id": "evaluaciones",
-     "nombre": "Evaluaciones 4R en fincas",
-     "unidad": "evaluaciones",
-     "valor": 127,
-     "hitos": [
-      50,
-      100,
-      250,
-      500
-     ],
-     "icono": "certificacion"
-    },
-    {
-     "id": "explotaciones",
-     "nombre": "Explotaciones agrícolas",
-     "unidad": "explotaciones",
-     "valor": 419,
-     "hitos": [
-      100,
-      250,
-      500,
-      1000
-     ],
-     "icono": "finca"
-    },
-    {
-     "id": "cursos",
-     "nombre": "Cursos impartidos",
-     "unidad": "cursos",
-     "valor": 48,
-     "hitos": [
-      10,
-      25,
-      50,
-      100
-     ],
-     "icono": "cursos",
-     "ejemplo": true
-    }
-   ]
-  },
-  {
-   "id": "inspiracion",
-   "nombre": "Inspiración",
-   "color": "#4c74b0",
-   "indicadores": [
-    {
-     "id": "eventos",
-     "nombre": "Personas involucradas en eventos",
-     "unidad": "personas",
-     "valor": 6000,
-     "hitos": [
-      1000,
-      5000,
-      10000,
-      25000
-     ],
-     "icono": "orgullo_rural",
-     "principal": true,
-     "corto": "personas en eventos"
-    },
-    {
-     "id": "festivales",
-     "nombre": "Festivales celebrados",
-     "unidad": "festivales",
-     "valor": 12,
-     "hitos": [
-      5,
-      10,
-      25,
-      50
-     ],
-     "icono": "regeneracion",
-     "ejemplo": true
-    },
-    {
-     "id": "coloquios",
-     "nombre": "Coloquios",
-     "unidad": "coloquios",
-     "valor": 20,
-     "hitos": [
-      5,
-      10,
-      25,
-      50
-     ],
-     "icono": "coloquios",
-     "ejemplo": true
-    },
-    {
-     "id": "alvelal8000",
-     "nombre": "Participantes en AlVelAl 8000",
-     "unidad": "personas",
-     "valor": 650,
-     "hitos": [
-      100,
-      250,
-      500,
-      1000
-     ],
-     "icono": "alvelal8000",
-     "ejemplo": true
-    }
-   ]
-  }
- ]
+  ]
 }

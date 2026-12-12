@@ -233,3 +233,14 @@ body {
   filter: drop-shadow(1px 0 0 var(--c)) drop-shadow(-1px 0 0 var(--c)) drop-shadow(0 1px 0 var(--c)) drop-shadow(0 -1px 0 var(--c));
   transform: translateY(-2px);
 }
+
+/* Noticias: la exclamación da saltitos para llamar la atención */
+@keyframes salto-noticia {
+  0%, 55%, 100% { transform: translateY(0); }
+  65% { transform: translateY(-5px); }
+  75% { transform: translateY(0); }
+  83% { transform: translateY(-2px); }
+  90% { transform: translateY(0); }
+}
+.salto-noticia { animation: salto-noticia 1.4s steps(12, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .salto-noticia { animation: none; } }

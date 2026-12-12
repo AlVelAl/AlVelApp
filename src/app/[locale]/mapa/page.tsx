@@ -8,7 +8,8 @@ import { MAP_H, MAP_W, carcavaCells, hasTown, project, projectLine, townXY } fro
 import { PLACES } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
 import COMARCAS from "@data/mapa/comarcas.json";
-import CARRETERAS from "@data/mapa/carreteras.geojson.json";
+import BORDES from "@data/mapa/comarcas-bordes.json";
+import VIAS from "@data/mapa/carreteras-casillas.json";
 import PARQUES from "@data/mapa/parques.geojson.json";
 import { demoMunicipalities } from "@/lib/demo/municipalities";
 import { CARCAVAS_ZONAS, HITOS_TERRITORIO, RUTAS_MAPA } from "@/lib/mapa/datos";
@@ -28,14 +29,12 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
     MAP_KINDS.map((k) => [k.id, { name: k.name[lang], about: k.about[lang], retorno: k.retorno, photo: photoFor(k.photo) }]),
   );
   const towns: MapTown[] = MUNIS.filter((m) => hasTown(m.name)).map((m) => ({ name: m.name, size: m.size, ...townXY(m.name, m.lat, m.lng) }));
-  // Carreteras de OpenStreetMap, ya en píxeles del mapa: «x,y x,y …» por tramo
-  const pts = (l: number[][]) => l.map(([ln, la]) => { const q = projectLine(la, ln); return `${Math.round(q.x)},${Math.round(q.y)}`; }).join(" ");
-  const roads: MapRoad[] = CARRETERAS.features.map((f) => ({ t: f.properties.tipo as MapRoad["t"], p: pts(f.geometry.coordinates) }));
+  // Carreteras: van dibujadas en las baldosas del mapa; esto es su recorrido por el centro de las casillas (para los coches)
+  const roads = VIAS.vias as MapRoad[];
+  // Parques: solo el nombre (sin trama ni contorno)
   const parks: MapPark[] = PARQUES.features.map((f) => {
-    const polys = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as number[][][][];
-    const d = polys.map((poly) => poly.map((ring) => `M${pts(ring).replace(/ /g, "L")}Z`).join("")).join("");
     const e = project(f.properties.etiqueta[0], f.properties.etiqueta[1]);
-    return { name: f.properties.corto, d, x: Math.round(e.x), y: Math.round(e.y) };
+    return { name: f.properties.corto, x: Math.round(e.x), y: Math.round(e.y) };
   });
   const places: MapPlace[] = PLACES.filter((p) => !["maria", "baza", "castril", "nevada"].includes(p.key)).map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
   // Comarcas: límites (IGN) y a qué comarca va cada punto (la del municipio más cercano)
@@ -48,13 +47,13 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
     return best;
   };
   const r1 = (v: number) => Math.round(v);
+  // Nombres en el centro de cada comarca y bordes que siguen las casillas del mapa (los dibuja mapa_voxel.py)
+  const CEN = BORDES.centros as Record<string, number[]>;
   const comarcas: MapComarca[] = COMARCAS.comarcas.map((c) => {
-    const ctr = project(c.centro[0], c.centro[1]);
-    return {
-      id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y),
-      lines: c.lineas.map((l) => l.map(([la, ln]) => { const q = projectLine(la, ln); return [r1(q.x), r1(q.y)] as [number, number]; })),
-    };
+    const ctr = CEN[c.id] ? { x: CEN[c.id][0], y: CEN[c.id][1] } : project(c.centro[0], c.centro[1]);
+    return { id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y) };
   });
+  const borders = BORDES.lineas as unknown as [number, number][][];
   // Hitos del territorio, cárcavas del Geoparque y rutas animadas
   const muniName = (id: string | null) => MUNIS.find((m) => m.id === id)?.name ?? null;
   const landmarks: MapLandmark[] = HITOS_TERRITORIO.filter((h) => h.lat != null && h.lon != null).map((h) => ({
@@ -78,6 +77,7 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       height={MAP_H}
       items={items.map((i) => ({ ...round(i), com: comOf(i.x, i.y) }))}
       comarcas={comarcas}
+      borders={borders}
       kinds={kinds}
       avatars={avatars.map(round)}
       towns={towns.map(round)}

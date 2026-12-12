@@ -55,6 +55,14 @@ const comarcas = [...new Set(raw.map((m) => m.comarca))].map((nombre) => {
     lineas: mesh.coordinates.map((line) => line.map(([lng, lat]) => [r5(lat), r5(lng)])),
   };
 });
+// Polígono de cada comarca (para saber a qué comarca va cada casilla del mapa)
+fs.writeFileSync(new URL("../../scripts/art/mapa-datos/comarcas-ign.geojson", import.meta.url), JSON.stringify({
+  type: "FeatureCollection",
+  features: [...new Set(raw.map((m) => m.comarca))].map((nombre) => ({
+    type: "Feature", properties: { id: slug(nombre), nombre },
+    geometry: topo.merge(T, geoms.filter((g) => comOf.get(g) === nombre)),
+  })),
+}));
 // Contorno de todo el territorio (para recortar carreteras y demás)
 const todo = topo.merge(T, geoms.filter((g) => comOf.has(g)));
 fs.writeFileSync(new URL("../../scripts/art/mapa-datos/territorio-ign.geojson", import.meta.url), JSON.stringify({ type: "Feature", properties: {}, geometry: todo }));
