@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
-import ANIM from "../../../public/art/mapa/sprites/vida/animaciones.json";
+import { SP, SpriteImg, animOf, spriteScale } from "./sprites";
+import { Cielo, Vida } from "./Vida";
 import {
   CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
   type Grupo, type Indicador, type RetornoId,
@@ -221,6 +222,11 @@ export function MapaVivo({
       sec: [...layer("secundaria", "borde"), ...layer("secundaria", "asfalto")],
     };
   }, [roads]);
+  const sierraPts = useMemo(() => [...parks.map((p) => ({ x: p.x, y: p.y })), ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y + 1500 }))], [parks, landmarks]);
+  const buitrePts = useMemo(() => [
+    ...landmarks.filter((l) => l.key === "pico-de-la-sagra").map((l) => ({ x: l.x, y: l.y })),
+    ...parks.filter((p) => /Mar[ií]a|Baza/.test(p.name)).map((p) => ({ x: p.x, y: p.y })),
+  ], [parks, landmarks]);
   const parkEls = useMemo(() => parks.map((p) => (
     <path key={p.name} d={p.d} fill="url(#trama-parque)" stroke="#2f5a1c" strokeOpacity={0.8} strokeWidth={2} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
   )), [parks]);
@@ -378,6 +384,8 @@ export function MapaVivo({
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
+        {/* Vida: ganado, vehículos y gente (Z2) y buitres (desde Z1) */}
+        <Vida s={s} zl={zl} view={viewRef} size={size} roads={roads} items={items} towns={towns} sierras={sierraPts} buitres={buitrePts} />
         {/* Comarcas (Z0): nombres grandes */}
         {zl === 0 ? comarcas.map((c) => (
           <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
@@ -474,6 +482,8 @@ export function MapaVivo({
           );
         })}
       </div>
+
+      <Cielo zl={zl} size={size} />
 
       {/* ===== Barra de arriba: título · cuatro retornos · noticias ===== */}
       <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
@@ -839,20 +849,6 @@ function PlaceCard({ p, photoOk, setPhotoOk }: { p: MapPlace; photoOk: Record<st
 }
 
 
-type Anim = { frame_w: number; frame_h: number; frames: number; ms_por_frame: number };
-const ANIMS = ANIM as Record<string, Anim>;
-const SP = "/art/mapa/sprites/";
-/** «vida/proyectos/coloquios_tira.png» → su entrada de animaciones.json (o null si es un dibujo quieto). */
-function animOf(src: string): Anim | null {
-  const m = src.match(/vida\/(.+)_tira\.png$/);
-  return m ? ANIMS[m[1]] ?? null : null;
-}
-/** Escala en pantalla de un sprite: la del mapa (las piezas van a ×2), pero nunca menos de ½ y en pasos enteros hasta ×3. */
-function spriteScale(s: number) {
-  const q = 2 * s;
-  return q < 0.75 ? 0.5 : q < 1.5 ? 1 : q < 2.5 ? 2 : q < 3.5 ? 3 : q;
-}
-
 /** Máscara alfa de cada imagen, para pulsar solo sobre los píxeles opacos. */
 const MASKS = new Map<string, ImageData | "cargando">();
 function opaqueAt(src: string, x: number, y: number): boolean {
@@ -874,21 +870,6 @@ function opaqueAt(src: string, x: number, y: number): boolean {
   const px = Math.floor(x), py = Math.floor(y);
   if (px < 0 || py < 0 || px >= m.width || py >= m.height) return false;
   return m.data[(py * m.width + px) * 4 + 3] > 16;
-}
-
-function SpriteImg({ src, flip }: { src: string; flip?: boolean }) {
-  const a = animOf(src);
-  if (a) {
-    return (
-      <span className="sprite-img tira block" style={{
-        width: a.frame_w, height: a.frame_h, backgroundImage: `url(${SP}${src})`,
-        ["--tira-dx" as string]: `-${a.frame_w * a.frames}px`, ["--tira-n" as string]: a.frames, ["--tira-ms" as string]: `${a.frames * a.ms_por_frame}ms`,
-        transform: flip ? "scaleX(-1)" : undefined,
-      } as React.CSSProperties} />
-    );
-  }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={SP + src} alt="" draggable={false} className="sprite-img px-img pixelated block max-w-none" />;
 }
 
 /** Sprite de AlVelAl o hito del territorio: anclado por el pie, con contorno al pasar y clic solo en lo opaco. */
