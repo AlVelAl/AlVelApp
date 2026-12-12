@@ -38,9 +38,9 @@ const LAYERS: Layer[] = ["natural", "economico", "social", "inspiracion", "notic
 const LAYER_COLOR: Record<Layer, string> = { ...RETORNO_COLOR, noticias: "#C9962A", proyectos: "#6B4E8F" };
 const ZONES: Zone[] = ["natural", "agricola", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#2E7D32", agricola: "#D9A441", economica: "#9A4124" };
-const MAX_S = 4;
+const MAX_S = 1.5;
 /** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
-const TILE_S = 0.3;
+const TILE_S = 0.075;
 /** Fincas y empresas: muchas; de lejos se ven como puntitos. */
 const SMALL_KINDS = new Set(["finca", "finca_ganadera", "empresa", "socio"]);
 const NEWS_KINDS = new Set(["noticia", "plantacion", "evento"]);
@@ -201,7 +201,7 @@ export function MapaVivo({
     return c;
   }, [items]);
 
-  const near = view.s >= 0.225; // muy de cerca: todas las chinchetas
+  const near = view.s >= 0.06; // muy de cerca: todas las chinchetas
   const s = view.s;
   const showLabels = s >= fit * 1.25;
 
@@ -212,7 +212,7 @@ export function MapaVivo({
   const mobile = size.w < 640;
   const focus = (x: number, y: number) => {
     setView((v) => {
-      const s2 = Math.max(v.s, mobile ? 0.4 : 0.3);
+      const s2 = Math.max(v.s, mobile ? 0.15 : 0.12);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
   };
@@ -241,7 +241,7 @@ export function MapaVivo({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/mapa/mapa.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
           className="absolute inset-0 drop-shadow-[0_18px_14px_rgba(30,50,80,0.35)]"
-          style={{ width, height, imageRendering: s >= 0.3 ? "pixelated" : "auto" }} />
+          style={{ width, height, imageRendering: s >= 0.075 ? "pixelated" : "auto" }} />
         {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -256,7 +256,7 @@ export function MapaVivo({
       >
         {/* Pueblos y lugares */}
         {true
-          ? towns.filter((tw) => tw.size >= (s >= 0.19 ? 1 : s >= 0.11 ? 2 : 3)).map((tw) => (
+          ? towns.filter((tw) => tw.size >= (s >= 0.05 ? 1 : s >= 0.028 ? 2 : 3)).map((tw) => (
               <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
                 <span className="block -translate-x-1/2 whitespace-nowrap font-pixel text-[15px] leading-none text-[#FFFCF4] [text-shadow:1px_1px_0_#26261F,-1px_1px_0_#26261F,1px_-1px_0_#26261F,-1px_-1px_0_#26261F]"
                   style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
