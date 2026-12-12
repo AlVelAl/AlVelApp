@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
 import {
-  CATEGORIAS, GRUPO_COLOR, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
+  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
   type Grupo, type Indicador, type RetornoId,
 } from "@/lib/mapa/retornos";
 
@@ -29,6 +29,24 @@ export type KindInfo = {
 };
 export type MapPlace = { key: string; name: string; about: string; x: number; y: number; photo: KindInfo["photo"]; big: boolean };
 export type MapTown = { name: string; x: number; y: number; size: number };
+export type MapComarca = { id: string; name: string; x: number; y: number; lines: [number, number][][] };
+type Pin = MapItem & { com?: string };
+/** Lo que se pinta: un punto suelto o una burbuja con varios. */
+type Mark =
+  | { t: "one"; i: Pin }
+  | { t: "group"; key: string; x: number; y: number; g: Grupo; items: Pin[]; slot?: number; slots?: number; com?: string };
+
+/** Niveles de zoom: Z0 (todo el territorio), Z1 (comarca), Z2 (de cerca). */
+const Z1 = 0.03;
+const Z2 = 0.07;
+/** Distancia en pantalla por debajo de la cual los puntos se juntan en una burbuja. */
+const CLUSTER_PX = 40;
+
+function mayoria(items: Pin[]): Grupo {
+  const c: Partial<Record<Grupo, number>> = {};
+  for (const i of items) { const g = grupoOf(i); c[g] = (c[g] ?? 0) + 1; }
+  return (Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]) as Grupo;
+}
 
 /** Las tres zonas del paisaje. El nombre de cada una sale de un solo sitio: messages/*.json (mapa.zone.<id>). */
 type Zone = "natural" | "combinada" | "economica";
@@ -51,14 +69,15 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, places, title, credits, fontClass,
+  width, height, items, kinds, avatars, towns, roads, places, comarcas, title, credits, fontClass,
 }: {
+  comarcas: MapComarca[];
   title: string;
   credits: string;
   fontClass?: string;
   width: number;
   height: number;
-  items: MapItem[];
+  items: Pin[];
   kinds: Record<string, KindInfo>;
   avatars: MapAvatar[];
   towns: MapTown[];
@@ -190,6 +209,51 @@ export function MapaVivo({
     for (const i of items) c[i.kind] = (c[i.kind] ?? 0) + 1;
     return c;
   }, [items]);
+  // ---------- burbujas ----------
+  const zl = view.s < Z1 ? 0 : view.s < Z2 ? 1 : 2;
+  // escala redondeada a medios pasos de ×√2, para no recalcular en cada fotograma del zoom
+  const sq = Math.pow(2, Math.round(Math.log2(view.s) * 2) / 2);
+  const marks = useMemo<Mark[]>(() => {
+    if (zl === 0) {
+      // Todo el territorio: una burbuja por retorno y comarca
+      const by = new Map<string, Pin[]>();
+      for (const i of visible) {
+        const k = `${i.com ?? ""}|${grupoOf(i)}`;
+        if (!by.has(k)) by.set(k, []);
+        by.get(k)!.push(i);
+      }
+      const out: Mark[] = [];
+      for (const c of comarcas) {
+        const gs = (["natural", "economico", "social", "inspiracion", "noticias"] as Grupo[]).filter((g) => by.has(`${c.id}|${g}`));
+        gs.forEach((g, k) => out.push({ t: "group", key: `${c.id}-${g}`, x: c.x, y: c.y, g, items: by.get(`${c.id}|${g}`)!, slot: k, slots: gs.length, com: c.id }));
+      }
+      return out;
+    }
+    // Más cerca: los que se agrupan (fincas, empresas…) se juntan si están a menos de 40 px en pantalla
+    const cell = CLUSTER_PX / sq;
+    const grid = new Map<string, Pin[]>();
+    const out: Mark[] = [];
+    for (const i of visible) {
+      const agrupa = CATEGORIA[i.kind]?.agrupa ?? false;
+      if (!agrupa || i.sprite || i.until) { out.push({ t: "one", i }); continue; }
+      const k = `${Math.floor(i.x / cell)}_${Math.floor(i.y / cell)}`;
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k)!.push(i);
+    }
+    for (const [k, list] of grid) {
+      if (list.length === 1) { out.push({ t: "one", i: list[0] }); continue; }
+      const x = list.reduce((a, i) => a + i.x, 0) / list.length, y = list.reduce((a, i) => a + i.y, 0) / list.length;
+      out.push({ t: "group", key: k, x, y, g: mayoria(list), items: list });
+    }
+    return out;
+  }, [visible, zl, sq, comarcas]);
+  const openGroup = (m: Extract<Mark, { t: "group" }>) => {
+    setSel(null);
+    const target = zl === 0 ? Math.max(Z1 * 1.25, view.s * 2) : Math.min(MAX_S, view.s * 2.5);
+    const cx = zl === 0 ? m.x : m.x, cy = m.y;
+    setView(clamp({ s: target, x: size.w / 2 - cx * target, y: size.h / 2 - cy * target }));
+  };
+
   /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
   const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
   const pickRet = (r: RetornoId) => {
@@ -251,18 +315,37 @@ export function MapaVivo({
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
       </div>
+      {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
+      {zl === 0 ? (
+        <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
+          <g transform={`translate(${view.x} ${view.y}) scale(${s})`}>
+            {comarcas.map((c) => c.lines.map((l, k) => (
+              <polyline key={`${c.id}${k}`} points={l.map((p) => p.join(",")).join(" ")} fill="none" stroke={INK} strokeOpacity={0.6}
+                strokeWidth={2} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            )))}
+          </g>
+        </svg>
+      ) : null}
       <div
         className="absolute left-0 top-0 origin-top-left"
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
-        {/* Pueblos y lugares */}
-        {towns.filter((tw) => tw.size >= (s >= 0.05 ? 1 : s >= 0.028 ? 2 : 3)).map((tw) => (
+        {/* Comarcas (Z0): nombres grandes */}
+        {zl === 0 ? comarcas.map((c) => (
+          <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
+            <span className="px-font block whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]"
+              style={{ transform: `scale(${1 / s}) translate(-50%, -160%)`, transformOrigin: "0 0" }}>{c.name}</span>
+          </span>
+        )) : null}
+
+        {/* Pueblos y lugares (desde Z1) */}
+        {zl >= 1 ? towns.filter((tw) => tw.size >= (zl === 2 ? 1 : 3)).map((tw) => (
           <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
             <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[14px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#5c3c2c,-1px_1px_0_#5c3c2c,1px_-1px_0_#5c3c2c,-1px_-1px_0_#5c3c2c]"
               style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
           </span>
-        ))}
-        {places.filter((p) => p.big || showLabels).map((p) => (
+        )) : null}
+        {zl >= 1 ? places.filter((p) => p.big || showLabels).map((p) => (
           <span key={p.key} className="absolute" style={{ left: p.x, top: p.y }}>
             <button type="button" data-nodrag
               onClick={() => { setSel({ t: "place", p }); }}
@@ -271,16 +354,35 @@ export function MapaVivo({
               {p.name}
             </button>
           </span>
-        ))}
+        )) : null}
 
-        {/* Carteles: escala entera (×1, ×2) para que el pixel art se vea nítido */}
-        {visible.map((i) => {
+        {/* Carteles y burbujas: escala entera (×1, ×2) para que el pixel art se vea nítido */}
+        {marks.map((m) => {
+          if (m.t === "group") {
+            const dim = focusGroup !== null && m.g !== focusGroup;
+            const dx = m.slots ? (m.slot! - (m.slots - 1) / 2) * 42 : 0;
+            return (
+              <span key={m.key} className="absolute" style={{ left: m.x, top: m.y, zIndex: 40, opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
+                <button type="button" data-nodrag onClick={() => openGroup(m)}
+                  aria-label={t("groupLabel", { n: m.items.length })}
+                  className="absolute block hover:-translate-y-0.5"
+                  style={{ transform: `scale(${1 / s}) translate(${dx - 18}px, -18px)`, transformOrigin: "0 0", width: 36, height: 36 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={burbuja(m.g)} alt="" width={18} height={18} draggable={false} className="px-img pixelated absolute inset-0 h-9 w-9" />
+                  <span className="px-font absolute inset-0 flex items-center justify-center text-[15px] font-semibold leading-none text-white [text-shadow:1px_1px_0_rgb(60_40_28/0.8)]">
+                    {m.items.length}
+                  </span>
+                </button>
+              </span>
+            );
+          }
+          const i = m.i;
           const g = grupoOf(i);
           const k = s >= 0.12 ? 2 : 1;
           const dim = focusGroup !== null && g !== focusGroup;
           const active = sel?.t === "item" && sel.item.key === i.key;
           return (
-            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y), opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
+            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y / 10), opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
               <button
                 type="button"
                 data-nodrag

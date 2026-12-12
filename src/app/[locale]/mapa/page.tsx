@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MapaVivo, type KindInfo, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
+import { MapaVivo, type KindInfo, type MapComarca, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
 import { getMapAvatars, getMapItems } from "@/lib/data-mapa";
 import { mapaPixel, mapaTexto } from "@/lib/mapa/fonts";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
@@ -7,6 +7,8 @@ import { photoFor } from "@/lib/mapa/photos";
 import { MAP_H, MAP_W, hasTown, project, townXY } from "@/lib/mapa/projection";
 import { PLACES, ROADS } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
+import COMARCAS from "@data/mapa/comarcas.json";
+import { demoMunicipalities } from "@/lib/demo/municipalities";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "mapa" });
@@ -36,6 +38,23 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
     return out.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
   });
   const places: MapPlace[] = PLACES.map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
+  // Comarcas: límites (IGN) y a qué comarca va cada punto (la del municipio más cercano)
+  const slugC = (n: string) => COMARCAS.comarcas.find((c) => c.nombre === n)?.id ?? "";
+  const comOfMuni = Object.fromEntries(demoMunicipalities.map((m) => [m.id, slugC(m.comarca)]));
+  const muniXY = MUNIS.map((m) => ({ com: comOfMuni[m.id] ?? "", ...project(m.lat, m.lng) })).filter((m) => m.com);
+  const comOf = (x: number, y: number) => {
+    let best = "", d = Infinity;
+    for (const m of muniXY) { const e = (m.x - x) ** 2 + (m.y - y) ** 2; if (e < d) { d = e; best = m.com; } }
+    return best;
+  };
+  const r1 = (v: number) => Math.round(v);
+  const comarcas: MapComarca[] = COMARCAS.comarcas.map((c) => {
+    const ctr = project(c.centro[0], c.centro[1]);
+    return {
+      id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y),
+      lines: c.lineas.map((l) => l.map(([la, ln]) => { const q = project(la, ln); return [r1(q.x), r1(q.y)] as [number, number]; })),
+    };
+  });
   const round = <T extends { x: number; y: number }>(o: T) => ({ ...o, x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
 
   return (
@@ -45,7 +64,8 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       fontClass={`${mapaPixel.variable} ${mapaTexto.variable}`}
       width={MAP_W}
       height={MAP_H}
-      items={items.map(round)}
+      items={items.map((i) => ({ ...round(i), com: comOf(i.x, i.y) }))}
+      comarcas={comarcas}
       kinds={kinds}
       avatars={avatars.map(round)}
       towns={towns.map(round)}
