@@ -1,0 +1,67 @@
+{
+ "_nota": "Proyectos de AlVelAl con dibujo. 'fijos' son puntos propios (sustituyen a los de su categoría). 'sprites_por_categoria' da dibujo a los puntos de esa categoría (máximo 'max' con dibujo; el resto, cartel).",
+ "fijos": [
+  {
+   "id": "centro-interpretacion",
+   "nombre": "Centro de interpretación de la agricultura regenerativa",
+   "retorno": "inspiracion",
+   "categoria": "centro_interpretacion",
+   "lat": 37.5935,
+   "lon": -2.2655,
+   "municipio": "chirivel",
+   "sprite": "vida/proyectos/centro_interpretacion_chirivel.png",
+   "descripcion": "Centro para conocer de cerca la agricultura regenerativa y el trabajo de AlVelAl, en la Avenida de Andalucía de Chirivel.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  }
+ ],
+ "sprites_por_categoria": {
+  "restauracion": {
+   "sprite": "vida/proyectos/replantacion_tira.png",
+   "max": 5
+  },
+  "alvelal8000": {
+   "sprite": "vida/proyectos/alvelal_8000_indalo_lavandas.png"
+  },
+  "orgullo_rural": {
+   "sprite": "vida/proyectos/festival_orgullo_rural_tira.png"
+  },
+  "regeneracion": {
+   "sprite": "vida/proyectos/festival_regeneracion_tira.png"
+  },
+  "cortijos_film": {
+   "sprite": "vida/proyectos/festival_cortijos_film_tira.png"
+  },
+  "paisajes_sonoros": {
+   "sprite": "vida/proyectos/festival_paisajes_sonoros_tira.png"
+  },
+  "coloquios": {
+   "sprite": "vida/proyectos/coloquios_tira.png"
+  },
+  "maquinaria": {
+   "sprite": "vida/proyectos/banco_de_maquinaria_tira.png"
+  },
+  "almendrehesa": {
+   "sprite": "vida/proyectos/almendrehesa_tira.png"
+  },
+  "habitat": {
+   "sprite": "vida/proyectos/habitat_almazara.png"
+  },
+  "procesamiento": {
+   "sprite": "vida/proyectos/centro_procesamiento.png"
+  },
+  "certificacion": {
+   "sprite": "vida/proyectos/certificacion_regenerativa_tira.png"
+  },
+  "alianza_educacion": {
+   "sprite": "vida/proyectos/alianza_educacion_tira.png"
+  },
+  "manifiesto": {
+   "sprite": "vida/proyectos/manifiesto_tira.png"
+  },
+  "cursos": {
+   "sprite": "vida/proyectos/cursos_y_talleres_tira.png"
+  }
+ }
+}

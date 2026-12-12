@@ -1,66 +1,92 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MapaVivo, type KindInfo, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
-import { MapGoals } from "@/components/mapa/MapGoals";
-import { GoalsHud } from "@/components/mapa/GoalsHud";
-import { MapLegend } from "@/components/mapa/MapLegend";
-import { getMapAvatars, getMapGoals, getMapItems } from "@/lib/data-mapa";
+import { MapaVivo, type KindInfo, type MapComarca, type MapLandmark, type MapPark, type MapRoute, type MapPlace, type MapRoad, type MapTown } from "@/components/mapa/MapaVivo";
+import { getMapAvatars, getMapItems } from "@/lib/data-mapa";
+import { mapaPixel, mapaTexto } from "@/lib/mapa/fonts";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
 import { photoFor } from "@/lib/mapa/photos";
-import { MAP_H, MAP_W, hasTown, project, townXY } from "@/lib/mapa/projection";
-import { PLACES, ROADS } from "@/lib/mapa/geo";
+import { MAP_H, MAP_W, carcavaCells, hasTown, project, projectLine, townXY } from "@/lib/mapa/projection";
+import { PLACES } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
+import COMARCAS from "@data/mapa/comarcas.json";
+import BORDES from "@data/mapa/comarcas-bordes.json";
+import VIAS from "@data/mapa/carreteras-casillas.json";
+import PARQUES from "@data/mapa/parques.geojson.json";
+import { demoMunicipalities } from "@/lib/demo/municipalities";
+import { CARCAVAS_ZONAS, HITOS_TERRITORIO, RUTAS_MAPA } from "@/lib/mapa/datos";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "mapa" });
   return { title: t("title") };
 }
 
-/** El mapa vivo del territorio AlVelAl (Fase 4). */
+/** El mapa del territorio AlVelAl. */
 export default async function MapaPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const lang = locale === "en" ? "en" : "es";
-  const [t, items, avatars, goals] = await Promise.all([getTranslations("mapa"), getMapItems(), getMapAvatars(), getMapGoals()]);
+  const [t, items, avatars] = await Promise.all([getTranslations("mapa"), getMapItems(), getMapAvatars()]);
   const kinds: Record<string, KindInfo> = Object.fromEntries(
     MAP_KINDS.map((k) => [k.id, { name: k.name[lang], about: k.about[lang], retorno: k.retorno, photo: photoFor(k.photo) }]),
   );
   const towns: MapTown[] = MUNIS.filter((m) => hasTown(m.name)).map((m) => ({ name: m.name, size: m.size, ...townXY(m.name, m.lat, m.lng) }));
-  const roads = ROADS.map((r) => {
-    // puntos cada ~1 km para que los coches sigan el relieve
-    const out: { x: number; y: number }[] = [];
-    for (let i = 0; i < r.length - 1; i++) {
-      const [la1, ln1] = r[i], [la2, ln2] = r[i + 1];
-      const n = Math.max(1, Math.round(Math.hypot(la2 - la1, (ln2 - ln1) * 0.8) / 0.01));
-      for (let k = 0; k < n; k++) out.push(project(la1 + ((la2 - la1) * k) / n, ln1 + ((ln2 - ln1) * k) / n));
-    }
-    const [la, ln] = r[r.length - 1];
-    out.push(project(la, ln));
-    return out.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
+  // Carreteras: van dibujadas en las baldosas del mapa; esto es su recorrido por el centro de las casillas (para los coches)
+  const roads = VIAS.vias as MapRoad[];
+  // Parques: solo el nombre (sin trama ni contorno)
+  const parks: MapPark[] = PARQUES.features.map((f) => {
+    const e = project(f.properties.etiqueta[0], f.properties.etiqueta[1]);
+    return { name: f.properties.corto, x: Math.round(e.x), y: Math.round(e.y) };
   });
-  const places: MapPlace[] = PLACES.map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
+  const places: MapPlace[] = PLACES.filter((p) => !["maria", "baza", "castril", "nevada"].includes(p.key)).map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
+  // Comarcas: límites (IGN) y a qué comarca va cada punto (la del municipio más cercano)
+  const slugC = (n: string) => COMARCAS.comarcas.find((c) => c.nombre === n)?.id ?? "";
+  const comOfMuni = Object.fromEntries(demoMunicipalities.map((m) => [m.id, slugC(m.comarca)]));
+  const muniXY = MUNIS.map((m) => ({ com: comOfMuni[m.id] ?? "", ...project(m.lat, m.lng) })).filter((m) => m.com);
+  const comOf = (x: number, y: number) => {
+    let best = "", d = Infinity;
+    for (const m of muniXY) { const e = (m.x - x) ** 2 + (m.y - y) ** 2; if (e < d) { d = e; best = m.com; } }
+    return best;
+  };
+  const r1 = (v: number) => Math.round(v);
+  // Nombres en el centro de cada comarca y bordes que siguen las casillas del mapa (los dibuja mapa_voxel.py)
+  const CEN = BORDES.centros as Record<string, number[]>;
+  const comarcas: MapComarca[] = COMARCAS.comarcas.map((c) => {
+    const ctr = CEN[c.id] ? { x: CEN[c.id][0], y: CEN[c.id][1] } : project(c.centro[0], c.centro[1]);
+    return { id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y) };
+  });
+  const borders = BORDES.lineas as unknown as [number, number][][];
+  // Hitos del territorio, cárcavas del Geoparque y rutas animadas
+  const muniName = (id: string | null) => MUNIS.find((m) => m.id === id)?.name ?? null;
+  const landmarks: MapLandmark[] = HITOS_TERRITORIO.filter((h) => h.lat != null && h.lon != null).map((h) => ({
+    key: h.id, name: h.nombre, about: h.descripcion, place: muniName(h.municipio), sprite: h.sprite!, ...project(h.lat!, h.lon!),
+  }));
+  const carcavas = carcavaCells(
+    CARCAVAS_ZONAS.map((id) => MUNIS.find((m) => m.id === id)).filter(Boolean).map((m) => ({ lat: m!.lat, lng: m!.lng })), 6, 45,
+  );
+  const routes: MapRoute[] = RUTAS_MAPA.map((r) => ({
+    id: r.id, kind: r.categoria, sprite: r.sprite, spriteLeft: r.sprite_izquierda, speed: r.velocidad_px_s,
+    pts: r.puntos.map(([la, ln]) => { const q = projectLine(la, ln); return [Math.round(q.x), Math.round(q.y)] as [number, number]; }),
+  }));
   const round = <T extends { x: number; y: number }>(o: T) => ({ ...o, x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
 
   return (
     <MapaVivo
       title={t("title")}
-      subtitle={t("subtitle")}
+      credits={t("credits")}
+      fontClass={`${mapaPixel.variable} ${mapaTexto.variable}`}
       width={MAP_W}
       height={MAP_H}
-      items={items.map(round)}
+      items={items.map((i) => ({ ...round(i), com: comOf(i.x, i.y) }))}
+      comarcas={comarcas}
+      borders={borders}
       kinds={kinds}
       avatars={avatars.map(round)}
       towns={towns.map(round)}
       roads={roads}
+      parks={parks}
+      landmarks={landmarks.map(round)}
+      carcavas={carcavas}
+      routes={routes}
       places={places.map(round)}
-      hud={<GoalsHud goals={goals} />}
-      goals={<MapGoals goals={goals} />}
-      legend={
-        <div className="flex flex-col gap-4">
-          <p className="text-[15px] leading-snug">{t("intro")}</p>
-          <MapLegend items={items} />
-          <p className="text-[12px] text-gris">{t("credits")}</p>
-        </div>
-      }
     />
   );
 }

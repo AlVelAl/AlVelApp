@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "The app of the AlVelAl regenerative community: offers and requests board, services, living map and regenerative products."
+    "description": "The app of the AlVelAl regenerative community: offers and requests board, services, territory map and regenerative products."
   },
   "common": {
     "switchLanguage": "Switch language to Spanish",
@@ -27,7 +27,7 @@
     },
     "mapa": {
       "short": "Map",
-      "long": "Living map"
+      "long": "AlVelAl Territory"
     },
     "productos": {
       "short": "4R businesses",
@@ -71,7 +71,7 @@
     },
     "mapa": {
       "subtitle": "The AlVelAl territory in pixel art",
-      "phase": "The living map arrives in Phases 4 and 5. It will include:",
+      "phase": "The territory map arrives in Phases 4 and 5. It will include:",
       "items": [
         "Pixel art illustration of districts, mountains and villages",
         "Layers by the 4 Returns and territory goal bars",
@@ -1248,7 +1248,7 @@
     "allMunicipalities": "All municipalities",
     "apply": "Filter",
     "none": "No projects match those filters.",
-    "mapSoon": "Coming soon to the living map too.",
+    "mapSoon": "Coming soon to the territory map too.",
     "draft": "This project is hidden: only the team can see it.",
     "moreInfo": "More information",
     "byRetorno": "{count, plural, =0 {See projects} one {# project} other {# projects}} →",
@@ -1329,7 +1329,7 @@
     }
   },
   "mapa": {
-    "title": "Living map",
+    "title": "AlVelAl Territory",
     "subtitle": "The AlVelAl territory, in moving pixel art",
     "intro": "AlVelAl's five districts seen from the air, with their real relief. Tap the icons to learn what each thing is, switch layers by return or look at the three landscape zones. News that AlVelAl publishes with a place (plantings, events…) shows up here.",
     "layers": "Layers",
@@ -1339,21 +1339,23 @@
       "economico": "Economic",
       "social": "Social",
       "inspiracion": "Inspiration",
-      "noticias": "News",
-      "proyectos": "Projects"
+      "noticias": "News"
     },
     "zone": {
       "natural": {
-        "name": "Natural",
-        "about": "What is not farmed: mountains, forests, scrubland, riverbanks and protected areas, and also the most degraded land (badlands, eroded areas). This is where ecosystems are restored."
-      },
-      "agricola": {
-        "name": "Agricultural",
-        "about": "What is farmed: almonds, olives, vines, cereals, aromatic herbs and irrigated land, plus the pastures where livestock graze. Healthy food is produced here with regenerative methods that care for soil and landscape."
+        "name": "Natural zone",
+        "about": "What is not farmed: mountains, forests, scrubland, riverbanks and protected areas, and also the most degraded land (badlands, eroded areas). This is where ecosystems are restored.",
+        "short": "Natural"
       },
       "economica": {
-        "name": "Economic",
-        "about": "Villages and their business parks: where services are, farm products are processed and sold with added value, and jobs are created."
+        "name": "Economic zone",
+        "about": "Villages and their business parks: where services are, farm products are processed and sold with added value, and jobs are created.",
+        "short": "Economic"
+      },
+      "combinada": {
+        "name": "Mixed zone",
+        "short": "Mixed",
+        "about": "What is farmed: almonds, olives, vines, cereals, aromatic herbs and irrigated land, plus the pastures where livestock graze. Healthy food is produced here with regenerative methods that care for soil and landscape."
       }
     },
     "lifeOn": "Life: on",
@@ -1388,10 +1390,31 @@
     "web": "Website",
     "whereOnMap": "Where it is",
     "approx": "The position is approximate.",
-    "hudGoals": "Returns"
+    "hudGoals": "Returns",
+    "returns": "Returns",
+    "returnName": "{r} return",
+    "allReturns": "All",
+    "news": "News",
+    "newsCount": "News: {n} active",
+    "newsEmpty": "No field days, events or plantings with a place right now.",
+    "newsHelp": "News published in Notices with a place show here. They leave the map once their date has passed.",
+    "until": "until {date}",
+    "tabGoals": "Goals",
+    "tabMap": "On the map",
+    "toFill": "To be filled",
+    "milestones": "Milestones",
+    "zonesHint": "Tap a zone to see it on the map.",
+    "example": "example",
+    "verify": "location to be confirmed",
+    "groupLabel": "{n} points: tap to zoom in",
+    "landmark": "Landmark of the territory",
+    "tabSummary": "Summary",
+    "overall": "Progress across all its goals",
+    "seeGoals": "See goals",
+    "north": "North"
   },
   "panelMapa": {
-    "intro": "What shows on the living map: the four goal bars and the legend points. News shows on the map if you give it a place when publishing it in 'Notices'.",
+    "intro": "What shows on the territory map: the four goal bars and the legend points. News shows on the map if you give it a place when publishing it in 'Notices'.",
     "notMigrated": "The file supabase/pegar-mapa.sql still needs to be pasted into Supabase. Meanwhile the map shows example data.",
     "goalsTitle": "Goals by return",
     "pointsTitle": "Map points",
@@ -1461,7 +1484,7 @@
       "badNumber": "Check the numbers: the target must be greater than zero."
     },
     "avatar": {
-      "help": "Choose how you look on the living map. If you want, your avatar wanders near your municipality (never at your home or farm) and tapping it shows your public name.",
+      "help": "Choose how you look on the territory map. If you want, your avatar wanders near your municipality (never at your home or farm) and tapping it shows your public name.",
       "choose": "Choose avatar",
       "show": "I want to appear on the map, near my municipality",
       "needMuni": "To appear on the map, add your municipality to your profile.",

@@ -1,0 +1,110 @@
+{
+ "_nota": "Hitos del territorio (no son de AlVelAl). Se ven desde el zoom medio.",
+ "carcavas_zonas": [
+  "gorafe",
+  "fonelas",
+  "benamaurel",
+  "castillejar",
+  "galera"
+ ],
+ "hitos": [
+  {
+   "id": "sabina-milenaria",
+   "nombre": "Sabina milenaria",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.64,
+   "lon": -2.24,
+   "municipio": "chirivel",
+   "sprite": "vida/hitos/sabina_milenaria.png",
+   "descripcion": "Monumento natural Sabina Albar: ejemplar milenario de sabina albar (Juniperus thurifera), único en la provincia de Almería, a más de 1.600 m en la Sierra de María.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "santuario-del-saliente",
+   "nombre": "Santuario del Saliente",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.47,
+   "lon": -2.13,
+   "municipio": "albox",
+   "sprite": "vida/hitos/santuario_del_saliente.png",
+   "descripcion": "Santuario de Nuestra Señora del Saliente, del siglo XVIII, en lo alto del Monte Roel (Sierra de las Estancias). Romería cada 8 de septiembre.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "cueva-de-los-letreros",
+   "nombre": "Cueva de los Letreros",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.69,
+   "lon": -2.1,
+   "municipio": "velez-blanco",
+   "sprite": "vida/hitos/cueva_de_los_letreros.png",
+   "descripcion": "Abrigo con pinturas rupestres, entre ellas el Indalo.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "dolmenes-de-gorafe",
+   "nombre": "Dólmenes de Gorafe",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.48,
+   "lon": -3.03,
+   "municipio": "gorafe",
+   "sprite": "vida/hitos/dolmenes_de_gorafe.png",
+   "descripcion": "Uno de los mayores conjuntos megalíticos de la península.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "carcavas-del-geoparque",
+   "nombre": "Cárcavas del Geoparque",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.62,
+   "lon": -2.68,
+   "municipio": "benamaurel",
+   "sprite": "vida/hitos/carcavas_del_geoparque.png",
+   "descripcion": "Paisaje de badlands del Geoparque mundial de la UNESCO de Granada, en la Hoya de Guadix-Baza.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "yacimientos-de-orce",
+   "nombre": "Yacimientos de Orce",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.73,
+   "lon": -2.47,
+   "municipio": "orce",
+   "sprite": "vida/hitos/yacimientos_de_orce.png",
+   "descripcion": "Yacimientos del Pleistoceno inferior de Venta Micena, de los más antiguos de Europa.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": true
+  },
+  {
+   "id": "pico-de-la-sagra",
+   "nombre": "Pico de La Sagra",
+   "retorno": "territorio",
+   "categoria": "hito",
+   "lat": 37.954,
+   "lon": -2.565,
+   "municipio": "huescar",
+   "sprite": "vida/hitos/pico_de_la_sagra.png",
+   "descripcion": "Techo del Altiplano: 2.382 m.",
+   "enlace": null,
+   "foto": null,
+   "verificar_ubicacion": false
+  }
+ ]
+}

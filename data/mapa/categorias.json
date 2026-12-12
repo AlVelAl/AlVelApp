@@ -1,0 +1,263 @@
+{
+ "_nota": "Categorías del mapa. agrupa = se juntan en burbujas al alejar. sprite = dibujo especial (si no, solo cartel).",
+ "categorias": [
+  {
+   "id": "finca",
+   "retorno": "natural",
+   "nombre": "Finca agrícola",
+   "cartel": "finca_agricola",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "finca_ganadera",
+   "retorno": "natural",
+   "nombre": "Finca agrícola y ganadera",
+   "cartel": "finca_ganadera",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "finca_apicola",
+   "retorno": "natural",
+   "nombre": "Finca agrícola y apícola",
+   "cartel": "finca_apicola",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "finca_turistica",
+   "retorno": "natural",
+   "nombre": "Finca agrícola y turística",
+   "cartel": "finca_turistica",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "finca_educacion",
+   "retorno": "natural",
+   "nombre": "Finca agrícola y educación",
+   "cartel": "finca_educacion",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "finca_bodega",
+   "retorno": "natural",
+   "nombre": "Finca agrícola y bodega",
+   "cartel": "finca_bodega",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "certificacion",
+   "retorno": "natural",
+   "nombre": "Certificación regenerativa",
+   "cartel": "certificacion",
+   "agrupa": true,
+   "sprite": "vida/proyectos/certificacion_regenerativa_tira.png"
+  },
+  {
+   "id": "restauracion",
+   "retorno": "natural",
+   "nombre": "Restauración en zona natural",
+   "cartel": "restauracion",
+   "agrupa": true,
+   "sprite": "vida/proyectos/replantacion_tira.png"
+  },
+  {
+   "id": "almendrehesa",
+   "retorno": "economico",
+   "nombre": "Almendrehesa",
+   "cartel": "almendrehesa",
+   "agrupa": false,
+   "sprite": "vida/proyectos/almendrehesa_tira.png"
+  },
+  {
+   "id": "habitat",
+   "retorno": "economico",
+   "nombre": "Hábitat",
+   "cartel": "habitat",
+   "agrupa": false,
+   "sprite": "vida/proyectos/habitat_almazara.png"
+  },
+  {
+   "id": "procesamiento",
+   "retorno": "economico",
+   "nombre": "Centro de procesamiento",
+   "cartel": "centro_procesamiento",
+   "agrupa": false,
+   "sprite": "vida/proyectos/centro_procesamiento.png"
+  },
+  {
+   "id": "empresa",
+   "retorno": "economico",
+   "nombre": "Empresa asociada",
+   "cartel": "empresa_asociada",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "alvelal8000",
+   "retorno": "inspiracion",
+   "nombre": "AlVelAl 8000",
+   "cartel": "alvelal_8000",
+   "agrupa": false,
+   "sprite": "vida/proyectos/alvelal_8000_indalo_lavandas.png"
+  },
+  {
+   "id": "estraperlo",
+   "retorno": "inspiracion",
+   "nombre": "Rutas del Estraperlo",
+   "cartel": "ruta_estraperlo",
+   "agrupa": false,
+   "sprite": "vida/animados/ruta_estraperlo_fila_tira.png"
+  },
+  {
+   "id": "orgullo_rural",
+   "retorno": "inspiracion",
+   "nombre": "Festival del Orgullo Rural",
+   "cartel": "festival_orgullo_rural",
+   "agrupa": false,
+   "sprite": "vida/proyectos/festival_orgullo_rural_tira.png"
+  },
+  {
+   "id": "coloquios",
+   "retorno": "inspiracion",
+   "nombre": "Coloquios",
+   "cartel": "coloquios",
+   "agrupa": true,
+   "sprite": "vida/proyectos/coloquios_tira.png"
+  },
+  {
+   "id": "regeneracion",
+   "retorno": "inspiracion",
+   "nombre": "Festival Re-generación",
+   "cartel": "festival_regeneracion",
+   "agrupa": false,
+   "sprite": "vida/proyectos/festival_regeneracion_tira.png"
+  },
+  {
+   "id": "cortijos_film",
+   "retorno": "inspiracion",
+   "nombre": "Cortijos Film Festival",
+   "cartel": "cortijos_film",
+   "agrupa": false,
+   "sprite": "vida/proyectos/festival_cortijos_film_tira.png"
+  },
+  {
+   "id": "paisajes_sonoros",
+   "retorno": "inspiracion",
+   "nombre": "Paisajes sonoros de la resiliencia",
+   "cartel": "paisajes_sonoros",
+   "agrupa": false,
+   "sprite": "vida/proyectos/festival_paisajes_sonoros_tira.png"
+  },
+  {
+   "id": "centro_interpretacion",
+   "retorno": "inspiracion",
+   "nombre": "Centro de interpretación",
+   "cartel": "centro_interpretacion",
+   "agrupa": false,
+   "sprite": "vida/proyectos/centro_interpretacion_chirivel.png"
+  },
+  {
+   "id": "maquinaria",
+   "retorno": "social",
+   "nombre": "Banco de maquinaria",
+   "cartel": "banco_maquinaria",
+   "agrupa": false,
+   "sprite": "vida/proyectos/banco_de_maquinaria_tira.png"
+  },
+  {
+   "id": "alianza_educacion",
+   "retorno": "social",
+   "nombre": "Alianza de educación regenerativa",
+   "cartel": "alianza_educacion",
+   "agrupa": true,
+   "sprite": "vida/proyectos/alianza_educacion_tira.png"
+  },
+  {
+   "id": "manifiesto",
+   "retorno": "social",
+   "nombre": "Manifiesto territorio regenerativo",
+   "cartel": "manifiesto",
+   "agrupa": true,
+   "sprite": "vida/proyectos/manifiesto_tira.png"
+  },
+  {
+   "id": "cursos",
+   "retorno": "social",
+   "nombre": "Cursos y talleres",
+   "cartel": "cursos",
+   "agrupa": true,
+   "sprite": "vida/proyectos/cursos_y_talleres_tira.png"
+  },
+  {
+   "id": "socio",
+   "retorno": "social",
+   "nombre": "Socio o socia sin finca",
+   "cartel": "socio_sin_finca",
+   "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "plantacion",
+   "retorno": "noticias",
+   "nombre": "Plantación",
+   "cartel": "plantacion",
+   "agrupa": false,
+   "sprite": null
+  },
+  {
+   "id": "jornada",
+   "retorno": "noticias",
+   "nombre": "Jornada",
+   "cartel": "jornada",
+   "agrupa": false,
+   "sprite": null
+  },
+  {
+   "id": "evento",
+   "retorno": "noticias",
+   "nombre": "Evento",
+   "cartel": "evento",
+   "agrupa": false,
+   "sprite": null
+  }
+ ],
+ "proyectos_a_categoria": {
+  "_nota": "Palabras del título de un proyecto antiguo → categoría. Si no casa ninguna, se usa su primer retorno.",
+  "festival": "orgullo_rural",
+  "orgullo": "orgullo_rural",
+  "re-generaci": "regeneracion",
+  "cortijos": "cortijos_film",
+  "film": "cortijos_film",
+  "sonoro": "paisajes_sonoros",
+  "coloquio": "coloquios",
+  "8000": "alvelal8000",
+  "estraperlo": "estraperlo",
+  "maquinaria": "maquinaria",
+  "almendrehesa": "almendrehesa",
+  "habitat": "habitat",
+  "hábitat": "habitat",
+  "procesamiento": "procesamiento",
+  "certificaci": "certificacion",
+  "curso": "cursos",
+  "taller": "cursos",
+  "alianza": "alianza_educacion",
+  "escuela": "alianza_educacion",
+  "colegio": "alianza_educacion",
+  "manifiesto": "manifiesto",
+  "interpretaci": "centro_interpretacion",
+  "restauraci": "restauracion",
+  "plantaci": "restauracion",
+  "reforest": "restauracion"
+ },
+ "por_retorno": {
+  "natural": "restauracion",
+  "economico": "empresa",
+  "social": "cursos",
+  "inspiracion": "coloquios"
+ }
+}
