@@ -1403,7 +1403,9 @@
     "tabMap": "On the map",
     "toFill": "To be filled",
     "milestones": "Milestones",
-    "zonesHint": "Tap a zone to see it on the map."
+    "zonesHint": "Tap a zone to see it on the map.",
+    "example": "example",
+    "verify": "location to be confirmed"
   },
   "panelMapa": {
     "intro": "What shows on the territory map: the four goal bars and the legend points. News shows on the map if you give it a place when publishing it in 'Notices'.",

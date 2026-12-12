@@ -1,5 +1,5 @@
 {
- "_nota": "Indicadores de cada retorno. valor null = por rellenar. Los hitos salvo los de árboles son provisionales: cámbialos aquí.",
+ "_nota": "Indicadores de cada retorno. 'ejemplo': true = valor de ejemplo, cámbialo por el real y quita la marca. Los hitos salvo los de árboles son de ejemplo.",
  "retornos": [
   {
    "id": "natural",
@@ -77,14 +77,15 @@
      "id": "balsas",
      "nombre": "Balsas o charcas de biodiversidad",
      "unidad": "balsas",
-     "valor": null,
+     "valor": 34,
      "hitos": [
       10,
       25,
       50,
       100
      ],
-     "icono": "restauracion"
+     "icono": "restauracion",
+     "ejemplo": true
     },
     {
      "id": "suelos",
@@ -264,14 +265,15 @@
      "id": "cursos",
      "nombre": "Cursos impartidos",
      "unidad": "cursos",
-     "valor": null,
+     "valor": 48,
      "hitos": [
       10,
       25,
       50,
       100
      ],
-     "icono": "cursos"
+     "icono": "cursos",
+     "ejemplo": true
     }
    ]
   },
@@ -299,40 +301,43 @@
      "id": "festivales",
      "nombre": "Festivales celebrados",
      "unidad": "festivales",
-     "valor": null,
+     "valor": 12,
      "hitos": [
       5,
       10,
       25,
       50
      ],
-     "icono": "regeneracion"
+     "icono": "regeneracion",
+     "ejemplo": true
     },
     {
      "id": "coloquios",
      "nombre": "Coloquios",
      "unidad": "coloquios",
-     "valor": null,
+     "valor": 20,
      "hitos": [
       5,
       10,
       25,
       50
      ],
-     "icono": "coloquios"
+     "icono": "coloquios",
+     "ejemplo": true
     },
     {
      "id": "alvelal8000",
      "nombre": "Participantes en AlVelAl 8000",
      "unidad": "personas",
-     "valor": null,
+     "valor": 650,
      "hitos": [
       100,
       250,
       500,
       1000
      ],
-     "icono": "alvelal8000"
+     "icono": "alvelal8000",
+     "ejemplo": true
     }
    ]
   }

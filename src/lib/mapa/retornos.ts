@@ -23,6 +23,8 @@ export type Indicador = {
   icono: string;
   principal?: boolean;
   corto?: string | null;
+  /** Valor de ejemplo, pendiente del dato real. */
+  ejemplo?: boolean;
 };
 export type RetornoData = { id: RetornoId; nombre: string; color: string; indicadores: Indicador[] };
 

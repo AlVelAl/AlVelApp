@@ -8,6 +8,7 @@ import { insideTerritory, project } from "./mapa/projection";
 import MUNIS from "./mapa/municipios.json";
 import DEMO_POINTS from "./mapa/demo-puntos.json";
 import CATS from "@data/mapa/categorias.json";
+import { DESTACADOS_FIJOS, EMPRESAS_MAPA, SPRITES_POR_CATEGORIA } from "./mapa/datos";
 import type { MapGoal, MapPoint, Retorno } from "./types";
 
 /**
@@ -35,6 +36,12 @@ export type MapItem = {
   fresh: boolean;
   /** Noticias: hasta cuándo sale en el mapa (AAAA-MM-DD). Pasada la fecha, desaparece. */
   until: string | null;
+  /** Dibujo especial de AlVelAl (ruta dentro de public/art/mapa/sprites), si lo tiene. */
+  sprite: string | null;
+  /** Cartel distinto al de su categoría. */
+  cartel: string | null;
+  /** La ubicación está por confirmar. */
+  verify: boolean;
 };
 
 export type MapAvatar = { id: string; name: string; avatar: string; x: number; y: number; place: string };
@@ -142,7 +149,7 @@ function place(id: string, name: string, avatar: string | null, muni: string | n
 
 function item(
   key: string, kind: MapKindId, title: string, summary: string | null, lat: number, lng: number,
-  href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean; until?: string | null; retorno?: Retorno | null } = {},
+  href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean; until?: string | null; retorno?: Retorno | null; sprite?: string | null; cartel?: string | null; verify?: boolean } = {},
 ): MapItem {
   const k = KIND_BY_ID[kind];
   const ph = photoFor(k.photo);
@@ -154,6 +161,7 @@ function item(
     photoPage: own ? null : ph?.page ?? null,
     photoCaption: own ? null : ph?.caption ?? null,
     place: opts.place ?? null, date: opts.date ?? null, fresh: Boolean(opts.fresh), until: opts.until ?? null,
+    sprite: opts.sprite ?? null, cartel: opts.cartel ?? null, verify: Boolean(opts.verify),
   };
 }
 
@@ -208,8 +216,26 @@ export async function getMapItems(): Promise<MapItem[]> {
       photo: c.photos?.[0] ?? null, place: m.name,
     }));
   }
+  // Empresas asociadas y proyectos fijos de data/mapa (los fijos sustituyen a los puntos de su categoría)
+  const fijos = new Set(DESTACADOS_FIJOS.map((d) => d.categoria));
+  const all = out.filter((i) => !fijos.has(i.kind));
+  for (const d of [...DESTACADOS_FIJOS, ...EMPRESAS_MAPA]) {
+    if (d.lat == null || d.lon == null || !isMapKind(d.categoria)) continue;
+    const m = muniCoords(d.municipio);
+    all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, d.enlace ?? "/mapa", {
+      photo: d.foto, place: m?.name ?? null, sprite: d.sprite, cartel: d.cartel ?? null, verify: d.verificar_ubicacion,
+    }));
+  }
+  // Dibujo por categoría (p. ej. replantación solo en 5 puntos; el resto, con cartel)
+  const used: Record<string, number> = {};
+  for (const i of all) {
+    const sp = SPRITES_POR_CATEGORIA[i.kind];
+    if (!sp || i.sprite || i.until) continue;
+    used[i.kind] = (used[i.kind] ?? 0) + 1;
+    if (sp.max == null || used[i.kind] <= sp.max) i.sprite = sp.sprite;
+  }
   // Solo lo que cae en el territorio (o muy cerca)
-  return out.filter((i) => i.x > -20 && i.y > -20);
+  return all.filter((i) => i.x > -20 && i.y > -20);
 }
 
 export { insideTerritory };

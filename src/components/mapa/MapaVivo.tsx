@@ -290,7 +290,7 @@ export function MapaVivo({
                 style={{ transform: `scale(${k / s})`, transformOrigin: "bottom center", left: -10, top: -25, width: 19, height: 25 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cartel(i.kind)} alt="" width={19} height={25} draggable={false}
+                <img src={cartel(i.cartel ?? i.kind)} alt="" width={19} height={25} draggable={false}
                   className={`px-img pixelated block ${active ? "brightness-110" : ""}`} />
               </button>
             </span>
@@ -512,7 +512,7 @@ function Objetivo({ ind, color }: { ind: Indicador; color: string }) {
       <img src={cartelSinPoste(ind.icono)} alt="" width={19} height={19} className="px-img pixelated mt-0.5 h-[19px] w-[19px] shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-bold leading-tight">{ind.nombre}</span>
+          <span className="text-[13px] font-bold leading-tight">{ind.nombre}{ind.ejemplo ? <span className="ml-1 text-[11px] font-normal opacity-60">({t("example")})</span> : null}</span>
           <span className="px-font shrink-0 text-[18px] leading-none" style={{ color: v == null ? undefined : INK, opacity: v == null ? 0.5 : 1 }}>
             {v == null ? t("toFill") : cifra(v, ind.unidad)}
           </span>
@@ -624,12 +624,16 @@ function ItemCard({ item, info, photoOk, setPhotoOk, onFocus }: {
           <span className="text-[12px] font-bold" style={{ color }}>{g === "noticias" ? t("news") : t("retorno", { r: t(`layer.${g}`) })}</span>
         </div>
         <p className="font-bold leading-snug">{item.title}</p>
-        {item.place ? <p className="text-[13px] opacity-75">{item.place}</p> : null}
+        {item.place ? <p className="text-[13px] opacity-75">{item.place}{item.verify ? ` · ${t("verify")}` : ""}</p> : null}
         <p className="text-[14px] leading-snug">{item.summary || info?.about}</p>
         <div className="mt-1 flex items-center gap-2">
-          <Link href={item.href} className="px-btn flex h-9 flex-1 items-center justify-center px-3 font-bold text-[#faf4e4]" style={{ background: color }}>
-            {t("more")}
-          </Link>
+          {item.href.startsWith("http") ? (
+            <a href={item.href} target="_blank" rel="noreferrer" className="px-btn flex h-9 flex-1 items-center justify-center px-3 font-bold text-[#faf4e4]" style={{ background: color }}>{t("more")}</a>
+          ) : item.href !== "/mapa" ? (
+            <Link href={item.href} className="px-btn flex h-9 flex-1 items-center justify-center px-3 font-bold text-[#faf4e4]" style={{ background: color }}>
+              {t("more")}
+            </Link>
+          ) : <span className="flex-1" />}
           <button type="button" onClick={onFocus} className="px-btn flex h-9 items-center px-3 text-[14px] font-bold">{t("zoomHere")}</button>
         </div>
       </div>
