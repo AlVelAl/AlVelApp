@@ -65,3 +65,23 @@ export function townXY(name: string, lat: number, lng: number): { x: number; y: 
 export function hasTown(name: string): boolean {
   return Object.keys(TOWNS).length === 0 || name in TOWNS;
 }
+
+/** Como project(), pero si el punto cae justo fuera del territorio dibujado toma la altura de la
+ *  casilla buena más cercana (para líneas: carreteras, parques, comarcas), así no hacen picos. */
+export function projectLine(lat: number, lng: number): { x: number; y: number } {
+  const { gx, gy } = ground(lat, lng);
+  let L = levelAt(gx, gy);
+  if (L < 0) {
+    const c0 = Math.floor(gx / G.k), r0 = Math.floor(gy / G.k);
+    let best = Infinity;
+    for (let rad = 1; rad <= 12 && best === Infinity; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+        const l = levelAt((c0 + dc + 0.5) * G.k, (r0 + dr + 0.5) * G.k);
+        const d = dr * dr + dc * dc;
+        if (l >= 0 && d < best) { best = d; L = l; }
+      }
+    }
+  }
+  return { x: gx + P.mx, y: gy + P.rt - Math.max(0, L) * P.lp };
+}

@@ -1,13 +1,15 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MapaVivo, type KindInfo, type MapComarca, type MapPlace, type MapTown } from "@/components/mapa/MapaVivo";
+import { MapaVivo, type KindInfo, type MapComarca, type MapPark, type MapPlace, type MapRoad, type MapTown } from "@/components/mapa/MapaVivo";
 import { getMapAvatars, getMapItems } from "@/lib/data-mapa";
 import { mapaPixel, mapaTexto } from "@/lib/mapa/fonts";
 import { MAP_KINDS } from "@/lib/mapa/kinds";
 import { photoFor } from "@/lib/mapa/photos";
-import { MAP_H, MAP_W, hasTown, project, townXY } from "@/lib/mapa/projection";
-import { PLACES, ROADS } from "@/lib/mapa/geo";
+import { MAP_H, MAP_W, hasTown, project, projectLine, townXY } from "@/lib/mapa/projection";
+import { PLACES } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
 import COMARCAS from "@data/mapa/comarcas.json";
+import CARRETERAS from "@data/mapa/carreteras.geojson.json";
+import PARQUES from "@data/mapa/parques.geojson.json";
 import { demoMunicipalities } from "@/lib/demo/municipalities";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -25,19 +27,16 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
     MAP_KINDS.map((k) => [k.id, { name: k.name[lang], about: k.about[lang], retorno: k.retorno, photo: photoFor(k.photo) }]),
   );
   const towns: MapTown[] = MUNIS.filter((m) => hasTown(m.name)).map((m) => ({ name: m.name, size: m.size, ...townXY(m.name, m.lat, m.lng) }));
-  const roads = ROADS.map((r) => {
-    // puntos cada ~1 km para que los coches sigan el relieve
-    const out: { x: number; y: number }[] = [];
-    for (let i = 0; i < r.length - 1; i++) {
-      const [la1, ln1] = r[i], [la2, ln2] = r[i + 1];
-      const n = Math.max(1, Math.round(Math.hypot(la2 - la1, (ln2 - ln1) * 0.8) / 0.01));
-      for (let k = 0; k < n; k++) out.push(project(la1 + ((la2 - la1) * k) / n, ln1 + ((ln2 - ln1) * k) / n));
-    }
-    const [la, ln] = r[r.length - 1];
-    out.push(project(la, ln));
-    return out.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }));
+  // Carreteras de OpenStreetMap, ya en píxeles del mapa: «x,y x,y …» por tramo
+  const pts = (l: number[][]) => l.map(([ln, la]) => { const q = projectLine(la, ln); return `${Math.round(q.x)},${Math.round(q.y)}`; }).join(" ");
+  const roads: MapRoad[] = CARRETERAS.features.map((f) => ({ t: f.properties.tipo as MapRoad["t"], p: pts(f.geometry.coordinates) }));
+  const parks: MapPark[] = PARQUES.features.map((f) => {
+    const polys = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as number[][][][];
+    const d = polys.map((poly) => poly.map((ring) => `M${pts(ring).replace(/ /g, "L")}Z`).join("")).join("");
+    const e = project(f.properties.etiqueta[0], f.properties.etiqueta[1]);
+    return { name: f.properties.corto, d, x: Math.round(e.x), y: Math.round(e.y) };
   });
-  const places: MapPlace[] = PLACES.map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
+  const places: MapPlace[] = PLACES.filter((p) => !["maria", "baza", "castril", "nevada"].includes(p.key)).map((p) => ({ key: p.key, name: p.name[lang], about: p.about[lang], big: p.big, photo: photoFor(p.photo), ...project(p.lat, p.lng) }));
   // Comarcas: límites (IGN) y a qué comarca va cada punto (la del municipio más cercano)
   const slugC = (n: string) => COMARCAS.comarcas.find((c) => c.nombre === n)?.id ?? "";
   const comOfMuni = Object.fromEntries(demoMunicipalities.map((m) => [m.id, slugC(m.comarca)]));
@@ -52,7 +51,7 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
     const ctr = project(c.centro[0], c.centro[1]);
     return {
       id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y),
-      lines: c.lineas.map((l) => l.map(([la, ln]) => { const q = project(la, ln); return [r1(q.x), r1(q.y)] as [number, number]; })),
+      lines: c.lineas.map((l) => l.map(([la, ln]) => { const q = projectLine(la, ln); return [r1(q.x), r1(q.y)] as [number, number]; })),
     };
   });
   const round = <T extends { x: number; y: number }>(o: T) => ({ ...o, x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
@@ -70,6 +69,7 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
       avatars={avatars.map(round)}
       towns={towns.map(round)}
       roads={roads}
+      parks={parks}
       places={places.map(round)}
     />
   );

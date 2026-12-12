@@ -29,6 +29,8 @@ export type KindInfo = {
 };
 export type MapPlace = { key: string; name: string; about: string; x: number; y: number; photo: KindInfo["photo"]; big: boolean };
 export type MapTown = { name: string; x: number; y: number; size: number };
+export type MapRoad = { t: "autovia" | "principal" | "secundaria"; p: string };
+export type MapPark = { name: string; d: string; x: number; y: number };
 export type MapComarca = { id: string; name: string; x: number; y: number; lines: [number, number][][] };
 type Pin = MapItem & { com?: string };
 /** Lo que se pinta: un punto suelto o una burbuja con varios. */
@@ -69,9 +71,10 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, roads, places, comarcas, title, credits, fontClass,
+  width, height, items, kinds, avatars, towns, roads, parks, places, comarcas, title, credits, fontClass,
 }: {
   comarcas: MapComarca[];
+  parks: MapPark[];
   title: string;
   credits: string;
   fontClass?: string;
@@ -81,7 +84,7 @@ export function MapaVivo({
   kinds: Record<string, KindInfo>;
   avatars: MapAvatar[];
   towns: MapTown[];
-  roads: { x: number; y: number }[][];
+  roads: MapRoad[];
   places: MapPlace[];
 }) {
   const t = useTranslations("mapa");
@@ -196,7 +199,24 @@ export function MapaVivo({
   }, [zoomAt]);
 
   // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
-  void avatars; void roads;
+  void avatars;
+
+  // Carreteras y parques: los trazos se calculan una vez; al mover el mapa solo cambia la transformación
+  const roadEls = useMemo(() => {
+    const W = { autovia: [6, 4], principal: [5, 3], secundaria: [3, 2] } as const;
+    const layer = (t: MapRoad["t"], what: "borde" | "asfalto" | "centro") => roads.filter((r) => r.t === t).map((r, k) => (
+      <polyline key={`${t}${what}${k}`} points={r.p} fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="square"
+        stroke={what === "borde" ? (t === "secundaria" ? "#b09a7c" : "#6c6a74") : what === "asfalto" ? (t === "secundaria" ? "#e4d4b0" : "#8c8a94") : "#f0e8c8"}
+        strokeWidth={what === "centro" ? 1 : W[t][what === "borde" ? 0 : 1]} strokeDasharray={what === "centro" ? "4 4" : undefined} />
+    ));
+    return {
+      main: [...layer("principal", "borde"), ...layer("autovia", "borde"), ...layer("principal", "asfalto"), ...layer("autovia", "asfalto"), ...layer("autovia", "centro")],
+      sec: [...layer("secundaria", "borde"), ...layer("secundaria", "asfalto")],
+    };
+  }, [roads]);
+  const parkEls = useMemo(() => parks.map((p) => (
+    <path key={p.name} d={p.d} fill="url(#trama-parque)" stroke="#2f5a1c" strokeOpacity={0.8} strokeWidth={2} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
+  )), [parks]);
 
   // ---------- retornos, categorías y noticias ----------
   const visible = useMemo(() => items.filter((i) => !hidden.has(i.kind)), [items, hidden]);
@@ -315,6 +335,21 @@ export function MapaVivo({
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
       </div>
+      {/* Parques (trama suave) y carreteras (cintas de asfalto), desde Z1 */}
+      {zl >= 1 ? (
+        <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden shapeRendering="crispEdges">
+          <defs>
+            <pattern id="trama-parque" patternUnits="userSpaceOnUse" width={8 / s} height={8 / s} patternTransform="rotate(45)">
+              <rect width={2 / s} height={8 / s} fill="#2f5a1c" fillOpacity={0.3} />
+            </pattern>
+          </defs>
+          <g transform={`translate(${view.x} ${view.y}) scale(${s})`}>
+            {parkEls}
+            {zl === 2 ? roadEls.sec : null}
+            {roadEls.main}
+          </g>
+        </svg>
+      ) : null}
       {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
       {zl === 0 ? (
         <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
@@ -335,6 +370,14 @@ export function MapaVivo({
           <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
             <span className="px-font block whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]"
               style={{ transform: `scale(${1 / s}) translate(-50%, -160%)`, transformOrigin: "0 0" }}>{c.name}</span>
+          </span>
+        )) : null}
+
+        {/* Parques: nombre en cursiva (desde Z1) */}
+        {zl >= 1 ? parks.map((p) => (
+          <span key={p.name} className="pointer-events-none absolute" style={{ left: p.x, top: p.y }}>
+            <span className="block whitespace-nowrap text-[14px] font-bold italic leading-none text-[#3f6a2a] [text-shadow:1px_1px_0_#faf4e4,-1px_1px_0_#faf4e4,1px_-1px_0_#faf4e4,-1px_-1px_0_#faf4e4]"
+              style={{ transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>{p.name}</span>
           </span>
         )) : null}
 

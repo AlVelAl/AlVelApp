@@ -55,6 +55,9 @@ const comarcas = [...new Set(raw.map((m) => m.comarca))].map((nombre) => {
     lineas: mesh.coordinates.map((line) => line.map(([lng, lat]) => [r5(lat), r5(lng)])),
   };
 });
+// Contorno de todo el territorio (para recortar carreteras y demás)
+const todo = topo.merge(T, geoms.filter((g) => comOf.has(g)));
+fs.writeFileSync(new URL("../../scripts/art/mapa-datos/territorio-ign.geojson", import.meta.url), JSON.stringify({ type: "Feature", properties: {}, geometry: todo }));
 fs.writeFileSync(new URL("../../data/mapa/comarcas.json", import.meta.url),
   JSON.stringify({ _nota: "Límites de comarca a partir de los términos municipales del IGN (es-atlas, CC-BY 4.0). Generado con scripts/art/mapa_comarcas.mjs.", comarcas }));
 for (const c of comarcas) console.log(c.nombre, c.municipios, "municipios,", c.lineas.length, "líneas", c.centro);
