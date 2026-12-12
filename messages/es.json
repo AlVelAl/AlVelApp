@@ -1395,6 +1395,8 @@
     "returnName": "Retorno {r}",
     "allReturns": "Todos",
     "news": "Noticias",
+    "comarcaMunis": "{n} municipios",
+    "comarcaZoom": "Acércate para descubrir más",
     "newsCount": "Noticias: {n} activas",
     "newsEmpty": "Ahora mismo no hay jornadas, eventos ni plantaciones con lugar.",
     "newsHelp": "Salen aquí las noticias que el equipo publica en Avisos con un lugar. Desaparecen del mapa cuando pasa su fecha.",

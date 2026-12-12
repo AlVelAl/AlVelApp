@@ -121,3 +121,45 @@ export function casillaLibre(S: Suelo, i0: number, j0: number, ocupadas: Set<num
   }
   return null;
 }
+
+/** Bloque de 2 × 2 casillas llanas a la misma altura, libre y lejos de los pueblos, para un dibujo a ×2.
+ *  Primero se busca uno sin árboles ni casas delante (que no lo tapen); si no hay, cualquiera. */
+export function bloqueLibre(S: Suelo, i0: number, j0: number, ocupadas: Set<number>, radio = 16) {
+  const lejos = (i: number, j: number) => {
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+      if (dentro(i + a, j + b) && S.typ[idx(i + a, j + b)] === T.PUEBLO) return false;
+    }
+    return true;
+  };
+  const TAPA = new Set<number>([T.MONTE, T.CULTIVO, T.PUEBLO]);
+  const ok = (i: number, j: number, estricto: boolean) => {
+    if (!dentro(i, j) || !dentro(i + 3, j + 3)) return false;
+    const lv = S.lev[idx(i, j)];
+    for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) if (ocupadas.has(idx(i + a, j + b))) return false;
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+      const k = idx(i + a, j + b);
+      if (S.typ[k] !== T.LLANO || S.lev[k] !== lv || !lejos(i + a, j + b)) return false;
+    }
+    if (estricto) {
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+        if (a < 2 && b < 2) continue;
+        if (TAPA.has(S.typ[idx(i + a, j + b)])) return false;
+      }
+    }
+    return true;
+  };
+  for (const estricto of [true, false]) {
+    for (let r = 0; r <= radio; r++) {
+      let best: { i: number; j: number; d: number } | null = null;
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+        const i = i0 + a, j = j0 + b;
+        if (!ok(i, j, estricto)) continue;
+        const d = a * a + b * b;
+        if (!best || d < best.d) best = { i, j, d };
+      }
+      if (best) return best;
+    }
+  }
+  return null;
+}

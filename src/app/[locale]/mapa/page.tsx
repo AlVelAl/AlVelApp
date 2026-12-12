@@ -9,6 +9,7 @@ import { PLACES } from "@/lib/mapa/geo";
 import MUNIS from "@/lib/mapa/municipios.json";
 import COMARCAS from "@data/mapa/comarcas.json";
 import BORDES from "@data/mapa/comarcas-bordes.json";
+import RESUMEN_COMARCAS from "@data/mapa/comarcas-resumen.json";
 import PARQUES from "@data/mapa/parques.geojson.json";
 import { demoMunicipalities } from "@/lib/demo/municipalities";
 import { HITOS_TERRITORIO, RUTAS_MAPA } from "@/lib/mapa/datos";
@@ -48,7 +49,8 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
   const CEN = BORDES.centros as Record<string, number[]>;
   const comarcas: MapComarca[] = COMARCAS.comarcas.map((c) => {
     const ctr = CEN[c.id] ? { x: CEN[c.id][0], y: CEN[c.id][1] } : project(c.centro[0], c.centro[1]);
-    return { id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y) };
+    const resumen = (RESUMEN_COMARCAS.resumen as Record<string, string>)[c.id] ?? "";
+    return { id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y), municipios: c.municipios, resumen };
   });
   const borders = BORDES.lineas as unknown as [number, number][][];
   // Hitos del territorio, cárcavas del Geoparque y rutas animadas

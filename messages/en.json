@@ -1395,6 +1395,8 @@
     "returnName": "{r} return",
     "allReturns": "All",
     "news": "News",
+    "comarcaMunis": "{n} municipalities",
+    "comarcaZoom": "Zoom in to discover more",
     "newsCount": "News: {n} active",
     "newsEmpty": "No field days, events or plantings with a place right now.",
     "newsHelp": "News published in Notices with a place show here. They leave the map once their date has passed.",

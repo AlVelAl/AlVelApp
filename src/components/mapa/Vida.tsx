@@ -4,7 +4,7 @@ import { ANIMS, SP } from "./sprites";
 import ANIMADAS from "../../../public/art/mapa/sprites/animadas/animadas.json";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
-  T, NI, NJ, cargarSuelo, casillaDe, casillaLibre as casillaLibreIn, centro, cima, dentro, idx, prof, profundidadEn, type Suelo,
+  T, NI, NJ, cargarSuelo, casillaDe, bloqueLibre, centro, cima, dentro, idx, prof, profundidadEn, type Suelo,
 } from "@/lib/mapa/suelo";
 
 /**
@@ -17,25 +17,34 @@ import {
  * (árboles, casas) lo tapa, gracias a la profundidad de cada píxel que guarda el mapa.
  */
 
-export type Fijo = { key: string; src: string; x: number; y: number; d: number; dim?: boolean };
+export type Fijo = { key: string; src: string; x: number; y: number; d: number; dim?: boolean; sc?: number };
 export type RutaVida = { id: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
 
 type View = { s: number; x: number; y: number };
 type Ent = {
   k: "veh" | "per" | "cab" | "trac" | "quieto";
   src: string; srcL: string; sc: number;
-  x: number; y: number; left: boolean; d: number;
+  x: number; y: number; left: boolean; up: boolean; d: number;
   // casilla y movimiento
   i: number; j: number; from: number; to: number; t: number; speed: number;
   hx: number; hy: number; tx: number; ty: number; wait: number; home: [number, number]; axis: number; ph: number;
+  /** cabras: 0 andando, 1 parada, 2 agachando, 3 comiendo, 4 levantando, 5 cabeza alta un rato */
+  fase: number;
 };
+
+/** Vista según hacia dónde va: bajando a la derecha (la de siempre), bajando a la izquierda, o subiendo de espaldas. */
+function vista(src: string, left: boolean, up: boolean) {
+  const n = up ? (left ? `${src}_hacia_atras` : `${src}_hacia_atras_izquierda`) : left ? `${src}_hacia_izquierda` : src;
+  if (ANIMS[n]) return n;
+  return left && ANIMS[`${src}_hacia_izquierda`] ? `${src}_hacia_izquierda` : src;
+}
 
 const ESC = 2;                      // los que se mueven: a ×2 (el grano del mapa)
 const MIN_S_VIDA = 0.1;             // por debajo no se ven (demasiado pequeños)
 const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -1], 8: [0, 1] };
 const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
 const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
-const VEL: Record<number, number> = { [T.AUTOVIA]: 95, [T.ROTONDA]: 45, [T.CARRETERA]: 60, [T.LOCAL]: 45, [T.CAMINO]: 18 };
+const VEL: Record<number, number> = { [T.AUTOVIA]: 160, [T.ROTONDA]: 70, [T.CARRETERA]: 100, [T.LOCAL]: 75, [T.CAMINO]: 30 };
 /** Las baldosas animadas van más despacio que su tira original. */
 const LENTO_ANIMADAS = 2.2;
 const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL, T.GEOPARQUE]);
@@ -178,8 +187,8 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       }
       portals = portals.filter(([i, j]) => ROAD.has(s0.typ[idx(i, j)]));
       const base = (k: Ent["k"], src: string, sc = ESC): Ent => ({
-        k, src, srcL: `${src}_hacia_izquierda`, sc, x: 0, y: 0, left: false, d: 0, i: 0, j: 0, from: 0, to: 0, t: 0, speed: 1,
-        hx: 0, hy: 0, tx: 0, ty: 0, wait: 0, home: [0, 0], axis: 0, ph: R() * 10,
+        k, src, srcL: `${src}_hacia_izquierda`, sc, x: 0, y: 0, left: false, up: false, d: 0, i: 0, j: 0, from: 0, to: 0, t: 0, speed: 1,
+        hx: 0, hy: 0, tx: 0, ty: 0, wait: 0, home: [0, 0], axis: 0, ph: R() * 10, fase: 0,
       });
       const pick = <X,>(a: X[]) => a[Math.floor(R() * a.length)];
       // vehículos repartidos por la red
@@ -258,8 +267,8 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       // por su carril (a la derecha)
       const lane = t === T.CAMINO ? 0 : 9;
       e.x = x0 + dx * f - (dy / n) * lane; e.y = y0 + dy * f + (dx / n) * lane;
-      // el dibujo «derecha» va en el eje NO–SE y el «izquierda» en el eje NE–SO: se elige por el eje, nunca de lado
-      if (Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5) e.left = dx * dy < 0;
+      // cuatro vistas: bajando a la derecha o a la izquierda, y subiendo (de espaldas) a un lado u otro
+      if (Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5) { e.left = dx < 0; e.up = dy < 0; }
       e.d = prof(e.i, e.j) + 2;
     };
     const paseo = (e: Ent, dt: number, ok: (t: number) => boolean, radio: number) => {
@@ -285,6 +294,25 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       const st = Math.min(n, e.speed * dt);
       e.x += (dx / n) * st; e.y += (dy / n) * st;
       if (Math.abs(dx) > 0.3) e.left = dx < 0;
+      if (Math.abs(dy) > 0.3) e.up = dy < 0;
+    };
+    const MONTE_OK = (t: number) => t === T.MONTE || t === T.NIEVE;
+    const PAUSAS = [0, 0.4, 0.5, 2.5, 0.5, 2];
+    const mueveCab = (e: Ent, dt: number) => {
+      // andar · pararse · agachar la cabeza · comer · levantarla · un rato mirando · andar
+      if (e.fase > 0) {
+        e.wait -= dt;
+        if (e.wait > 0) return;
+        e.fase = (e.fase + 1) % 6;
+        e.wait = PAUSAS[e.fase] * (0.7 + R() * 0.8);
+        return;
+      }
+      if (Math.hypot(e.tx - e.x, e.ty - e.y) < 1) {
+        e.wait = 0; paseo(e, 0, MONTE_OK, 5);       // la siguiente casilla del monte
+        e.wait = PAUSAS[1]; e.fase = 1;
+        return;
+      }
+      e.wait = 0; paseo(e, dt, MONTE_OK, 5);
     };
     const mueveTrac = (e: Ent, dt: number) => {
       // va y viene por 4 casillas de su parcela
@@ -299,7 +327,8 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       const lv = S!.lev[idx(i, j)];
       const c = cima(fi + 0.5 - 0.5, fj + 0.5 - 0.5, lv);
       const nx = c.x, ny = c.y + 40;
-      e.left = e.axis === 1;   // por el eje de la fila, nunca de lado
+      const sube = ph >= 1;   // de vuelta por la fila: de espaldas
+      e.up = sube; e.left = e.axis === 1 ? !sube : sube;
       e.x = nx; e.y = ny; e.i = i; e.j = j;
     };
 
@@ -307,21 +336,22 @@ export function Vida({ view, size, fijos, rutas, zl }: {
     const ctx = canvas.getContext("2d")!;
     const cache = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
     /** Dibujo quieto (o baldosa animada): su máscara de lo que tiene delante se guarda una vez por fotograma. */
-    const pintaFijo = (key: string, im: HTMLImageElement, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean) => {
-      if (!tapa) { ctx.drawImage(im, fr * fw, 0, fw, fh, mx, my, fw, fh); return; }
+    const pintaFijo = (key: string, im: HTMLImageElement, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean, sc = 1) => {
+      if (!tapa) { ctx.drawImage(im, fr * fw, 0, fw, fh, mx, my, fw * sc, fh * sc); return; }
+      const W = fw * sc, H = fh * sc;
       const ck = `${key}:${fr}`;
       let e = cache.get(ck);
       if (!e || !e.ok) {
         const c = e?.c ?? document.createElement("canvas");
-        c.width = fw; c.height = fh;
+        c.width = W; c.height = H;
         const g = c.getContext("2d")!;
         g.imageSmoothingEnabled = false;
-        g.clearRect(0, 0, fw, fh);
-        const ok = pintaTapado(g, im, fr * fw, 0, fw, fh, 0, 0, 1, 1e9, false);
+        g.clearRect(0, 0, W, H);
+        const ok = pintaTapado(g, im, fr * fw, 0, fw, fh, 0, 0, sc, 1e9, false);
         // borrar lo tapado, con las coordenadas del mapa
         let todo = ok;
         const ox = ((-Math.floor(mx)) % 4 + 4) % 4, oy = ((-Math.floor(my)) % 4 + 4) % 4;
-        for (let by = oy - 4; by < fh; by += 4) for (let bx = ox - 4; bx < fw; bx += 4) {
+        for (let by = oy - 4; by < H; by += 4) for (let bx = ox - 4; bx < W; bx += 4) {
           const z = profundidadEn(mx + bx + 2, my + by + 2);
           if (z < 0) { todo = false; continue; }
           if (z > d0) g.clearRect(bx, by, 4, 4);
@@ -372,7 +402,7 @@ export function Vida({ view, size, fijos, rutas, zl }: {
         for (const e of ents) {
           if (e.k === "veh") mueveVeh(e, dt);
           else if (e.k === "per") paseo(e, dt, (t) => PISABLE.has(t), 7);
-          else if (e.k === "cab") paseo(e, dt, (t) => t === T.MONTE || t === T.NIEVE, 5);
+          else if (e.k === "cab") mueveCab(e, dt);
           else if (e.k === "trac") mueveTrac(e, dt);
         }
       }
@@ -389,8 +419,9 @@ export function Vida({ view, size, fijos, rutas, zl }: {
           const fw = a ? a.frame_w : im.naturalWidth, fh = a ? a.frame_h : im.naturalHeight;
           const fr = a && !quieto ? Math.floor(now / a.ms_por_frame) % a.frames : 0;
           // el dibujo se apoya en la casilla: el borde de abajo, en el de la baldosa
-          const mx = f.x, my = f.y - fh;
-          draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa); ctx.globalAlpha = 1; } });
+          const sc = f.sc ?? 1;
+          const mx = f.x, my = f.y - fh * sc;
+          draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc); ctx.globalAlpha = 1; } });
         }
       }
       if (v.s >= MIN_S_VIDA && !quieto) {
@@ -405,12 +436,13 @@ export function Vida({ view, size, fijos, rutas, zl }: {
         if (S) {
           for (const e of ents) {
             if (!seVe(e.x, e.y)) continue;
-            const src = e.left && ANIMS[e.srcL] ? e.srcL : e.src;
+            const comiendo = e.k === "cab" && e.fase > 0;
+            const src = vista(comiendo ? "animados/cabra_montes_pastando" : e.src, e.left, e.up);
             const a = ANIMS[src];
             const im = img(tira(src));
             if (!a || !im) continue;
             const moving = e.k === "veh" || e.k === "trac" || e.k === "quieto" || (e.wait <= 0);
-            const fr = moving ? Math.floor((now + e.ph * 1000) / a.ms_por_frame) % a.frames : 0;
+            const fr = comiendo ? [0, 0, 1, 2, 1, 0][e.fase] : moving ? Math.floor((now + e.ph * 1000) / a.ms_por_frame) % a.frames : 0;
             if (e.k !== "veh") { const c = casillaDe(S, e.x, e.y); e.d = prof(c.i, c.j) + 2; }
             const w = a.frame_w * e.sc, h = a.frame_h * e.sc;
             const mx = Math.round(e.x - w / 2), my = Math.round(e.y - h + 2);
@@ -426,9 +458,9 @@ export function Vida({ view, size, fijos, rutas, zl }: {
             const f = Math.min(1, Math.max(0, (dd - acc[k - 1]) / ((acc[k] - acc[k - 1]) || 1)));
             const x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
             if (!seVe(x, y)) continue;
-            const left = back ? bx > ax : bx < ax;
-            const src = (left ? r.spriteLeft : r.sprite).replace(/^vida\//, "").replace(/_tira\.png$/, "");
-            const a = ANIMS[src], im = img(SP + (left ? r.spriteLeft : r.sprite));
+            const left = back ? bx > ax : bx < ax, up = back ? by > ay : by < ay;
+            const src = vista(r.sprite.replace(/^vida\//, "").replace(/_tira\.png$/, ""), left, up);
+            const a = ANIMS[src], im = img(tira(src));
             if (!a || !im) continue;
             const c = casillaDe(S, x, y), d = prof(c.i, c.j) + 2;
             const fr = Math.floor(now / a.ms_por_frame) % a.frames;
@@ -478,17 +510,20 @@ export function Vida({ view, size, fijos, rutas, zl }: {
 }
 
 /** Coloca los dibujos con forma de baldosa en una casilla llana y libre (fuera de pueblos y carreteras). */
-export function colocaFijos<X extends { key: string; x: number; y: number; src: string; dim?: boolean }>(S: Suelo, list: X[]) {
+export function colocaFijos<X extends { key: string; x: number; y: number; src: string; dim?: boolean; bloque?: [number, number, number] }>(S: Suelo, list: X[]) {
   const ocupadas = new Set<number>();
-  const out: (X & { fx: number; fy: number; d: number; cx: number; cy: number })[] = [];
+  const out: (X & { fx: number; fy: number; d: number; cx: number; cy: number; sc: number })[] = [];
   for (const it of list) {
     const c = casillaDe(S, it.x, it.y);
-    const best = (dentro(c.i, c.j) && casillaLibreIn(S, c.i, c.j, ocupadas)) || null;
+    // los hitos del territorio ya traen su sitio del mapa (2 × 2 casillas despejadas); el resto lo busca aquí
+    const fijo = it.bloque;
+    const best = fijo ? { i: fijo[0], j: fijo[1] } : (dentro(c.i, c.j) && bloqueLibre(S, c.i, c.j, ocupadas)) || null;
     if (!best) continue;
-    ocupadas.add(idx(best.i, best.j));
-    const top = cima(best.i, best.j, S.lev[idx(best.i, best.j)]);
-    // esquina de abajo a la izquierda de la baldosa (160 de ancho, 104 de alto con su bloque)
-    out.push({ ...it, fx: top.x - 80, fy: top.y + 104, d: prof(best.i, best.j), cx: top.x, cy: top.y + 40 });
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) ocupadas.add(idx(best.i + a, best.j + b));
+    const top = cima(best.i, best.j, fijo ? fijo[2] : S.lev[idx(best.i, best.j)]);
+    // dibujo a ×2 sobre las 4 casillas: 320 de ancho; su borde de abajo, un escalón por encima del de las casillas,
+    // como si estuviera sobre un pedestal
+    out.push({ ...it, fx: top.x - 160, fy: top.y + 184, d: prof(best.i + 1, best.j + 1), cx: top.x, cy: top.y + 80, sc: 2 });
   }
   return out;
 }

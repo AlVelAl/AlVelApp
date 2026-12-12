@@ -246,9 +246,6 @@ body {
 @media (prefers-reduced-motion: reduce) { .salto-noticia { animation: none; } }
 
 /* Icono que flota sobre los hitos y proyectos dibujados en el mapa */
-@keyframes hito-flota {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -6px; }
-}
-.hito-flota > span { animation: hito-flota 1.6s steps(6, end) infinite; }
-@media (prefers-reduced-motion: reduce) { .hito-flota > span { animation: none; } }
+/* icono de los hitos: quieto (Miguel no quiere que dé brincos) */
+.hito-icono > span { transition: transform 150ms; }
+.hito-icono:hover > span { transform: translateY(-2px); }

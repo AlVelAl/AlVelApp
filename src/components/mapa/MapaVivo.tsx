@@ -37,7 +37,7 @@ export type MapRoad = { t: "autovia" | "principal" | "secundaria"; p: string };
 export type MapPark = { name: string; x: number; y: number };
 export type MapLandmark = { key: string; name: string; about: string; place: string | null; sprite: string; x: number; y: number };
 export type MapRoute = { id: string; kind: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
-export type MapComarca = { id: string; name: string; x: number; y: number };
+export type MapComarca = { id: string; name: string; x: number; y: number; municipios: number; resumen: string };
 type Pin = MapItem & { com?: string };
 /** Lo que se pinta: un punto suelto o una burbuja con varios. */
 type Mark =
@@ -107,6 +107,7 @@ export function MapaVivo({
   const [ret, setRet] = useState<RetornoId | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [panel, setPanel] = useState<"retorno" | "noticias" | null>(null);
+  const [comarcaSel, setComarcaSel] = useState<string | null>(null);
   const [tab, setTab] = useState<"resumen" | "objetivos" | "mapa">("resumen");
   const [zone, setZone] = useState<Zone | null>(null);
   const [sel, setSel] = useState<Selected | null>(null);
@@ -236,18 +237,19 @@ export function MapaVivo({
   // ---------- dibujos con forma de baldosa: cada uno en una casilla llana y libre ----------
   const placed = useMemo(() => {
     if (!suelo) return [];
-    type P = { key: string; x: number; y: number; src: string; label: string; item?: Pin; lm?: MapLandmark; ref: { key: string } };
+    type P = { key: string; x: number; y: number; src: string; label: string; item?: Pin; lm?: MapLandmark; ref: { key: string }; bloque?: [number, number, number] };
     const list: P[] = [];
+    const bloques = (COLOCADOS as unknown as { bloques?: Record<string, [number, number, number]> }).bloques ?? {};
     for (const l of landmarks) {
       if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
-      list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l });
+      list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
     for (const i of visible) if (i.sprite) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
     const out = colocaFijos(suelo, list);
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
     const lc = landmarks.find((l) => l.key === "carcavas-del-geoparque");
-    if (lc && hz[lc.key]) out.push({ key: `l:${lc.key}`, x: 0, y: 0, src: "", label: lc.name, lm: lc, ref: lc, fx: 0, fy: 0, d: 0, cx: hz[lc.key][0], cy: hz[lc.key][1] + 40 });
+    if (lc && hz[lc.key]) out.push({ key: `l:${lc.key}`, x: 0, y: 0, src: "", label: lc.name, lm: lc, ref: lc, fx: 0, fy: 0, d: 0, sc: 3, cx: hz[lc.key][0], cy: hz[lc.key][1] + 40 });
     return out;
   }, [suelo, landmarks, visible, kinds]);
   const placedKeys = useMemo(() => new Set(placed.filter((p) => p.item).map((p) => p.item!.key)), [placed]);
@@ -257,8 +259,9 @@ export function MapaVivo({
   // escala redondeada a medios pasos de ×√2, para no recalcular en cada fotograma del zoom
   const sq = Math.pow(2, Math.round(Math.log2(view.s) * 2) / 2);
   const marks = useMemo<Mark[]>(() => {
-    // Todo el territorio (Z0): solo los nombres de las comarcas, sin burbujas
-    if (zl === 0) return [];
+    // Miguel (12-12): de lejos del todo, las comarcas y las noticias; un poco más cerca, además los hitos
+    // (van aparte, en su casilla); y más cerca aún, las fincas y todo lo demás
+    if (zl < 2) return visible.filter((i) => grupoOf(i) === "noticias").map((i) => ({ t: "one" as const, i }));
     // Más cerca: los que se agrupan (fincas, empresas…) se juntan si están a menos de 40 px en pantalla
     const cell = CLUSTER_PX / sq;
     const grid = new Map<string, Pin[]>();
@@ -287,7 +290,7 @@ export function MapaVivo({
   /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
   const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
   const fijos = useMemo(() => placed.filter((p) => p.src).map((p) => ({
-    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d,
+    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc,
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
   const pickRet = (r: RetornoId) => {
@@ -368,9 +371,26 @@ export function MapaVivo({
       >
         {/* Comarcas (Z0): nombres grandes */}
         {zl === 0 ? comarcas.map((c) => (
-          <span key={c.id} className="pointer-events-none absolute" style={{ left: c.x, top: c.y }}>
-            <span className="px-font block whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]"
-              style={{ transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>{c.name}</span>
+          <span key={c.id} className="absolute" style={{ left: c.x, top: c.y, zIndex: comarcaSel === c.id ? 60 : 20 }}>
+            <span className="absolute block" style={{ transform: `scale(${1 / s})`, transformOrigin: "0 0" }}>
+              <button type="button" data-nodrag onClick={() => setComarcaSel((cur) => (cur === c.id ? null : c.id))}
+                aria-expanded={comarcaSel === c.id}
+                className="px-font block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] hover:text-[#8c4c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]">
+                {c.name}
+              </button>
+              {comarcaSel === c.id ? (
+                <span data-nodrag className="mapa-ui px-panel absolute left-0 top-[22px] block w-[260px] -translate-x-1/2 p-3 text-left">
+                  <span className="px-font block text-[18px] leading-none">{c.name}</span>
+                  <span className="mt-1 block text-[12px] font-bold opacity-70">{t("comarcaMunis", { n: c.municipios })}</span>
+                  <span className="mt-2 block text-[13px] leading-snug">{c.resumen}</span>
+                  <button type="button" onClick={() => {
+                    setComarcaSel(null);
+                    const target = Z2 * 1.1;
+                    setView(clamp({ s: target, x: size.w / 2 - c.x * target, y: size.h / 2 - c.y * target }));
+                  }} className="px-btn mt-3 block w-full px-2 py-1.5 text-[13px] font-bold">{t("comarcaZoom")}</button>
+                </span>
+              ) : null}
+            </span>
           </span>
         )) : null}
 
@@ -383,10 +403,16 @@ export function MapaVivo({
         )) : null}
 
         {/* Pueblos y lugares (desde Z1) */}
-        {zl >= 1 ? towns.filter((tw) => tw.size >= (zl === 2 ? 1 : 3)).map((tw) => (
-          <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3 }}>
-            <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[14px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#5c3c2c,-1px_1px_0_#5c3c2c,1px_-1px_0_#5c3c2c,-1px_-1px_0_#5c3c2c]"
-              style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
+        {zl >= 1 ? towns.filter((tw) => tw.size >= (zl === 2 ? 1 : 2)).map((tw) => (
+          // los nombres, siempre por encima de iconos y carteles; los pueblos principales, en una placa
+          <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3, zIndex: tw.size >= 2 ? 9001 : 9000 }}>
+            {tw.size >= 2 ? (
+              <span className="px-font block -translate-x-1/2 whitespace-nowrap bg-[#5c3c2c] px-[6px] pb-[3px] pt-[2px] font-semibold leading-none text-[#ffe9a8]"
+                style={{ fontSize: tw.size >= 3 ? 21 : 17, transform: `scale(${1 / s})`, transformOrigin: "top center", boxShadow: "0 0 0 2px #faf4e4, 0 0 0 4px #5c3c2c, 0 3px 0 4px rgb(60 40 28 / 0.35)" }}>{tw.name}</span>
+            ) : (
+              <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[14px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#5c3c2c,-1px_1px_0_#5c3c2c,1px_-1px_0_#5c3c2c,-1px_-1px_0_#5c3c2c]"
+                style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
+            )}
           </span>
         )) : null}
         {zl >= 1 ? places.filter((p) => p.big || showLabels).map((p) => (
@@ -410,9 +436,9 @@ export function MapaVivo({
           return (
             <span key={p.key} className="absolute" style={{ left: p.cx, top: p.cy, zIndex: active ? 50 : 30, opacity: dim ? 0.3 : 1, transition: "opacity 200ms" }}>
               <button type="button" data-nodrag aria-label={p.label} onClick={pick}
-                className="absolute block" style={{ left: -80, top: -70, width: 160, height: 110 }} />
+                className="absolute block" style={{ left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
-                className="hito-flota absolute block" style={{ left: 0, top: -96, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s})`, transformOrigin: "50% 100%" }}>
+                className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s})`, transformOrigin: "50% 100%" }}>
                 <span className="relative -left-1/2 -top-full flex h-[24px] w-[24px] -translate-x-1/2 items-center justify-center"
                   style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
                     clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>

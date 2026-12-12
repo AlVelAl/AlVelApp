@@ -28,7 +28,7 @@ def bits_between(a, b):
     return 0
 
 
-def ordenar_red(conn, cls, inside, town_mask, occ, water, L, log, K=4):
+def ordenar_red(conn, cls, inside, town_mask, occ, water, L, log, K=4, autovia_fija=None):
     NI, NJ = conn.shape
     portal_ok = town_mask | ~inside       # casillas a las que una carretera puede «salir»
 
@@ -342,8 +342,10 @@ def ordenar_red(conn, cls, inside, town_mask, occ, water, L, log, K=4):
         vals = [int(cls[c]) for c in comp if cls[c]]
         rk = max(set(vals), key=vals.count) if vals else 1
         # una autovía de verdad: tramo largo; si es corto, carretera
-        if rk == 3 and len(comp) < 3 * K:
+        if rk == 3 and len(comp) < 3 * K and not (autovia_fija is not None and any(autovia_fija[c] for c in comp)):
             rk = 2
+        if autovia_fija is not None and sum(bool(autovia_fija[c]) for c in comp) * 2 >= len(comp):
+            rk = 3
         for c in comp:
             cls[c] = rk
     # cruces: rotonda si hay autovía o cuatro salidas entre carreteras
