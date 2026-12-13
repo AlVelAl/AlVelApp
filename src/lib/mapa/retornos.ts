@@ -40,6 +40,21 @@ function miles(v: number): string {
   return e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d ? `,${d}` : "");
 }
 
+/** El objetivo destacado de un retorno (el que lleva "principal"; si no, el primero). */
+export function destacado(inds: Indicador[]): Indicador {
+  return inds.find((i) => i.principal) ?? inds[0];
+}
+
+/** Cada hito es un objetivo en sí mismo: el que toca ahora es el primero que aún no se ha alcanzado.
+ *  Cuando se cumple, pasa al siguiente. `hecho` cuando ya se han cumplido todos. */
+export function hitoActual(ind: Indicador): { meta: number; valor: number; p: number; hecho: boolean; n: number; total: number } {
+  const v = ind.valor ?? 0;
+  const k = ind.hitos.findIndex((h) => v < h);
+  const hecho = k < 0;
+  const meta = hecho ? ind.hitos[ind.hitos.length - 1] : ind.hitos[k];
+  return { meta, valor: v, p: Math.min(1, v / meta), hecho, n: hecho ? ind.hitos.length : k + 1, total: ind.hitos.length };
+}
+
 /** 294000 → «294.000»; 7500000 € → «7,5 M€». */
 export function cifra(v: number, unidad?: string): string {
   if (unidad === "€") {

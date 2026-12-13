@@ -47,7 +47,7 @@ const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
 const VEL: Record<number, number> = { [T.AUTOVIA]: 160, [T.ROTONDA]: 70, [T.CARRETERA]: 100, [T.LOCAL]: 75, [T.CAMINO]: 30 };
 /** Las baldosas animadas van más despacio que su tira original. */
 const LENTO_ANIMADAS = 2.2;
-const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL, T.GEOPARQUE]);
+const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL]);
 
 const VEHICULOS = [
   ["animados/coche_rojo", 1], ["animados/coche_azul", 1], ["animados/furgoneta", 0.95], ["animados/camion_cooperativa", 0.8],
@@ -98,8 +98,12 @@ function pintaTapado(dst: CanvasRenderingContext2D, im: CanvasImageSource, sx: n
   return ok;
 }
 
-export function Vida({ view, size, fijos, rutas, zl }: {
+export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
   view: { current: View };
+  /** La ruta del Estraperlo: los pueblos por los que pasa la fila (en orden, en píxeles del mapa). */
+  estraperlo?: [number, number][];
+  /** El único icono de la ruta: se mueve encima de quien va en cabeza. */
+  iconoRuta?: { current: HTMLElement | null };
   size: { w: number; h: number };
   /** Dibujos de proyectos e hitos ya colocados en su casilla (píxel de arriba a la izquierda). */
   fijos: Fijo[];
@@ -111,6 +115,8 @@ export function Vida({ view, size, fijos, rutas, zl }: {
   fijosRef.current = fijos;
   const zlRef = useRef(zl);
   zlRef.current = zl;
+  const estrRef = useRef(estraperlo);
+  estrRef.current = estraperlo;
 
   useEffect(() => {
     const canvas = cv.current;
@@ -376,6 +382,44 @@ export function Vida({ view, size, fijos, rutas, zl }: {
       return { r, acc, total: acc[acc.length - 1] || 1 };
     });
 
+    // La ruta del Estraperlo (Miguel, 13-12): una fila de 15 personas que va en serpiente de pueblo en pueblo
+    // (Chirivel, Oria, Cúllar y vuelta) por un camino fijo que culebrea un poco; más despacio que los coches.
+    type Paso = { fi: number; fj: number };
+    let camino: Paso[] = [], caminoAcc: number[] = [], caminoTotal = 0;
+    const lvFila: number[] = [];
+    const hazCamino = () => {
+      const pts = estrRef.current;
+      if (!S || !pts || pts.length < 2) return;
+      const cs = pts.map(([x, y]) => { const c = casillaDe(S!, x, y); return { fi: c.i + 0.5, fj: c.j + 0.5 }; });
+      const r = rng(11);
+      const out: Paso[] = [];
+      for (let k = 0; k < cs.length; k++) {
+        const a = cs[k], b = cs[(k + 1) % cs.length];
+        const di = b.fi - a.fi, dj = b.fj - a.fj, L = Math.hypot(di, dj) || 1;
+        const ni = -dj / L, nj = di / L;                       // perpendicular
+        const n = Math.max(2, Math.ceil(L / 0.25));
+        const ondas = Math.max(1, Math.round(L / 14)), fase = r() * Math.PI * 2, amp = 2.2 + r() * 1.2;
+        for (let q = 0; q < n; q++) {
+          const t = q / n;
+          const w = amp * Math.sin(Math.PI * t) * Math.sin(t * ondas * Math.PI * 2 + fase) + 0.8 * Math.sin(t * 31 + fase);
+          out.push({ fi: a.fi + di * t + ni * w * Math.sin(Math.PI * t), fj: a.fj + dj * t + nj * w * Math.sin(Math.PI * t) });
+        }
+      }
+      out.push(out[0]);
+      camino = out;
+      caminoAcc = [0];
+      for (let k = 1; k < out.length; k++) caminoAcc.push(caminoAcc[k - 1] + Math.hypot(out[k].fi - out[k - 1].fi, out[k].fj - out[k - 1].fj));
+      caminoTotal = caminoAcc[caminoAcc.length - 1];
+    };
+    const FILA = 15, HUECO = 0.3, VEL_FILA = 0.24;          // casillas entre uno y otro; casillas por segundo (~21 px/s)
+    const enCamino = (d: number) => {
+      d = ((d % caminoTotal) + caminoTotal) % caminoTotal;
+      let lo = 0, hi = caminoAcc.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (caminoAcc[m] <= d) lo = m; else hi = m; }
+      const a = camino[lo], b = camino[hi], f = (d - caminoAcc[lo]) / ((caminoAcc[hi] - caminoAcc[lo]) || 1);
+      return { fi: a.fi + (b.fi - a.fi) * f, fj: a.fj + (b.fj - a.fj) * f, di: b.fi - a.fi, dj: b.fj - a.fj };
+    };
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (stop || document.hidden) { last = now; return; }
@@ -450,6 +494,7 @@ export function Vida({ view, size, fijos, rutas, zl }: {
           }
           // la ruta del Estraperlo
           for (const { r, acc, total } of rutasPx) {
+            if (r.id === "estraperlo" && camino.length) continue;
             const dist = ((now / 1000) * r.speed) % (2 * total);
             const back = dist > total, dd = back ? 2 * total - dist : dist;
             let k = 1;
@@ -469,6 +514,39 @@ export function Vida({ view, size, fijos, rutas, zl }: {
           }
         }
       }
+      // la fila del Estraperlo
+      const icono = iconoRuta?.current;
+      if (S && !camino.length) hazCamino();
+      if (S && camino.length) {
+        const cabeza = ((quieto ? 0 : now / 1000) * VEL_FILA) % caminoTotal;
+        let lider: { x: number; y: number } | null = null;
+        for (let k = 0; k < FILA; k++) {
+          const p = enCamino(cabeza - k * HUECO);
+          const i = Math.floor(p.fi), j = Math.floor(p.fj);
+          if (!dentro(i, j)) continue;
+          const lvT = S.lev[idx(i, j)];
+          lvFila[k] = lvFila[k] === undefined ? lvT : lvFila[k] + (lvT - lvFila[k]) * Math.min(1, dt * 5);
+          const c = cima(p.fi, p.fj, lvFila[k]);
+          if (k === 0) lider = c;
+          if (!(v.s >= MIN_S_VIDA) || !seVe(c.x, c.y)) continue;
+          // hacia dónde va, en pantalla: x crece con i y baja con j; y crece con las dos
+          const sx = (p.di - p.dj), sy = (p.di + p.dj);
+          const src = vista(k % 3 === 1 ? "animados/pastor" : "animados/caminante", sx < 0, sy < 0);
+          const a = ANIMS[src], im = img(tira(src));
+          if (!a || !im) continue;
+          const d = prof(i, j) + 2;
+          const fr = quieto ? 0 : Math.floor((now + k * 137) / a.ms_por_frame) % a.frames;
+          const w = a.frame_w * ESC, h = a.frame_h * ESC;
+          const mx = Math.round(c.x - w / 2), my = Math.round(c.y - h + 2);
+          draws.push({ d, y: c.y, f: () => pintaTapado(ctx, im, fr * a.frame_w, 0, a.frame_w, a.frame_h, mx, my, ESC, d, tapa) });
+        }
+        if (icono) {
+          if (lider && zlNow >= 1) {
+            icono.style.display = "block";
+            icono.style.transform = `translate(${Math.round(v.x + lider.x * v.s)}px, ${Math.round(v.y + (lider.y - 70) * v.s)}px)`;
+          } else icono.style.display = "none";
+        }
+      } else if (icono) icono.style.display = "none";
       draws.sort((a, b) => a.d - b.d || a.y - b.y);
       for (const d of draws) d.f();
 

@@ -65,6 +65,76 @@ def ordenar_red(conn, cls, inside, town_mask, occ, water, L, log, K=4, autovia_f
 
     clean_bits()
 
+    # Autovía: OSM trae las dos calzadas, y donde se separan salen «rombos» y vueltas.
+    # En cada vuelta formada solo por autovía se quita el tramo que va más alto (por la montaña).
+    def quitar_bucles_autovia():
+        quitados = 0
+        aut = (conn > 0) & (cls == 3)
+        def vec(c):
+            return [n for n in links(*c) if aut[n]]
+        for _ in range(80):
+            padre = {}
+            hallado = None
+            for s0 in map(tuple, np.argwhere(aut)):
+                if s0 in padre:
+                    continue
+                padre[s0] = None
+                cola = [s0]
+                k_ = 0
+                while k_ < len(cola) and hallado is None:
+                    c = cola[k_]; k_ += 1
+                    for n in vec(c):
+                        if n not in padre:
+                            padre[n] = c; cola.append(n)
+                        elif padre[c] != n:
+                            hallado = (c, n)
+                            break
+                if hallado:
+                    break
+            if not hallado:
+                break
+            u, v = hallado
+            def subir(x):
+                r = [x]
+                while padre[r[-1]] is not None:
+                    r.append(padre[r[-1]])
+                return r
+            pu, pv = subir(u), subir(v)
+            sv = set(pv)
+            lca = next(x for x in pu if x in sv)
+            ciclo = pu[:pu.index(lca) + 1] + pv[:pv.index(lca)][::-1]
+            if len(ciclo) > 600:
+                aut[u] = False      # vuelta enorme: no se toca
+                continue
+            # trozos del ciclo entre cruces (casillas con 3 o más salidas de autovía)
+            n_ = len(ciclo)
+            cruces = [k for k, c in enumerate(ciclo) if len(vec(c)) >= 3]
+            if len(cruces) < 2:
+                # vuelta suelta (enlace en redondo): se quita la mitad que no sale a ningún sitio
+                arco = ciclo[1:n_ // 2]
+            else:
+                arcos = []
+                for a_, b_ in zip(cruces, cruces[1:] + [cruces[0] + n_]):
+                    arcos.append([ciclo[k % n_] for k in range(a_ + 1, b_)])
+                arcos = [x for x in arcos if x]
+                if not arcos:
+                    aut[u] = False
+                    continue
+                if autovia_fija is not None:
+                    libres = [x for x in arcos if not any(autovia_fija[c] for c in x)]
+                    arcos = libres or arcos
+                arco = max(arcos, key=lambda x: (float(np.mean([L[c] for c in x])), len(x)))
+            for c in arco:
+                for bit, di, dj, rb in DIRS:
+                    a2, b2 = c[0] + di, c[1] + dj
+                    if ok(a2, b2):
+                        conn[a2, b2] &= ~rb & 15
+                conn[c] = 0
+                aut[c] = False
+            quitados += len(arco)
+        clean_bits()
+        return quitados
+
     def prune(maxlen=3 * K):
         pruned = 0
         for _ in range(4):
@@ -348,6 +418,21 @@ def ordenar_red(conn, cls, inside, town_mask, occ, water, L, log, K=4, autovia_f
             rk = 3
         for c in comp:
             cls[c] = rk
+    log("autovía: vueltas quitadas", quitar_bucles_autovia(), "ramales", prune(10 * K))
+    # los tramos de autovía añadidos a mano se quedan siempre, unidos a la autovía que tocan
+    if autovia_fija is not None:
+        for i, j in np.argwhere(autovia_fija):
+            if not inside[i, j] or town_mask[i, j]:
+                continue
+            for bit, di, dj, rb in DIRS:
+                a2, b2 = i + di, j + dj
+                if not ok(a2, b2):
+                    continue
+                if autovia_fija[a2, b2] or portal_ok[a2, b2] or (conn[a2, b2] and cls[a2, b2] == 3):
+                    conn[i, j] |= bit
+                    if not portal_ok[a2, b2]:
+                        conn[a2, b2] |= rb
+            cls[i, j] = 3
     # cruces: rotonda si hay autovía o cuatro salidas entre carreteras
     rot = 0
     glorieta = np.zeros((NI, NJ), bool)

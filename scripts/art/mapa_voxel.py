@@ -34,7 +34,7 @@ K = 4                         # casillas por km (cada casilla, un cuarto de km d
 A = 80 * math.sqrt(2) * K     # píxeles por km en horizontal
 TILE = 512
 OV = 16
-MARGEN_KM = 10.0              # borde blanco/mar alrededor (para poder alejar más)
+MARGEN_KM = 14.0              # borde blanco/mar alrededor (para poder alejar más)
 ROADS_JSON = os.path.join(HERE, "..", "..", "data", "mapa", "carreteras.geojson.json")
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
@@ -546,12 +546,19 @@ def main(src, out_dir, proj_path):
                 step_to_b(a1, mid); step_to(a2, mid); step_to_b(a2, b2)
         return cells
     lines_ = [(rk, ln_, cells_grid(ln_)) for rk, ln_ in lines_]
+    def desde_m10(p_, q_):
+        """Casilla apuntada con la rejilla de MARGEN_KM = 10 (OJ = 502) -> casilla de la rejilla de ahora."""
+        gy_ = (p_ + (q_ - 502)) * 40; gx_ = (p_ - (q_ - 502)) * 80
+        u_ = gx_ / A + (u0 + M_ - 10); v_ = (v1 - M_ + 10) - 2 * gy_ / A
+        a2, b2 = pq((u_ - u0) * A, (v1 - v_) * A / 2)
+        return int(round(a2)), int(round(b2))
     # tramos de autovía que añade Miguel (12-12): en Calasparra la autovía sigue hacia arriba y
     # empalma con la de arriba. En casillas (i, j), de extremo a extremo, en Z.
-    EXTRA_AUTOVIA = [[(504, 128), (514, 125), (512, 108)]]
+    # Cúllar y Chirivel: la A-92N seguida (Miguel, 13-12)
+    EXTRA_AUTOVIA = [[(504, 128), (514, 125), (512, 108)], [(512, 537), (498, 542)], [(499, 557), (498, 545)],
+                     [(564, 470), (567, 470), (567, 466)]]
     autovia_fija = np.zeros((NI, NJ), bool)
-    for pts_ in EXTRA_AUTOVIA:
-        pts_ = [(a_ * K // 4, b_ * K // 4) for a_, b_ in pts_]
+    def zpath(pts_):
         cl_ = [pts_[0]]
         for (a2, b2) in pts_[1:]:
             ca, cb = cl_[-1]
@@ -559,14 +566,31 @@ def main(src, out_dir, proj_path):
                 ca += 1 if a2 > ca else -1; cl_.append((ca, cb))
             while cb != b2:
                 cb += 1 if b2 > cb else -1; cl_.append((ca, cb))
-        lines_.append((3, None, cl_))
-        for c_ in cl_:
-            if 0 <= c_[0] < NI and 0 <= c_[1] < NJ:
-                autovia_fija[c_] = True
+        return cl_
+    for pts_ in EXTRA_AUTOVIA:
+        lines_.append((3, None, [desde_m10(a_, b_) for a_, b_ in pts_]))      # se trazan al final, ya con la autovía puesta
     lines_.sort(key=lambda t: (-t[0], -len(t[2])))
     near = np.zeros((NI, NJ), bool)
     n_road = 0
+    lines_ = [x for x in lines_ if x[1] is not None] + [x for x in lines_ if x[1] is None]
     for rk, ln_, cl_ in lines_:
+        if ln_ is None:
+            # los extremos se pegan a la autovía que haya a menos de 5 casillas
+            pts_ = list(cl_)
+            for k_ in (0, -1):
+                a0, b0 = pts_[k_]
+                cand = np.argwhere(road_cls[max(0, a0 - 5):a0 + 6, max(0, b0 - 5):b0 + 6] == 3)
+                if len(cand):
+                    c0 = min(cand, key=lambda c: abs(c[0] - 5) + abs(c[1] - 5))
+                    snap = (int(c0[0]) + max(0, a0 - 5), int(c0[1]) + max(0, b0 - 5))
+                    if k_ == 0:
+                        pts_.insert(0, snap)
+                    else:
+                        pts_.append(snap)
+            cl_ = zpath(pts_)
+            for c_ in cl_:
+                if 0 <= c_[0] < NI and 0 <= c_[1] < NJ:
+                    autovia_fija[c_] = True
         cl_ = [(a_, b_) for a_, b_ in cl_ if 0 <= a_ < NI and 0 <= b_ < NJ]
         if len(cl_) < 2:
             continue
@@ -709,6 +733,23 @@ def main(src, out_dir, proj_path):
     # una carretera recta puede cruzar un río por un puente; si gira encima del agua, no
     puente_ok = river & np.isin(conn_c, [3, 12])
     glorieta, road_local = ordenar_red(conn_c, road_cls, inside, town_mask, occ, lake | (river & ~puente_ok), L, log, K, autovia_fija)
+    # retoques a mano de la autovía en Cúllar (Miguel, 13-12), en casillas (i, j) de la rejilla de MARGEN_KM = 14:
+    # quitar la vuelta en U al oeste del pueblo y unir los dos tramos al este
+    BIT_ = {(-1, 0): 1, (1, 0): 2, (0, -1): 4, (0, 1): 8}
+    def quita_via(cells_):
+        for (a_, b_) in cells_:
+            for (da_, db_), bt_ in BIT_.items():
+                if conn_c[a_, b_] & bt_ and 0 <= a_ + da_ < NI and 0 <= b_ + db_ < NJ:
+                    conn_c[a_ + da_, b_ + db_] &= ~BIT_[(-da_, -db_)] & 0xFF
+            conn_c[a_, b_] = 0; road_cls[a_, b_] = 0
+    def pon_via(cells_):
+        for (a_, b_), (c_, d_) in zip(cells_, cells_[1:]):
+            road_cls[a_, b_] = road_cls[c_, d_] = 3
+            conn_c[a_, b_] |= BIT_[(c_ - a_, d_ - b_)]; conn_c[c_, d_] |= BIT_[(a_ - c_, b_ - d_)]
+    if MARGEN_KM == 14:
+        quita_via([(531, 558), (532, 558), (534, 558), (535, 558), (535, 559), (535, 560), (534, 560)])
+        pon_via([(533, 560), (533, 559), (533, 558)])
+        pon_via([(522, 580), (522, 581), (522, 582), (522, 583)])
 
     # --- naves, almazaras, cortijos y casas cueva
     def scatter(names, cond, every, seed, gap=1):
@@ -854,32 +895,37 @@ def main(src, out_dir, proj_path):
     geo &= np.isin(tcls, [CARCAVA, ARIDO]) | (hsh(0, 0, 0) >= 0) & (frac[CARCAVA] + frac[ARIDO] > 0.15)
     if hito_c is not None:
         geo |= inside & ~busy & (np.hypot(ii - hito_c[0], jj - hito_c[1]) <= 2.2 * K) & ~np.isin(tcls, [AGUA])
-    geo = ndimage.binary_opening(geo, iterations=1)
+    # una mancha compacta: los caminos de tierra no la cortan (se quitan dentro), las carreteras sí
+    busy_g = (~inside) | lake | river | (conn_c > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
+    geo_m = inside & ~busy_g & (seg_dist(negratin, guadix_) <= 6.0) & (np.isin(tcls, [CARCAVA, ARIDO]) | (frac[CARCAVA] + frac[ARIDO] > 0.15))
+    if hito_c is not None:
+        geo_m |= inside & ~busy_g & (np.hypot(ii - hito_c[0], jj - hito_c[1]) <= 3.2 * K)
+    geo = ndimage.binary_closing(geo_m, iterations=2) & ~busy_g
+    geo = ndimage.binary_fill_holes(geo) & ~busy_g
+    geo = ndimage.binary_opening(geo, iterations=2)
     lab_, nlab_ = ndimage.label(geo)
     if nlab_:
         sizes = ndimage.sum(geo, lab_, range(1, nlab_ + 1))
         geo &= np.isin(lab_, 1 + np.nonzero(sizes >= 12)[0])
-    edge_d = ndimage.distance_transform_edt(geo)
-    for i, j in np.argwhere(geo):
-        r_ = hsh(i, j, 61)
-        if edge_d[i, j] <= 1.5:
-            names[i, j] = "geoparque/" + pick(["geoparque_crestas_1", "geoparque_crestas_2", "geoparque_crestas_3"], i, j, 62)
-        elif r_ < 0.22:
-            names[i, j] = "geoparque/" + pick(["geoparque_cerro_testigo_1", "geoparque_cerro_testigo_2", "geoparque_cerro_testigo_3"], i, j, 63)
-        elif r_ < 0.42 or edge_d[i, j] <= 2.5:
-            names[i, j] = "geoparque/" + pick(["geoparque_chimeneas_1", "geoparque_chimeneas_2", "geoparque_chimeneas_3"], i, j, 64)
-        else:
-            names[i, j] = "geoparque/" + pick(["carcavas_1", "carcavas_2", "carcavas_3", "carcavas_4"], i, j, 65)
-    # el hito: 3 x 3 casillas en el sitio llano más cercano a su punto
+    # Geoparque con el set de Miguel (13-12): una meseta (más alta que el llano) con bordes que bajan
+    # al terreno de alrededor, cañones que la cortan y el hito de las cárcavas en medio.
+    # Lados: NO = i-1, SE = i+1, NE = j-1, SO = j+1 (máscara de Miguel NE=1 SE=2 SO=4 NO=8).
+    LADO = {"NE": (0, -1), "SE": (1, 0), "SO": (0, 1), "NO": (-1, 0)}
+    BIT = {"NE": 1, "SE": 2, "SO": 4, "NO": 8}
+    ORDEN = ["NE", "SE", "SO", "NO"]
+    ESQ = {("NE", "SE"): (1, -1), ("SE", "SO"): (1, 1), ("SO", "NO"): (-1, 1), ("NO", "NE"): (-1, -1)}
+    # el hito: 3 x 3 casillas con una vuelta de meseta alrededor, en el sitio más llano cerca de su punto
     hitos_px = {}
+    fijo_geo = np.zeros((NI, NJ), bool)
+    hito_ij = None
     if hito_c is not None:
         best_ = None
         for di in range(-8 * K, 8 * K + 1):
             for dj in range(-8 * K, 8 * K + 1):
                 i0, j0 = int(hito_c[0]) + di, int(hito_c[1]) + dj
-                if not (0 <= i0 < NI - 3 and 0 <= j0 < NJ - 3):
+                if not (2 <= i0 < NI - 6 and 2 <= j0 < NJ - 6):
                     continue
-                blk = (slice(i0, i0 + 3), slice(j0, j0 + 3))
+                blk = (slice(i0 - 2, i0 + 5), slice(j0 - 2, j0 + 5))
                 if busy[blk].any() or np.ptp(L[blk]) > 2:
                     continue
                 dd = di * di + dj * dj
@@ -887,13 +933,126 @@ def main(src, out_dir, proj_path):
                     best_ = (dd, i0, j0)
         if best_:
             _, i0, j0 = best_
-            lv_ = int(np.median(L[i0:i0 + 3, j0:j0 + 3]))
-            for a_ in range(3):
-                for b_ in range(3):
-                    names[i0 + a_, j0 + b_] = f"geoparque/carcavas_hito_x{a_}_y{b_}"
-                    L[i0 + a_, j0 + b_] = lv_
-                    geo[i0 + a_, j0 + b_] = True
-            hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, lv_)
+            hito_ij = (i0, j0)
+            blk = (slice(i0 - 2, i0 + 5), slice(j0 - 2, j0 + 5))
+            L[blk] = int(np.median(L[blk]))
+            geo[blk] = True
+            fijo_geo[blk] = True
+    # que todos los bordes tengan pieza: se quitan las casillas sueltas, estrechas o con esquinas imposibles
+    def dentro_g(i, j):
+        return 0 <= i < NI and 0 <= j < NJ and geo[i, j]
+    def forma(i, j):
+        S = [x for x in ORDEN if not dentro_g(i + LADO[x][0], j + LADO[x][1])]
+        D = [e for e, (di, dj) in ESQ.items() if e[0] not in S and e[1] not in S and not dentro_g(i + di, j + dj)]
+        return S, D
+    def valida(S, D):
+        if not S:
+            return len(D) <= 1
+        if len(S) == 1:
+            return all(S[0] in e for e in D)
+        if len(S) == 2:
+            par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
+            return par in ESQ and not D
+        return False
+    for _ in range(60):
+        quita_ = [(i, j) for i, j in np.argwhere(geo & ~fijo_geo) if not valida(*forma(i, j))]
+        if not quita_:
+            break
+        for i, j in quita_:
+            geo[i, j] = False
+    lab_, nlab_ = ndimage.label(geo)
+    if nlab_:
+        sizes = ndimage.sum(geo, lab_, range(1, nlab_ + 1))
+        geo &= np.isin(lab_, 1 + np.nonzero(sizes >= 9)[0])
+    # el escalón de la meseta: suave por dentro (como mucho uno entre vecinas)
+    for _ in range(4):
+        for i, j in np.argwhere(geo):
+            for x in ORDEN:
+                a_, b_ = i + LADO[x][0], j + LADO[x][1]
+                if dentro_g(a_, b_) and L[a_, b_] > L[i, j] + 1:
+                    L[a_, b_] = L[i, j] + 1
+    # cañones: nacen en las dos salidas del hito y en otros puntos de la meseta, y se ramifican
+    pleno = np.zeros((NI, NJ), bool)          # casillas con las 8 vecinas en la meseta
+    for i, j in np.argwhere(geo):
+        pleno[i, j] = all(dentro_g(i + a_, j + b_) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1))
+    if hito_ij:
+        i0, j0 = hito_ij
+        pleno[i0:i0 + 3, j0:j0 + 3] = False
+    canon = np.zeros((NI, NJ), np.uint8)
+    def puede(i, j, de):
+        if not (0 <= i < NI and 0 <= j < NJ) or not pleno[i, j] or canon[i, j]:
+            return False
+        for x in ORDEN:               # que no toque otro cañón más que por donde viene
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if (a_, b_) != de and 0 <= a_ < NI and 0 <= b_ < NJ and canon[a_, b_]:
+                return False
+        return True
+    def une(c1, c2):
+        for x in ORDEN:
+            if (c1[0] + LADO[x][0], c1[1] + LADO[x][1]) == c2:
+                canon[c1] |= BIT[x]
+            if (c2[0] + LADO[x][0], c2[1] + LADO[x][1]) == c1:
+                canon[c2] |= BIT[x]
+    def crece(i, j, de, dir_, largo, semilla):
+        pila = [(i, j, de, dir_, largo)]
+        n_ = 0
+        while pila:
+            i, j, de, dir_, largo = pila.pop()
+            for paso in range(largo):
+                opciones = [dir_] * 3 + [x for x in ORDEN if x != dir_]
+                k_ = int(hsh(i, j, semilla + paso) * len(opciones))
+                hecho = False
+                for x in opciones[k_:] + opciones[:k_]:
+                    a_, b_ = i + LADO[x][0], j + LADO[x][1]
+                    if puede(a_, b_, (i, j)):
+                        une((i, j), (a_, b_)); n_ += 1
+                        if hsh(a_, b_, semilla + 7) < 0.12 and largo - paso > 4:
+                            pila.append((a_, b_, (i, j), ORDEN[(ORDEN.index(x) + 1) % 4], (largo - paso) // 2))
+                        de, i, j, dir_ = (i, j), a_, b_, x
+                        hecho = True
+                        break
+                if not hecho:
+                    break
+        return n_
+    n_canon = 0
+    if hito_ij:
+        i0, j0 = hito_ij
+        for (si, sj, entra, dir_) in ((i0 + 1, j0 + 3, "NE", "SO"), (i0 + 3, j0 + 1, "NO", "SE")):
+            if 0 <= si < NI and 0 <= sj < NJ and pleno[si, sj]:
+                canon[si, sj] |= BIT[entra]
+                n_canon += 1 + crece(si, sj, None, dir_, 14 * K // 4 + 8, 300 + si)
+    sem = [tuple(c) for c in np.argwhere(pleno) if hsh(c[0], c[1], 401) < 1 / 55]
+    for si, sj in sem:
+        if puede(si, sj, None):
+            canon[si, sj] |= 0
+            x0 = ORDEN[int(hsh(si, sj, 402) * 4)]
+            got = crece(si, sj, None, x0, 6 + int(hsh(si, sj, 403) * 14), 500 + sj)
+            n_canon += got
+    # nombre de cada casilla
+    for i, j in np.argwhere(geo):
+        S, D = forma(i, j)
+        if canon[i, j]:
+            sides = "-".join(x for x in ORDEN if canon[i, j] & BIT[x])
+            nm = "canon_" + sides
+        elif len(S) == 1:
+            nm = "borde_recto_bajo_" + S[0]
+        elif len(S) == 2:
+            par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
+            nm = "borde_exterior_bajo_" + "-".join(par)
+        elif D:
+            nm = "borde_interior_bajo_" + "-".join(D[0])
+        else:
+            nm = "canon_meseta_hundimiento_" + str(1 + int(hsh(i, j, 66) * 3)) if hsh(i, j, 65) < 0.06 else "canon_meseta"
+        names[i, j] = "geoparque2/" + nm
+    if hito_ij:
+        i0, j0 = hito_ij
+        lv_ = int(L[i0, j0])
+        for a_ in range(3):
+            for b_ in range(3):
+                names[i0 + a_, j0 + b_] = f"geoparque2/carcavas_hito_x{a_}_y{b_}"
+        hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, lv_)
+    log("geoparque: cañones", n_canon)
+    conn_t[geo] = 0
     log("geoparque", int(geo.sum()), "casillas; hito", "sí" if hitos_px else "no")
     # los demás hitos del territorio: dibujo a ×2 sobre 2 x 2 casillas llanas, fuera de pueblos y carreteras,
     # sin árboles delante (Miguel, 12-12: «que se vean, aunque ocupen 4 baldosas»)
@@ -1052,7 +1211,12 @@ def main(src, out_dir, proj_path):
         return (i - (j - OJ)) * 80, (i + (j - OJ)) * 40 + RT - lv * LP
 
     if os.environ.get("MAPA_SOLO_BORDES"):
-        np.savez_compressed("/tmp/red.npz", conn_r=conn_r, lake=lake, L=L, conn_c=conn_c, conn_t=conn_t, road_cls=road_cls, glorieta=glorieta, inside=inside, town=town_mask, local=road_local)
+        import collections
+        cnt = collections.Counter(n_ for n_ in names.ravel() if isinstance(n_, str) and n_.startswith("geoparque2/"))
+        log("piezas geoparque", sorted(cnt.items()))
+        falta = [n_ for n_ in cnt if not os.path.exists(os.path.join(PZ, n_ + ".png"))]
+        log("faltan", falta)
+        np.savez_compressed("/tmp/red.npz", oj=OJ, rt=RT, conn_r=conn_r, lake=lake, L=L, conn_c=conn_c, conn_t=conn_t, road_cls=road_cls, glorieta=glorieta, inside=inside, town=town_mask, local=road_local)
         comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT)
         road_paths(conn_c, road_cls, L, top_xy, NI, NJ)
         return
@@ -1209,7 +1373,7 @@ def main(src, out_dir, proj_path):
                 t_ = 6
             elif nm.startswith("animadas/"):
                 t_ = 12
-            elif nm.startswith("geoparque/"):
+            elif nm.startswith(("geoparque/", "geoparque2/")):
                 t_ = 14
             elif nm.startswith("rambla"):
                 t_ = 10

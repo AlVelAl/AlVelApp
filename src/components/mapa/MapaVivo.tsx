@@ -9,7 +9,7 @@ import { Vida, colocaFijos } from "./Vida";
 import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
-  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, hitoCorto, medallon,
+  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
   type Grupo, type Indicador, type RetornoId,
 } from "@/lib/mapa/retornos";
 
@@ -108,11 +108,13 @@ export function MapaVivo({
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [panel, setPanel] = useState<"retorno" | "noticias" | null>(null);
   const [comarcaSel, setComarcaSel] = useState<string | null>(null);
+  const [hoverRet, setHoverRet] = useState<RetornoId | null>(null);
   const [tab, setTab] = useState<"resumen" | "objetivos" | "mapa">("resumen");
   const [zone, setZone] = useState<Zone | null>(null);
   const [sel, setSel] = useState<Selected | null>(null);
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
   const viewRef = useRef(view);
+  const iconoEstraperlo = useRef<HTMLButtonElement>(null);
   viewRef.current = view;
   const [suelo, setSuelo] = useState<Suelo | null>(null);
   useEffect(() => { cargarSuelo().then(setSuelo).catch(() => {}); }, []);
@@ -244,7 +246,7 @@ export function MapaVivo({
       if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
       list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
-    for (const i of visible) if (i.sprite) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
+    for (const i of visible) if (i.sprite && i.kind !== "estraperlo") list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
     const out = colocaFijos(suelo, list);
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
@@ -261,12 +263,13 @@ export function MapaVivo({
   const marks = useMemo<Mark[]>(() => {
     // Miguel (12-12): de lejos del todo, las comarcas y las noticias; un poco más cerca, además los hitos
     // (van aparte, en su casilla); y más cerca aún, las fincas y todo lo demás
-    if (zl < 2) return visible.filter((i) => grupoOf(i) === "noticias").map((i) => ({ t: "one" as const, i }));
+    if (zl < 2) return visible.filter((i) => grupoOf(i) === "noticias" && i.kind !== "estraperlo").map((i) => ({ t: "one" as const, i }));
     // Más cerca: los que se agrupan (fincas, empresas…) se juntan si están a menos de 40 px en pantalla
     const cell = CLUSTER_PX / sq;
     const grid = new Map<string, Pin[]>();
     const out: Mark[] = [];
     for (const i of visible) {
+      if (i.kind === "estraperlo") continue;      // la ruta va andando por el mapa, con un solo icono
       const agrupa = CATEGORIA[i.kind]?.agrupa ?? false;
       if (!agrupa || i.sprite || i.until) { out.push({ t: "one", i }); continue; }
       const k = `${Math.floor(i.x / cell)}_${Math.floor(i.y / cell)}`;
@@ -293,6 +296,9 @@ export function MapaVivo({
     key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc,
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
+  const estraperlo = useMemo(() => ["Chirivel", "Oria", "Cúllar"].map((n) => towns.find((t) => t.name === n))
+    .filter((t): t is MapTown => !!t).map((t) => [t.x, t.y] as [number, number]), [towns]);
+  const estraperloItem = useMemo(() => visible.find((i) => i.kind === "estraperlo") ?? null, [visible]);
   const pickRet = (r: RetornoId) => {
     if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
     setRet(r);
@@ -353,7 +359,20 @@ export function MapaVivo({
         ))}
       </div>
       {/* Vida: coches, gente, animales, dibujos de proyectos y baldosas animadas, pegados al suelo */}
-      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} />
+      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} />
+      {/* El único icono de la ruta del Estraperlo: va encima de quien encabeza la fila (lo mueve Vida) */}
+      {estraperloItem ? (
+        <button ref={iconoEstraperlo} type="button" data-nodrag aria-label={`${kinds.estraperlo?.name ?? ""}: ${estraperloItem.title}`}
+          onClick={() => setSel({ t: "item", item: estraperloItem })}
+          className="hito-icono absolute left-0 top-0 z-[35] hidden" style={{ opacity: focusGroup !== null && grupoOf(estraperloItem) !== focusGroup ? 0.3 : 1 }}>
+          <span className="relative flex h-[32px] w-[32px] items-center justify-center"
+            style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
+              clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cartelSinPoste(estraperloItem.cartel ?? "estraperlo")} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[24px] w-[24px]" />
+          </span>
+        </button>
+      ) : null}
       {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
       {zl === 0 ? (
         <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
@@ -397,7 +416,7 @@ export function MapaVivo({
         {/* Parques: nombre en cursiva (desde Z1) */}
         {zl >= 1 ? parks.map((p) => (
           <span key={p.name} className="pointer-events-none absolute" style={{ left: p.x, top: p.y }}>
-            <span className="block whitespace-nowrap text-[14px] font-bold italic leading-none text-[#3f6a2a] [text-shadow:1px_1px_0_#faf4e4,-1px_1px_0_#faf4e4,1px_-1px_0_#faf4e4,-1px_-1px_0_#faf4e4]"
+            <span className="block whitespace-nowrap text-[18px] font-extrabold italic leading-none tracking-wide text-[#2f5c1e] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4,0_4px_0_rgb(47_92_30/0.25)]"
               style={{ transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>{p.name}</span>
           </span>
         )) : null}
@@ -407,8 +426,9 @@ export function MapaVivo({
           // los nombres, siempre por encima de iconos y carteles; los pueblos principales, en una placa
           <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3, zIndex: tw.size >= 2 ? 9001 : 9000 }}>
             {tw.size >= 2 ? (
-              <span className="px-font block -translate-x-1/2 whitespace-nowrap bg-[#5c3c2c] px-[6px] pb-[3px] pt-[2px] font-semibold leading-none text-[#ffe9a8]"
-                style={{ fontSize: tw.size >= 3 ? 21 : 17, transform: `scale(${1 / s})`, transformOrigin: "top center", boxShadow: "0 0 0 2px #faf4e4, 0 0 0 4px #5c3c2c, 0 3px 0 4px rgb(60 40 28 / 0.35)" }}>{tw.name}</span>
+              // como los nombres de las comarcas: letra pixel marrón con borde crema, sin recuadro
+              <span className="px-font block -translate-x-1/2 whitespace-nowrap font-semibold leading-none text-[#5c3c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]"
+                style={{ fontSize: tw.size >= 3 ? 22 : 18, transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
             ) : (
               <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[14px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#5c3c2c,-1px_1px_0_#5c3c2c,1px_-1px_0_#5c3c2c,-1px_-1px_0_#5c3c2c]"
                 style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{tw.name}</span>
@@ -515,11 +535,16 @@ export function MapaVivo({
         <div className="mx-auto flex min-w-0 items-start gap-1 sm:gap-2" role="group" aria-label={t("returns")}>
           {RETORNOS.map((r) => {
             const d = RETORNOS_DATA.find((x) => x.id === r)!;
-            const p = progreso(d.indicadores);
+            const dest = destacado(d.indicadores);
+            const ha = hitoActual(dest);
+            const p = ha.p;
             const on = ret === r;
             return (
-              <button key={r} type="button" onClick={() => pickRet(r)} aria-pressed={on}
-                aria-label={`${t("returnName", { r: d.nombre })}: ${Math.round(p * 100)} %`}
+              <span key={r} className="relative">
+              <button type="button" onClick={() => pickRet(r)} aria-pressed={on}
+                onMouseEnter={() => setHoverRet(r)} onMouseLeave={() => setHoverRet((h) => (h === r ? null : h))}
+                onFocus={() => setHoverRet(r)} onBlur={() => setHoverRet((h) => (h === r ? null : h))}
+                aria-label={`${t("returnName", { r: d.nombre })}: ${dest.nombre}, ${cifra(ha.valor, dest.unidad)} / ${cifra(ha.meta, dest.unidad)}`}
                 className="flex flex-col items-center gap-1 sm:flex-row sm:gap-1.5">
                 <span className={`block shrink-0 transition-transform ${on ? "-translate-y-0.5" : ""}`}
                   style={{ filter: ret && !on ? "grayscale(0.6) opacity(0.7)" : undefined }}>
@@ -528,6 +553,18 @@ export function MapaVivo({
                 </span>
                 <PixelBar value={p} color={GRUPO_COLOR[r]} segs={mobile ? 6 : 10} className="w-[52px] sm:w-[88px]" h={mobile ? 6 : 9} glow={on} />
               </button>
+              {hoverRet === r && !on && !mobile ? (
+                // al pasar el ratón: el objetivo destacado y cuánto lleva
+                <span role="tooltip" className="mapa-ui px-panel pointer-events-none absolute left-1/2 top-[52px] z-[70] block w-[230px] -translate-x-1/2 px-3 py-2 text-left">
+                  <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: GRUPO_COLOR[r] }}>{t("featuredGoal")}</span>
+                  <span className="mt-0.5 block text-[13px] font-bold leading-tight">{dest.nombre}</span>
+                  <span className="px-font mt-1 block text-[18px] leading-none">
+                    {cifra(ha.valor, dest.unidad)} <span className="text-[14px] opacity-60">/ {cifra(ha.meta, dest.unidad)} {dest.unidad !== "€" ? dest.unidad : ""}</span>
+                  </span>
+                  <PixelBar value={ha.p} color={GRUPO_COLOR[r]} segs={14} h={8} className="mt-1.5 w-full" />
+                </span>
+              ) : null}
+              </span>
             );
           })}
           {ret || hidden.size ? (
@@ -595,16 +632,16 @@ export function MapaVivo({
           {tab === "resumen" ? (
             <div className="flex flex-col gap-3 px-3 py-3">
               {retData.resumen.map((par, k) => <p key={k} className="text-[14px] leading-snug">{par}</p>)}
-              <div className="flex flex-col gap-1.5 pt-1">
-                <span className="px-font text-[15px] leading-none">{t("overall")}</span>
-                <PixelBar value={progreso(retData.indicadores)} color={GRUPO_COLOR[retData.id]} segs={16} h={12} className="w-full" />
-              </div>
+              <ObjetivoDestacado ind={destacado(retData.indicadores)} color={GRUPO_COLOR[retData.id]} />
               <button type="button" onClick={() => setTab("objetivos")} className="px-btn px-font h-8 self-start px-3 text-[15px] leading-none">{t("seeGoals")}</button>
             </div>
           ) : tab === "objetivos" ? (
-            <ul className="flex flex-col px-3 py-2">
-              {retData.indicadores.map((ind) => <Objetivo key={ind.id} ind={ind} color={GRUPO_COLOR[retData.id]} />)}
-            </ul>
+            <div className="flex flex-col gap-1 px-3 py-3">
+              <ObjetivoDestacado ind={destacado(retData.indicadores)} color={GRUPO_COLOR[retData.id]} />
+              <ul className="flex flex-col pt-1">
+                {retData.indicadores.filter((ind) => ind !== destacado(retData.indicadores)).map((ind) => <Objetivo key={ind.id} ind={ind} color={GRUPO_COLOR[retData.id]} />)}
+              </ul>
+            </div>
           ) : (
             <div className="flex flex-col gap-2 px-3 py-3">
               <ul className="flex flex-col gap-1.5">
@@ -717,46 +754,55 @@ function Panel({ mobile, bottom, color, head, onClose, children }: {
   );
 }
 
-/** Una fila de «Objetivos»: valor actual y el camino de hitos (sin porcentajes). */
+/** Una fila de «Objetivos»: solo el hito que toca ahora (cuando se cumple, sale el siguiente). */
 function Objetivo({ ind, color }: { ind: Indicador; color: string }) {
   const t = useTranslations("mapa");
-  const v = ind.valor;
-  const last = ind.hitos[ind.hitos.length - 1];
-  const next = v == null ? -1 : ind.hitos.findIndex((h) => v < h);
   return (
     <li className="flex gap-2 border-b border-dashed border-[rgb(92_60_44/0.3)] py-2.5 last:border-0">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={cartelSinPoste(ind.icono)} alt="" width={19} height={19} className="px-img pixelated mt-0.5 h-[19px] w-[19px] shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-bold leading-tight">{ind.nombre}{ind.ejemplo ? <span className="ml-1 text-[11px] font-normal opacity-60">({t("example")})</span> : null}</span>
-          <span className="px-font shrink-0 text-[18px] leading-none" style={{ color: v == null ? undefined : INK, opacity: v == null ? 0.5 : 1 }}>
-            {v == null ? t("toFill") : cifra(v, ind.unidad)}
-          </span>
-        </div>
-        <PixelBar value={v == null ? 0 : Math.min(1, v / last)} color={color} segs={20} h={10} className="w-full" />
-        <ol className="relative h-[14px]" aria-label={t("milestones")}>
-          {ind.hitos.map((h, k) => {
-            const done = v != null && v >= h;
-            const pos = (h / last) * 100;
-            return (
-              <li key={h} className={`px-font absolute top-0 whitespace-nowrap text-[12px] leading-none ${k === next ? "hito-siguiente" : ""}`}
-                style={{ left: `${pos}%`, transform: `translateX(${k === ind.hitos.length - 1 ? "-100%" : "-50%"})`, opacity: done || k === next ? 1 : 0.45, color: done ? color : INK }}>
-                <span aria-hidden className="absolute -top-[3px] left-1/2 block h-[3px] w-[2px] -translate-x-1/2" style={{ background: INK, left: k === ind.hitos.length - 1 ? "calc(100% - 3px)" : "50%" }} />
-                {hitoCorto(h, ind.unidad)}{done ? "✓" : ""}
-              </li>
-            );
-          })}
-        </ol>
+        <span className="text-[13px] font-bold leading-tight">{ind.nombre}{ind.ejemplo ? <span className="ml-1 text-[11px] font-normal opacity-60">({t("example")})</span> : null}</span>
+        <MetaActual ind={ind} color={color} />
       </div>
     </li>
   );
 }
 
-/** Progreso de un retorno: la media de sus objetivos (cada uno, lo que lleva hasta su último hito). */
-function progreso(inds: Indicador[]) {
-  const xs = inds.filter((i) => i.valor != null).map((i) => Math.min(1, i.valor! / i.hitos[i.hitos.length - 1]));
-  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+/** Valor / meta del hito actual, con su barra. */
+function MetaActual({ ind, color, big }: { ind: Indicador; color: string; big?: boolean }) {
+  const t = useTranslations("mapa");
+  if (ind.valor == null) return <span className="px-font text-[16px] leading-none opacity-50">{t("toFill")}</span>;
+  const ha = hitoActual(ind);
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className={`px-font leading-none ${big ? "text-[22px]" : "text-[17px]"}`}>
+          {cifra(ha.valor, ind.unidad)} <span className={`${big ? "text-[16px]" : "text-[13px]"} opacity-60`}>/ {cifra(ha.meta, ind.unidad)}</span>
+        </span>
+        <span className="shrink-0 text-[11px] font-bold opacity-70">
+          {ha.hecho ? t("goalDone") : t("milestoneN", { n: ha.n, total: ha.total })}
+        </span>
+      </div>
+      <PixelBar value={ha.p} color={color} segs={big ? 18 : 20} h={big ? 12 : 9} className="w-full" />
+    </div>
+  );
+}
+
+/** El objetivo destacado del retorno, resaltado. */
+function ObjetivoDestacado({ ind, color }: { ind: Indicador; color: string }) {
+  const t = useTranslations("mapa");
+  return (
+    <div className="flex flex-col gap-1.5 p-2.5" style={{ background: `${color}22`, boxShadow: `inset 0 0 0 2px ${color}` }}>
+      <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color }}>{t("featuredGoal")}</span>
+      <div className="flex items-center gap-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cartelSinPoste(ind.icono)} alt="" width={19} height={19} className="px-img pixelated h-[24px] w-[24px] shrink-0" />
+        <span className="text-[14px] font-bold leading-tight">{ind.nombre}{ind.ejemplo ? <span className="ml-1 text-[11px] font-normal opacity-60">({t("example")})</span> : null}</span>
+      </div>
+      <MetaActual ind={ind} color={color} big />
+    </div>
+  );
 }
 
 /** Barra de progreso en pixel art: marco oscuro con esquinas en escalón y casillas que se llenan. */
