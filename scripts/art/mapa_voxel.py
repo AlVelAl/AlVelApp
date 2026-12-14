@@ -742,8 +742,8 @@ def main(src, out_dir, proj_path):
             for j in range(max(0, j0 - 1), min(NJ, j0 + nb + 1)):
                 if not occ[i, j] and abs(int(L[i, j]) - lt) <= 2:
                     L[i, j] = lt
-    # que la montaña de delante no tape el pueblo: el terreno de delante baja como mucho
-    # hasta un escalón por encima del pueblo, y se va levantando poco a poco al alejarse
+    # que la montaña de delante no tape el pueblo: el terreno de delante baja hasta la altura del pueblo
+    # y se va levantando poco a poco al alejarse
     for art, i0, j0, na, nb, _ in objs:
         lt = int(L[i0, j0]); D = 6 * K
         i1, j1 = i0 + na - 1, j0 + nb - 1
@@ -752,7 +752,9 @@ def main(src, out_dir, proj_path):
                 if occ[i, j] or not (i > i1 or j > j1):
                     continue
                 di = max(0, i0 - i, i - i1); dj = max(0, j0 - j, j - j1)
-                L[i, j] = min(L[i, j], lt + 2 * max(di, dj))
+                # Miguel (14-12): que el terreno de delante no tape las casas del borde: la primera casilla, como mucho
+                # a la altura del pueblo, y luego sube de escalón en escalón
+                L[i, j] = min(L[i, j], lt + max(0, max(di, dj) - 1))
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
     # una carretera recta puede cruzar un río por un puente; si gira encima del agua, no
     puente_ok = river & np.isin(conn_c, [3, 12])
