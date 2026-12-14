@@ -28,5 +28,77 @@
   "frame_h": 124,
   "frames": 4,
   "ms_por_frame": 420
+ },
+ "leyenda_finca_agricola": {
+  "frame_w": 160,
+  "frame_h": 120,
+  "frames": 4,
+  "ms_por_frame": 260
+ },
+ "leyenda_finca_agricola_ganadera": {
+  "frame_w": 160,
+  "frame_h": 110,
+  "frames": 4,
+  "ms_por_frame": 420
+ },
+ "leyenda_finca_agricola_apicola": {
+  "frame_w": 160,
+  "frame_h": 120,
+  "frames": 6,
+  "ms_por_frame": 160
+ },
+ "leyenda_finca_agricola_turistica": {
+  "frame_w": 160,
+  "frame_h": 146,
+  "frames": 6,
+  "ms_por_frame": 260
+ },
+ "leyenda_finca_agricola_educacion": {
+  "frame_w": 160,
+  "frame_h": 104,
+  "frames": 4,
+  "ms_por_frame": 300
+ },
+ "leyenda_finca_agricola_bodega": {
+  "frame_w": 160,
+  "frame_h": 114,
+  "frames": 6,
+  "ms_por_frame": 260
+ },
+ "leyenda_certificacion_regenerativa": {
+  "frame_w": 160,
+  "frame_h": 128,
+  "frames": 4,
+  "ms_por_frame": 380
+ },
+ "leyenda_restauracion_zona_natural": {
+  "frame_w": 160,
+  "frame_h": 104,
+  "frames": 4,
+  "ms_por_frame": 280
+ },
+ "leyenda_empresa_asociada": {
+  "frame_w": 160,
+  "frame_h": 128,
+  "frames": 6,
+  "ms_por_frame": 260
+ },
+ "cabra_montes_1": {
+  "frame_w": 160,
+  "frame_h": 104,
+  "frames": 24,
+  "ms_por_frame": 300
+ },
+ "cabra_montes_2": {
+  "frame_w": 160,
+  "frame_h": 112,
+  "frames": 24,
+  "ms_por_frame": 300
+ },
+ "cabra_montes_3": {
+  "frame_w": 160,
+  "frame_h": 104,
+  "frames": 24,
+  "ms_por_frame": 300
  }
 }

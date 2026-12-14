@@ -45,8 +45,21 @@ const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -
 const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
 const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
 const VEL: Record<number, number> = { [T.AUTOVIA]: 160, [T.ROTONDA]: 70, [T.CARRETERA]: 100, [T.LOCAL]: 75, [T.CAMINO]: 30 };
-/** Las baldosas animadas van más despacio que su tira original. */
-const LENTO_ANIMADAS = 2.2;
+/** Las baldosas animadas van algo más despacio que su tira (Miguel las quería más lentas). */
+const LENTO_ANIMADAS = 1.5;
+/** Fotograma de una baldosa animada: por el reloj, no por imagen; cada casilla con su desfase (un hash de su sitio),
+ *  para que no vayan todas a la vez; quietas en el fotograma 0 si se pide menos movimiento. */
+export function fotogramaCasilla(now: number, ms: number, frames: number, x: number, y: number, quieto: boolean) {
+  if (quieto) return 0;
+  let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (Math.floor(now / ms) + (h % frames)) % frames;
+}
+/** Temporada de las faenas: vareo del almendro en agosto y septiembre; del olivo, de noviembre a enero. */
+const TEMPORADA: Record<string, number[]> = { almendro_vareo: [7, 8], olivo_vareo_y_recogida: [10, 11, 0] };
+export const enTemporada = (k: string, mes = new Date().getMonth()) => !TEMPORADA[k] || TEMPORADA[k].includes(mes);
+/** Máscaras guardadas como mucho (cada una es un lienzo pequeño). */
+const MAX_CACHE = 900;
 const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL]);
 
 const VEHICULOS = [
@@ -364,6 +377,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
         }
         e = { c, ok: todo };
         cache.set(ck, e);
+        if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value!);
       }
       ctx.drawImage(e.c, mx, my);
     };
@@ -468,15 +482,18 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
           draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc); ctx.globalAlpha = 1; } });
         }
       }
-      if (v.s >= MIN_S_VIDA && !quieto) {
+      // baldosas animadas: solo las que se ven; cada una dentro de su casilla
+      if (v.s >= MIN_S_VIDA) {
         for (const [k, mx, my, d] of COL.animadas) {
-          if (!seVe(mx, my)) continue;
+          if (!seVe(mx, my) || !enTemporada(k)) continue;
           const a = ANIM_TILES[k];
           const im = img(`${SP}animadas/${k}_tira.png`);
           if (!a || !im) continue;
-          const fr = Math.floor(now / (a.ms_por_frame * LENTO_ANIMADAS)) % a.frames;
+          const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, mx, my, quieto);
           draws.push({ d, y: my + a.frame_h, f: () => pintaFijo(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d, true) });
         }
+      }
+      if (v.s >= MIN_S_VIDA && !quieto) {
         if (S) {
           for (const e of ents) {
             if (!seVe(e.x, e.y)) continue;
