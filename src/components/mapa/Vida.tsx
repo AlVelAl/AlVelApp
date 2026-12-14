@@ -18,7 +18,7 @@ import {
  * (árboles, casas) lo tapa, gracias a la profundidad de cada píxel que guarda el mapa.
  */
 
-export type Fijo = { key: string; src: string; x: number; y: number; d: number; dim?: boolean; sc?: number };
+export type Fijo = { key: string; src: string; x: number; y: number; d: number; dim?: boolean; sc?: number; horneado?: boolean };
 export type RutaVida = { id: string; sprite: string; spriteLeft: string; speed: number; pts: [number, number][] };
 
 type View = { s: number; x: number; y: number };
@@ -85,6 +85,27 @@ function img(path: string) {
   return im.complete && im.naturalWidth ? im : null;
 }
 const tira = (src: string) => `${SP}vida/${src}_tira.png`;
+/** La misma imagen en gris y algo más oscura: así se «apaga» un hito o una baldosa de otro retorno sin volverse
+ *  transparente (sigue siendo una baldosa más del mapa). */
+const GRIS = new Map<HTMLImageElement, HTMLCanvasElement>();
+function gris(im: HTMLImageElement) {
+  let c = GRIS.get(im);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext("2d")!;
+    g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const a = d.data;
+    for (let n = 0; n < a.length; n += 4) {
+      const l = (a[n] * 0.3 + a[n + 1] * 0.59 + a[n + 2] * 0.11) * 0.8 + 30;
+      a[n] = a[n + 1] = a[n + 2] = Math.min(255, l);
+    }
+    g.putImageData(d, 0, 0);
+    GRIS.set(im, c);
+  }
+  return c;
+}
 
 // --- pintar tapando lo que queda delante
 let scratch: HTMLCanvasElement | null = null;
@@ -332,7 +353,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
     let ultimaFirma = "";
     const cache = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
     /** Dibujo quieto (o baldosa animada): su máscara de lo que tiene delante se guarda una vez por fotograma. */
-    const pintaFijo = (key: string, im: HTMLImageElement, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean, sc = 1) => {
+    const pintaFijo = (key: string, im: CanvasImageSource, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean, sc = 1) => {
       if (!tapa) { ctx.drawImage(im, fr * fw, 0, fw, fh, mx, my, fw * sc, fh * sc); return; }
       const W = fw * sc, H = fh * sc;
       const ck = `${key}:${fr}`;
@@ -363,7 +384,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
      *  así hay memoria para cientos de casillas animadas a la vista. */
     const mascaras = new Map<string, { c: HTMLCanvasElement; ok: boolean; vacia: boolean }>();
     let tmp: HTMLCanvasElement | null = null;
-    const pintaBaldosa = (dst: CanvasRenderingContext2D, key: string, im: HTMLImageElement, fr: number, fw0: number, fh0: number, mx: number, my: number, d0: number, sc = 1) => {
+    const pintaBaldosa = (dst: CanvasRenderingContext2D, key: string, im: CanvasImageSource, fr: number, fw0: number, fh0: number, mx: number, my: number, d0: number, sc = 1) => {
       const fw = fw0 * sc, fh = fh0 * sc;
       let m = mascaras.get(key);
       if (!m || !m.ok) {
@@ -489,12 +510,18 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const a = ANIMS[f.src.replace(/^vida\//, "").replace(/_tira\.png$/, "").replace(/\.png$/, "")];
           const im = img(SP + f.src);
           if (!im) continue;
-          const fw = a ? a.frame_w : im.naturalWidth, fh = a ? a.frame_h : im.naturalHeight;
-          const fr = a && !quieto ? Math.floor(now / a.ms_por_frame) % a.frames : 0;
-          // el dibujo se apoya en la casilla: el borde de abajo, en el de la baldosa
-          const sc = f.sc ?? 1;
-          const mx = f.x, my = f.y - fh * sc;
-          draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc); ctx.globalAlpha = 1; } });
+          // solo es tira si la imagen trae todos los fotogramas (un dibujo quieto con el mismo nombre no)
+          const tira = a && im.naturalWidth >= a.frame_w * a.frames ? a : null;
+          const fw = tira ? tira.frame_w : im.naturalWidth, fh = tira ? tira.frame_h : im.naturalHeight;
+          const fr = tira && !quieto ? Math.floor(now / tira.ms_por_frame) % tira.frames : 0;
+          // el dibujo se apoya en la casilla: el borde de abajo, en el de la baldosa. Los dibujos anchos (AlVelAl 8000,
+          // 240 px) van a ×1,5 para caber en sus 4 casillas sin deformar los píxeles, y centrados
+          const sc0 = f.sc ?? 1;
+          const sc = sc0 === 2 && fw > 200 ? 1.5 : sc0;
+          const mx = sc0 === 2 ? f.x + 160 - (fw * sc) / 2 : f.x, my = f.y - fh * sc;
+          // los hitos del territorio ya van pintados en el mapa: aquí solo se pinta su versión apagada, al filtrar
+          if (f.horneado && !f.dim) continue;
+          draws.push({ d: f.d, y: f.y, f: () => pintaFijo(f.dim ? `${f.key}:g` : f.key, f.dim ? gris(im) : im, fr, fw, fh, mx, my, f.d, tapa, sc) });
         }
       }
       // Las baldosas animadas van en su propio lienzo, debajo, y solo se repinta cuando cambia algún fotograma o la vista
@@ -529,7 +556,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, c.mx, c.my, quieto);
           firma += `${c.key}:${fr}${c.dim ? "d" : ""};`; bdraws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
-            bctx.globalAlpha = c.dim ? 0.4 : 1; pintaBaldosa(bctx, `c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d); bctx.globalAlpha = 1;
+            pintaBaldosa(bctx, `c${c.mx}_${c.my}_${c.k}`, c.dim ? gris(im) : im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d);
           } });
         }
       }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
-import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
+import { MAP_SAFE, MAP_TILES, conV } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
 import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA } from "./Vida";
 import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
@@ -105,7 +105,8 @@ export function MapaVivo({
   const [fit, setFit] = useState(0.5);
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [ret, setRet] = useState<RetornoId | null>(null);
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  // Miguel (14-12): en «En el mapa», al pulsar una fila solo quedan en el mapa los puntos de esa categoría
+  const [solo, setSolo] = useState<string | null>(null);
   const [panel, setPanel] = useState<"retorno" | "noticias" | null>(null);
   const [comarcaSel, setComarcaSel] = useState<string | null>(null);
   const [hoverRet, setHoverRet] = useState<RetornoId | null>(null);
@@ -226,7 +227,7 @@ export function MapaVivo({
   void avatars;
 
   // ---------- retornos, categorías y noticias ----------
-  const visible = useMemo(() => items.filter((i) => !hidden.has(i.kind)), [items, hidden]);
+  const visible = useMemo(() => (solo ? items.filter((i) => i.kind === solo) : items), [items, solo]);
   const news = useMemo(
     () => items.filter((i) => grupoOf(i) === "noticias").sort((a, b) => (a.until ?? "").localeCompare(b.until ?? "")),
     [items],
@@ -294,7 +295,7 @@ export function MapaVivo({
   /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
   const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
   const fijos = useMemo(() => placed.filter((p) => p.src).map((p) => ({
-    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc,
+    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc, horneado: !!(p.lm && p.bloque),
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
   // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
@@ -307,15 +308,12 @@ export function MapaVivo({
   const pickRet = (r: RetornoId) => {
     if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
     setRet(r);
+    setSolo(null);
     setPanel("retorno");
     setSel(null);
   };
-  const allRet = () => { setRet(null); setPanel(null); setHidden(new Set()); };
-  const toggleKind = (k: string) => setHidden((cur) => {
-    const n = new Set(cur);
-    if (n.has(k)) n.delete(k); else n.add(k);
-    return n;
-  });
+  const allRet = () => { setRet(null); setPanel(null); setSolo(null); };
+  const eligeSolo = (k: string) => setSolo((cur) => (cur === k ? null : k));   // segundo toque: vuelven todos
 
   const s = view.s;
   const showLabels = s >= fit * 1.25;
@@ -352,13 +350,13 @@ export function MapaVivo({
         style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/mapa/mapa.webp" alt={t("imageAlt")} width={width} height={height} draggable={false}
+        <img src={conV("/art/mapa/mapa.webp")} alt={t("imageAlt")} width={width} height={height} draggable={false}
           className="absolute inset-0"
           style={{ width, height, imageRendering: s >= 0.075 ? "pixelated" : "auto" }} />
         {s >= TILE_S ? <Trozos view={view} size={size} /> : null}
         {ZONES.map((z) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={z} src={`/art/mapa/zona-${z}.png`} alt="" width={width} height={height} draggable={false}
+          <img key={z} src={conV(`/art/mapa/zona-${z}.png`)} alt="" width={width} height={height} draggable={false}
             className="pixelated absolute inset-0 transition-opacity duration-300"
             style={{ width, height, opacity: zone === z ? 0.5 : 0, mixBlendMode: "multiply" }} />
         ))}
@@ -599,7 +597,7 @@ export function MapaVivo({
               </span>
             );
           })}
-          {ret || hidden.size ? (
+          {ret || solo ? (
             <button type="button" onClick={allRet} className="px-btn px-font mt-1 h-8 shrink-0 px-1.5 text-[13px] leading-none sm:px-2 sm:text-[14px]">{t("allReturns")}</button>
           ) : null}
         </div>
@@ -645,7 +643,7 @@ export function MapaVivo({
 
       {/* Panel del retorno (a la derecha; en móvil, desde abajo) */}
       {panel === "retorno" && retData ? (
-        <Panel mobile={mobile} bottom={NAV} color={GRUPO_COLOR[retData.id]} onClose={() => { setPanel(null); setRet(null); }}
+        <Panel mobile={mobile} bottom={NAV} color={GRUPO_COLOR[retData.id]} onClose={() => { setPanel(null); setRet(null); setSolo(null); }}
           head={<>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={medallon(retData.id)} alt="" width={21} height={21} className="px-img pixelated h-8 w-8" />
@@ -676,18 +674,20 @@ export function MapaVivo({
             </div>
           ) : (
             <div className="flex flex-col gap-2 px-3 py-3">
+              <p className="text-[12px] leading-snug opacity-80">{solo ? "Solo se ven los de esta fila. Púlsala otra vez para ver todos." : "Pulsa una fila para ver en el mapa solo esos puntos."}</p>
               <ul className="flex flex-col gap-1.5">
                 {CATEGORIAS.filter((c) => c.retorno === retData.id).map((c) => {
-                  const on = !hidden.has(c.id);
+                  const elegida = solo === c.id;
+                  const on = !solo || elegida;
                   return (
                     <li key={c.id}>
-                      <button type="button" onClick={() => toggleKind(c.id)} aria-pressed={on}
-                        className="flex w-full items-center gap-2 px-1 py-1 text-left hover:bg-[rgb(92_60_44/0.06)]">
+                      <button type="button" onClick={() => eligeSolo(c.id)} aria-pressed={elegida}
+                        className="flex w-full items-center gap-2 px-1 py-1 text-left hover:bg-[rgb(92_60_44/0.06)]"
+                        style={elegida ? { background: GRUPO_COLOR[retData.id], color: "#faf4e4", boxShadow: `0 0 0 2px ${INK}` } : undefined}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={cartelSinPoste(c.id)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px] shrink-0" style={{ opacity: on ? 1 : 0.4 }} />
                         <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{c.nombre}</span>
                         <span className="px-font text-[15px] leading-none">{kindCount[c.id] ?? 0}</span>
-                        <Interruptor on={on} color={GRUPO_COLOR[retData.id]} />
                       </button>
                     </li>
                   );
@@ -857,14 +857,6 @@ function PixelBar({ value, color, segs, h, className, glow }: { value: number; c
   );
 }
 
-function Interruptor({ on, color }: { on: boolean; color: string }) {
-  return (
-    <span aria-hidden className="relative inline-block h-4 w-7 shrink-0" style={{ background: on ? color : "#d8ccb4", boxShadow: `0 0 0 2px ${INK}` }}>
-      <span className="absolute top-0 block h-4 w-3 bg-[#faf4e4] transition-[left]" style={{ left: on ? 16 : 0, boxShadow: `0 0 0 1px ${INK}` }} />
-    </span>
-  );
-}
-
 /** Las baldosas de detalle que caen en pantalla, según lo cerca que se mire. */
 function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: boolean; x: number; y: number; stageW: number; bottom: string; onClose: () => void; children: React.ReactNode }) {
   const t = useTranslations("mapa");
@@ -1009,7 +1001,7 @@ function Trozos({ view, size }: { view: { s: number; x: number; y: number }; siz
       if (!TILE_SET.has(k)) continue;
       out.push(
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={k} src={`/art/mapa/t/${k}.webp`} alt="" draggable={false} decoding="async"
+        <img key={k} src={conV(`/art/mapa/t/${k}.webp`)} alt="" draggable={false} decoding="async"
           className="absolute" style={{ left: c * T, top: r * T, width: T, height: T, imageRendering: view.s >= 0.9 ? "pixelated" : "auto" }} />,
       );
     }

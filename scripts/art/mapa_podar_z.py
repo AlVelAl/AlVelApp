@@ -21,7 +21,7 @@ def podar(out_dir, proj_path):
     zdir = os.path.join(out_dir, "z")
     n = 0
     for f in os.listdir(zdir):
-        if f[:-4] not in keep:
+        if os.path.splitext(f)[0] not in keep:
             os.remove(os.path.join(zdir, f)); n += 1
     print("trozos de profundidad quitados", n, "quedan", len(os.listdir(zdir)))
 

@@ -14,6 +14,10 @@ export const MAP_H = P.height;
 /** Rectángulo del mapa sin huecos [x0, y0, x1, y1]: al alejar o mover, la pantalla no sale de él. */
 export const MAP_SAFE = (P as { safe?: number[] }).safe ?? [0, 0, P.width, P.height];
 export const MAP_TILES = P.tiles as { size: number; cols: number; rows: number; list: string };
+/** Versión del dibujo del mapa: se añade a las direcciones de sus imágenes (?v=) para que el navegador las guarde
+ *  mucho tiempo y solo pida las nuevas cuando se redibuja el mapa (ver next.config.ts). */
+export const MAP_V = (P as unknown as { v?: string }).v ?? "0";
+export const conV = (url: string) => `${url}?v=${MAP_V}`;
 
 function ground(lat: number, lng: number) {
   const u = (lng - P.lngO) * P.kx;

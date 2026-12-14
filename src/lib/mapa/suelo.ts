@@ -1,9 +1,10 @@
 /**
  * Lo que hay en cada casilla del mapa voxel (public/art/mapa/suelo.png, lo escribe mapa_voxel.py)
- * y la profundidad de cada trozo de 4×4 píxeles (public/art/mapa/z/*.png), para que la gente,
+ * y la profundidad de cada trozo de 4×4 píxeles (public/art/mapa/z/*.webp), para que la gente,
  * los coches y los animales vayan pegados al suelo y pasen por detrás de árboles y casas.
  */
 import P from "./proyeccion.json";
+import { conV } from "./projection";
 
 export const T = {
   FUERA: 0, AGUA: 1, AUTOVIA: 2, CARRETERA: 3, LOCAL: 4, CAMINO: 5, LLANO: 6, CULTIVO: 7, MONTE: 8,
@@ -34,7 +35,7 @@ export function cargarSuelo(): Promise<Suelo> {
         ok({ typ, lev, conn });
       };
       im.onerror = ko;
-      im.src = "/art/mapa/suelo.png";
+      im.src = conV("/art/mapa/suelo.png");
     });
   }
   return cargando;
@@ -88,7 +89,7 @@ export function profundidadEn(x: number, y: number): number {
       Z.set(k, out);
     };
     im.onerror = () => Z.set(k, null);
-    im.src = `/art/mapa/z/${k}.png`;
+    im.src = conV(`/art/mapa/z/${k}.webp`);
     return -1;
   }
   if (z === "cargando") return -1;
