@@ -227,6 +227,7 @@ export function MapaVivo({
   void avatars;
 
   // ---------- retornos, categorías y noticias ----------
+  // las baldosas (dibujos y baldosas animadas) salen siempre; el filtro solo quita carteles e iconos (Miguel, 14-12)
   const visible = useMemo(() => (solo ? items.filter((i) => i.kind === solo) : items), [items, solo]);
   const news = useMemo(
     () => items.filter((i) => grupoOf(i) === "noticias").sort((a, b) => (a.until ?? "").localeCompare(b.until ?? "")),
@@ -247,14 +248,14 @@ export function MapaVivo({
       if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
       list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
-    for (const i of visible) if (i.sprite && i.kind !== "estraperlo" && !LEYENDA_ANIMADA[i.kind]) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
+    for (const i of items) if (i.sprite && i.kind !== "estraperlo" && !LEYENDA_ANIMADA[i.kind]) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
     const out = colocaFijos(suelo, list);
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
     const lc = landmarks.find((l) => l.key === "carcavas-del-geoparque");
     if (lc && hz[lc.key]) out.push({ key: `l:${lc.key}`, x: 0, y: 0, src: "", label: lc.name, lm: lc, ref: lc, fx: 0, fy: 0, d: 0, sc: 3, cx: hz[lc.key][0], cy: hz[lc.key][1] + 40 });
     return out;
-  }, [suelo, landmarks, visible, kinds]);
+  }, [suelo, landmarks, items, kinds]);
   const placedKeys = useMemo(() => new Set(placed.filter((p) => p.item).map((p) => p.item!.key)), [placed]);
 
   // ---------- burbujas ----------
@@ -299,12 +300,12 @@ export function MapaVivo({
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
   // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
-  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, visible.filter((i) => LEYENDA_ANIMADA[i.kind])
-    .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, visible]);
+  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, items.filter((i) => LEYENDA_ANIMADA[i.kind])
+    .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, items]);
   const celdasVida = useMemo(() => celdas.map((c) => ({ ...c, dim: focusGroup !== null && grupoOf(c.item) !== focusGroup })), [celdas, focusGroup]);
   const estraperlo = useMemo(() => ["Chirivel", "Oria", "Cúllar"].map((n) => towns.find((t) => t.name === n))
     .filter((t): t is MapTown => !!t).map((t) => [t.x, t.y] as [number, number]), [towns]);
-  const estraperloItem = useMemo(() => visible.find((i) => i.kind === "estraperlo") ?? null, [visible]);
+  const estraperloItem = useMemo(() => items.find((i) => i.kind === "estraperlo") ?? null, [items]);
   const pickRet = (r: RetornoId) => {
     if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
     setRet(r);
@@ -367,7 +368,7 @@ export function MapaVivo({
       {estraperloItem ? (
         <button ref={iconoEstraperlo} type="button" data-nodrag aria-label={`${kinds.estraperlo?.name ?? ""}: ${estraperloItem.title}`}
           onClick={() => setSel({ t: "item", item: estraperloItem })}
-          className="hito-icono absolute left-0 top-0 z-[35] hidden" style={{ opacity: focusGroup !== null && grupoOf(estraperloItem) !== focusGroup ? 0.3 : 1 }}>
+          className="hito-icono absolute left-0 top-0 z-[35] hidden" style={{ visibility: (focusGroup !== null && grupoOf(estraperloItem) !== focusGroup) || (solo && solo !== "estraperlo") ? "hidden" : undefined }}>
           <span className="relative flex h-[32px] w-[32px] items-center justify-center"
             style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
               clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
@@ -453,11 +454,12 @@ export function MapaVivo({
         {zl >= 1 ? placed.map((p) => {
           const active = sel?.t === "item" ? sel.item.key === p.ref.key : sel?.t === "landmark" && p.lm?.key === sel.l.key;
           const dim = p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null;
+          if (dim || (solo && p.item?.kind !== solo)) return null;     // el cartel desaparece; la baldosa se queda
           const color = p.item ? GRUPO_COLOR[grupoOf(p.item)] : INK;
           const icon = p.item ? cartelSinPoste(p.item.cartel ?? p.item.kind) : cartelSinPoste("centro_interpretacion");
           const pick = () => (p.item ? setSel({ t: "item", item: p.item }) : p.lm ? setSel({ t: "landmark", l: p.lm }) : undefined);
           return (
-            <span key={p.key} className="absolute" style={{ left: p.cx, top: p.cy, zIndex: active ? 50 : 30, opacity: dim ? 0.3 : 1, transition: "opacity 200ms" }}>
+            <span key={p.key} className="absolute" style={{ left: p.cx, top: p.cy, zIndex: active ? 50 : 30, }}>
               <button type="button" data-nodrag aria-label={p.label} onClick={pick}
                 className="absolute block" style={{ left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
@@ -485,9 +487,10 @@ export function MapaVivo({
           const i = c.item;
           const active = sel?.t === "item" && sel.item.key === i.key;
           const dim = focusGroup !== null && grupoOf(i) !== focusGroup;
+          if (dim || (solo && i.kind !== solo)) return null;
           const pick = () => setSel({ t: "item", item: i });
           return (
-            <span key={`c:${c.key}`} className="absolute" style={{ left: c.cx, top: c.cy, zIndex: active ? 50 : 20, opacity: dim ? 0.35 : 1, transition: "opacity 200ms" }}>
+            <span key={`c:${c.key}`} className="absolute" style={{ left: c.cx, top: c.cy, zIndex: active ? 50 : 20 }}>
               <button type="button" data-nodrag aria-label={`${kinds[i.kind]?.name}: ${i.title}`} onClick={pick}
                 className="absolute block" style={{ left: -80, top: -40, width: 160, height: 80, clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" }} />
               <button type="button" data-nodrag tabIndex={-1} aria-hidden onClick={pick} className="absolute block"
@@ -503,10 +506,10 @@ export function MapaVivo({
         {/* Carteles y burbujas: escala entera (×1, ×2) para que el pixel art se vea nítido */}
         {marks.map((m) => {
           if (m.t === "group") {
-            const dim = focusGroup !== null && m.g !== focusGroup;
+            if (focusGroup !== null && m.g !== focusGroup) return null;
             const dx = m.slots ? (m.slot! - (m.slots - 1) / 2) * 42 : 0;
             return (
-              <span key={m.key} className="absolute" style={{ left: m.x, top: m.y, zIndex: 40, opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
+              <span key={m.key} className="absolute" style={{ left: m.x, top: m.y, zIndex: 40 }}>
                 <button type="button" data-nodrag onClick={() => openGroup(m)}
                   aria-label={t("groupLabel", { n: m.items.length })}
                   className="absolute block hover:-translate-y-0.5"
@@ -524,10 +527,10 @@ export function MapaVivo({
           const g = grupoOf(i);
           if (i.sprite && zl >= 1 && placedKeys.has(i.key)) return null;
           const k = s >= 0.12 ? 2 : 1;
-          const dim = focusGroup !== null && g !== focusGroup;
+          if (focusGroup !== null && g !== focusGroup) return null;
           const active = sel?.t === "item" && sel.item.key === i.key;
           return (
-            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y / 10), opacity: dim ? 0.25 : 1, transition: "opacity 200ms" }}>
+            <span key={i.key} className="absolute" style={{ left: i.x, top: i.y, zIndex: active ? 50 : Math.round(i.y / 10) }}>
               <button
                 type="button"
                 data-nodrag

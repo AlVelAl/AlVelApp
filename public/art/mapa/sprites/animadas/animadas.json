@@ -100,5 +100,11 @@
   "frame_h": 104,
   "frames": 24,
   "ms_por_frame": 300
+ },
+ "barbecho_tractor": {
+  "frame_w": 160,
+  "frame_h": 128,
+  "frames": 16,
+  "ms_por_frame": 230
  }
 }

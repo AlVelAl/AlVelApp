@@ -85,27 +85,6 @@ function img(path: string) {
   return im.complete && im.naturalWidth ? im : null;
 }
 const tira = (src: string) => `${SP}vida/${src}_tira.png`;
-/** La misma imagen en gris y algo más oscura: así se «apaga» un hito o una baldosa de otro retorno sin volverse
- *  transparente (sigue siendo una baldosa más del mapa). */
-const GRIS = new Map<HTMLImageElement, HTMLCanvasElement>();
-function gris(im: HTMLImageElement) {
-  let c = GRIS.get(im);
-  if (!c) {
-    c = document.createElement("canvas");
-    c.width = im.naturalWidth; c.height = im.naturalHeight;
-    const g = c.getContext("2d")!;
-    g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height);
-    const a = d.data;
-    for (let n = 0; n < a.length; n += 4) {
-      const l = (a[n] * 0.3 + a[n + 1] * 0.59 + a[n + 2] * 0.11) * 0.8 + 30;
-      a[n] = a[n + 1] = a[n + 2] = Math.min(255, l);
-    }
-    g.putImageData(d, 0, 0);
-    GRIS.set(im, c);
-  }
-  return c;
-}
 
 // --- pintar tapando lo que queda delante
 let scratch: HTMLCanvasElement | null = null;
@@ -519,9 +498,10 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const sc0 = f.sc ?? 1;
           const sc = sc0 === 2 && fw > 200 ? 1.5 : sc0;
           const mx = sc0 === 2 ? f.x + 160 - (fw * sc) / 2 : f.x, my = f.y - fh * sc;
-          // los hitos del territorio ya van pintados en el mapa: aquí solo se pinta su versión apagada, al filtrar
-          if (f.horneado && !f.dim) continue;
-          draws.push({ d: f.d, y: f.y, f: () => pintaFijo(f.dim ? `${f.key}:g` : f.key, f.dim ? gris(im) : im, fr, fw, fh, mx, my, f.d, tapa, sc) });
+          // los hitos del territorio ya van pintados en el mapa. Las baldosas nunca cambian al filtrar (Miguel, 14-12):
+          // solo los carteles aparecen o desaparecen
+          if (f.horneado) continue;
+          draws.push({ d: f.d, y: f.y, f: () => pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc) });
         }
       }
       // Las baldosas animadas van en su propio lienzo, debajo, y solo se repinta cuando cambia algún fotograma o la vista
@@ -555,8 +535,8 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const a = ANIM_TILES[c.k], im = img(`${SP}animadas/${c.k}_tira.png`);
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, c.mx, c.my, quieto);
-          firma += `${c.key}:${fr}${c.dim ? "d" : ""};`; bdraws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
-            pintaBaldosa(bctx, `c${c.mx}_${c.my}_${c.k}`, c.dim ? gris(im) : im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d);
+          firma += `${c.key}:${fr};`; bdraws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
+            pintaBaldosa(bctx, `c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d);
           } });
         }
       }

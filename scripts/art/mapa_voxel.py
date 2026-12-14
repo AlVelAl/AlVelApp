@@ -733,12 +733,11 @@ def main(src, out_dir, proj_path):
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, _ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
-        # Miguel (14-12): el pueblo, un escalón por encima del terreno de alrededor, para que se vea mejor
-        L[i0:i0 + na, j0:j0 + nb] = int(np.median(m)) + (1 if na * nb > 1 else 0)
-    # alrededor del pueblo, una casilla al nivel del terreno (si el desnivel es pequeño): el pueblo queda un solo escalón
-    # por encima, como un trozo más del relieve, sin peana recortada
+        # Miguel (14-12): el pueblo, al mismo nivel que el terreno de alrededor, como una baldosa más
+        L[i0:i0 + na, j0:j0 + nb] = int(np.median(m))
+    # alrededor del pueblo, una casilla a su mismo nivel (si el desnivel es pequeño): sin escalones ni peana recortada
     for art, i0, j0, na, nb, _ in objs:
-        lt = int(L[i0, j0]) - (1 if na * nb > 1 else 0)          # el nivel del terreno, sin el escalón del pueblo
+        lt = int(L[i0, j0])
         for i in range(max(0, i0 - 1), min(NI, i0 + na + 1)):
             for j in range(max(0, j0 - 1), min(NJ, j0 + nb + 1)):
                 if not occ[i, j] and abs(int(L[i, j]) - lt) <= 2:
@@ -1278,6 +1277,8 @@ def main(src, out_dir, proj_path):
         k_ = None
         if nm.startswith(("trigo_maduro", "cebada_madura", "trigo_espigado")):
             k_ = "cereal_segador"
+        elif nm.startswith("barbecho_arado_1") and hsh(i, j, 72) < 0.7:
+            k_ = "barbecho_tractor"             # Miguel (14-12): más tractores que labradores
         elif nm.startswith("barbecho_arado"):
             k_ = "barbecho_cavando"
         elif nm.startswith("almendro_con_fruto"):
@@ -1288,7 +1289,7 @@ def main(src, out_dir, proj_path):
             k_ = "redil_ovejas"
         if k_ is None:
             continue
-        pr = 0.03 if k_ == "redil_ovejas" else 1 / 22
+        pr = {"redil_ovejas": 0.03, "barbecho_tractor": 1 / 12}.get(k_, 1 / 40)
         if hsh(i, j, 71) >= pr:
             continue
         anim.append((k_, int(i), int(j)))
