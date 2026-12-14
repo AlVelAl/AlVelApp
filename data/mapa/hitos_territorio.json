@@ -1,12 +1,5 @@
 {
  "_nota": "Hitos del territorio (no son de AlVelAl). Se ven desde el zoom medio.",
- "carcavas_zonas": [
-  "gorafe",
-  "fonelas",
-  "benamaurel",
-  "castillejar",
-  "galera"
- ],
  "hitos": [
   {
    "id": "sabina-milenaria",
@@ -69,10 +62,10 @@
    "nombre": "Cárcavas del Geoparque",
    "retorno": "territorio",
    "categoria": "hito",
-   "lat": 37.62,
-   "lon": -2.68,
-   "municipio": "benamaurel",
-   "sprite": "vida/hitos/carcavas_del_geoparque.png",
+   "lat": 37.492,
+   "lon": -3.005,
+   "municipio": "gorafe",
+   "sprite": "vida/hitos/carcavas_hito.png",
    "descripcion": "Paisaje de badlands del Geoparque mundial de la UNESCO de Granada, en la Hoya de Guadix-Baza.",
    "enlace": null,
    "foto": null,

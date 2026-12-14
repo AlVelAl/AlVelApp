@@ -4,14 +4,14 @@
   "canon_meseta": {
    "archivo": "baldosas/geoparque/canon/x1/canon_meseta.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [],
    "mask": 0
   },
   "canon_NE": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE"
    ],
@@ -20,7 +20,7 @@
   "canon_SE": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SE.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SE"
    ],
@@ -29,7 +29,7 @@
   "canon_SO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SO"
    ],
@@ -38,7 +38,7 @@
   "canon_NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NO"
    ],
@@ -47,7 +47,7 @@
   "canon_NE-SE": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SE.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "SE"
@@ -57,7 +57,7 @@
   "canon_NE-SO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "SO"
@@ -67,7 +67,7 @@
   "canon_NE-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "NO"
@@ -77,7 +77,7 @@
   "canon_SE-SO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SE-SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SE",
     "SO"
@@ -87,7 +87,7 @@
   "canon_SE-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SE-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SE",
     "NO"
@@ -97,7 +97,7 @@
   "canon_SO-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SO-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SO",
     "NO"
@@ -107,7 +107,7 @@
   "canon_NE-SE-SO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SE-SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "SE",
@@ -118,7 +118,7 @@
   "canon_NE-SE-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SE-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "SE",
@@ -129,7 +129,7 @@
   "canon_NE-SO-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SO-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "NE",
     "SO",
@@ -140,7 +140,7 @@
   "canon_SE-SO-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_SE-SO-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [
     "SE",
     "SO",
@@ -151,7 +151,7 @@
   "canon_NE-SE-SO-NO": {
    "archivo": "baldosas/geoparque/canon/x1/canon_NE-SE-SO-NO.png",
    "w": 80,
-   "h": 72,
+   "h": 62,
    "lados": [
     "NE",
     "SE",
@@ -163,7 +163,7 @@
   "canon_meseta_hundimiento_1": {
    "archivo": "baldosas/geoparque/canon/x1/canon_meseta_hundimiento_1.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [],
    "mask": 0,
    "variante": "hundimiento"
@@ -171,7 +171,7 @@
   "canon_meseta_hundimiento_2": {
    "archivo": "baldosas/geoparque/canon/x1/canon_meseta_hundimiento_2.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [],
    "mask": 0,
    "variante": "hundimiento"
@@ -179,7 +179,7 @@
   "canon_meseta_hundimiento_3": {
    "archivo": "baldosas/geoparque/canon/x1/canon_meseta_hundimiento_3.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "lados": [],
    "mask": 0,
    "variante": "hundimiento"
@@ -189,7 +189,7 @@
   "borde_recto_bajo_NE": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_recto_bajo_NE.png",
    "w": 80,
-   "h": 61,
+   "h": 54,
    "bajo": [
     "NE"
    ]
@@ -197,7 +197,7 @@
   "borde_recto_bajo_SE": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_recto_bajo_SE.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo": [
     "SE"
    ]
@@ -205,7 +205,7 @@
   "borde_recto_bajo_SO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_recto_bajo_SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo": [
     "SO"
    ]
@@ -213,7 +213,7 @@
   "borde_recto_bajo_NO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_recto_bajo_NO.png",
    "w": 80,
-   "h": 61,
+   "h": 54,
    "bajo": [
     "NO"
    ]
@@ -221,7 +221,7 @@
   "borde_exterior_bajo_NE-SE": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_exterior_bajo_NE-SE.png",
    "w": 80,
-   "h": 61,
+   "h": 54,
    "bajo": [
     "NE",
     "SE"
@@ -230,7 +230,7 @@
   "borde_interior_bajo_NE-SE": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_interior_bajo_NE-SE.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo_esquina": [
     "NE",
     "SE"
@@ -239,7 +239,7 @@
   "borde_exterior_bajo_SE-SO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_exterior_bajo_SE-SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo": [
     "SE",
     "SO"
@@ -248,7 +248,7 @@
   "borde_interior_bajo_SE-SO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_interior_bajo_SE-SO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo_esquina": [
     "SE",
     "SO"
@@ -257,7 +257,7 @@
   "borde_exterior_bajo_SO-NO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_exterior_bajo_SO-NO.png",
    "w": 80,
-   "h": 61,
+   "h": 54,
    "bajo": [
     "SO",
     "NO"
@@ -266,7 +266,7 @@
   "borde_interior_bajo_SO-NO": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_interior_bajo_SO-NO.png",
    "w": 80,
-   "h": 70,
+   "h": 62,
    "bajo_esquina": [
     "SO",
     "NO"
@@ -284,11 +284,90 @@
   "borde_interior_bajo_NO-NE": {
    "archivo": "baldosas/geoparque/bordes/x1/borde_interior_bajo_NO-NE.png",
    "w": 80,
-   "h": 63,
+   "h": 54,
    "bajo_esquina": [
     "NO",
     "NE"
    ]
+  }
+ },
+ "cuevas": {
+  "cuevas_borde_recto_bajo_SE_1": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_recto_bajo_SE_1.png",
+   "w": 80,
+   "h": 62,
+   "bajo": [
+    "SE"
+   ]
+  },
+  "cuevas_borde_recto_bajo_SO_1": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_recto_bajo_SO_1.png",
+   "w": 80,
+   "h": 62,
+   "bajo": [
+    "SO"
+   ]
+  },
+  "cuevas_borde_recto_bajo_SE_2": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_recto_bajo_SE_2.png",
+   "w": 80,
+   "h": 62,
+   "bajo": [
+    "SE"
+   ]
+  },
+  "cuevas_borde_recto_bajo_SO_2": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_recto_bajo_SO_2.png",
+   "w": 80,
+   "h": 62,
+   "bajo": [
+    "SO"
+   ]
+  },
+  "cuevas_borde_exterior_bajo_SE-SO": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_exterior_bajo_SE-SO.png",
+   "w": 80,
+   "h": 62,
+   "bajo": [
+    "SE",
+    "SO"
+   ]
+  },
+  "cuevas_borde_interior_bajo_SE-SO": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_borde_interior_bajo_SE-SO.png",
+   "w": 80,
+   "h": 62,
+   "bajo_esquina": [
+    "SE",
+    "SO"
+   ]
+  },
+  "cuevas_meseta_chimeneas_1": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_meseta_chimeneas_1.png",
+   "w": 80,
+   "h": 62,
+   "lados": [],
+   "mask": 0
+  },
+  "cuevas_meseta_chimeneas_2": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_meseta_chimeneas_2.png",
+   "w": 80,
+   "h": 64,
+   "lados": [],
+   "mask": 0
+  },
+  "cuevas_llano_era": {
+   "archivo": "baldosas/geoparque/cuevas/x1/cuevas_llano_era.png",
+   "w": 80,
+   "h": 52,
+   "nivel": "llano"
+  },
+  "llano": {
+   "archivo": "baldosas/geoparque/cuevas/x1/llano.png",
+   "w": 80,
+   "h": 52,
+   "nivel": "llano",
+   "nota": "terreno llano del mapa, z=1"
   }
  },
  "hito": {
@@ -297,7 +376,7 @@
    "celda_x": 0,
    "celda_y": 0,
    "w": 80,
-   "h": 70,
+   "h": 62,
    "salidas_canon": null
   },
   "carcavas_hito_x0_y1": {
@@ -305,7 +384,7 @@
    "celda_x": 0,
    "celda_y": 1,
    "w": 80,
-   "h": 90,
+   "h": 62,
    "salidas_canon": null
   },
   "carcavas_hito_x0_y2": {
@@ -313,7 +392,7 @@
    "celda_x": 0,
    "celda_y": 2,
    "w": 80,
-   "h": 72,
+   "h": 62,
    "salidas_canon": null
   },
   "carcavas_hito_x1_y0": {
@@ -321,7 +400,7 @@
    "celda_x": 1,
    "celda_y": 0,
    "w": 80,
-   "h": 83,
+   "h": 62,
    "salidas_canon": null
   },
   "carcavas_hito_x1_y1": {
@@ -329,7 +408,7 @@
    "celda_x": 1,
    "celda_y": 1,
    "w": 80,
-   "h": 110,
+   "h": 69,
    "salidas_canon": null
   },
   "carcavas_hito_x1_y2": {
@@ -337,7 +416,7 @@
    "celda_x": 1,
    "celda_y": 2,
    "w": 80,
-   "h": 106,
+   "h": 54,
    "salidas_canon": "SO"
   },
   "carcavas_hito_x2_y0": {
@@ -345,7 +424,7 @@
    "celda_x": 2,
    "celda_y": 0,
    "w": 80,
-   "h": 78,
+   "h": 62,
    "salidas_canon": null
   },
   "carcavas_hito_x2_y1": {
@@ -353,7 +432,7 @@
    "celda_x": 2,
    "celda_y": 1,
    "w": 80,
-   "h": 108,
+   "h": 57,
    "salidas_canon": "SE"
   },
   "carcavas_hito_x2_y2": {
@@ -361,7 +440,7 @@
    "celda_x": 2,
    "celda_y": 2,
    "w": 80,
-   "h": 88,
+   "h": 55,
    "salidas_canon": null
   }
  }

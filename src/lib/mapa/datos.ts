@@ -27,7 +27,6 @@ export type Ruta = {
 
 export const EMPRESAS_MAPA = EMPRESAS.empresas as PuntoMapa[];
 export const HITOS_TERRITORIO = HITOS.hitos as PuntoMapa[];
-export const CARCAVAS_ZONAS = HITOS.carcavas_zonas as string[];
 export const DESTACADOS_FIJOS = DESTACADOS.fijos as PuntoMapa[];
 export const SPRITES_POR_CATEGORIA = DESTACADOS.sprites_por_categoria as Record<string, { sprite: string; max?: number }>;
 export const RUTAS_MAPA = RUTAS.rutas as Ruta[];
