@@ -1,0 +1,1296 @@
+{
+ "nota": "Cárcavas excavadas en las baldosas de terreno del mapa. Superficie igual a la baldosa normal del suelo indicado (z=1); fondo a z=-3 (hito: -5). Autotiling: mask NE=1, SE=2, SO=4, NO=8. Fino 20x20, 80 px de ancho, ancla abajo.",
+ "suelos": {
+  "estepa": "estepa_1",
+  "espartal": "espartal_1",
+  "barbecho": "barbecho_arado_1",
+  "tierra": "tierra_1",
+  "prado": "prado_1",
+  "cereal": "trigo_verde_1"
+ },
+ "baldosas": {
+  "carcava_estepa_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SE.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SE.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SE-SO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SE-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SO-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SE-SO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SE-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SO-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_SE-SO-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_NE-SE-SO-NO.png",
+   "suelo": "estepa",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_dolina_1.png",
+   "suelo": "estepa",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_estepa_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_estepa_dolina_2.png",
+   "suelo": "estepa",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_espartal_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SE.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SE.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SE-SO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SE-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SO-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SE-SO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SE-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SO-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_SE-SO-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_NE-SE-SO-NO.png",
+   "suelo": "espartal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_dolina_1.png",
+   "suelo": "espartal",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_espartal_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_espartal_dolina_2.png",
+   "suelo": "espartal",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SE.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SE.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SE-SO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SE-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SO-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SE-SO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SE-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SO-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_SE-SO-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_NE-SE-SO-NO.png",
+   "suelo": "barbecho",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_dolina_1.png",
+   "suelo": "barbecho",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_barbecho_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_barbecho_dolina_2.png",
+   "suelo": "barbecho",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 56
+  },
+  "carcava_tierra_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SE.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SE.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SE-SO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SE-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SO-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SE-SO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SE-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SO-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_SE-SO-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_NE-SE-SO-NO.png",
+   "suelo": "tierra",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_dolina_1.png",
+   "suelo": "tierra",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_tierra_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_tierra_dolina_2.png",
+   "suelo": "tierra",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SE.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SE.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SE-SO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SE-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SO-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SE-SO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SE-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SO-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_SE-SO-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_NE-SE-SO-NO.png",
+   "suelo": "prado",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_dolina_1.png",
+   "suelo": "prado",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_prado_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_prado_dolina_2.png",
+   "suelo": "prado",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 52
+  },
+  "carcava_cereal_NE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SE.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SE": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SE.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SE-SO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SE-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SO-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SE-SO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SE-SO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SE-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SE-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SO-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_SE-SO-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_NE-SE-SO-NO": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_NE-SE-SO-NO.png",
+   "suelo": "cereal",
+   "tipo": "canon",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_dolina_1": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_dolina_1.png",
+   "suelo": "cereal",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 62
+  },
+  "carcava_cereal_dolina_2": {
+   "archivo": "baldosas/geoparque/carcavas/x1/carcava_cereal_dolina_2.png",
+   "suelo": "cereal",
+   "tipo": "dolina",
+   "lados": [],
+   "mask": 0,
+   "w": 80,
+   "h": 62
+  }
+ },
+ "hito": {
+  "carcavas_hito_x0_y0": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x0_y0.png",
+   "celda_x": 0,
+   "celda_y": 0,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 56,
+   "salidas": null
+  },
+  "carcavas_hito_x0_y1": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x0_y1.png",
+   "celda_x": 0,
+   "celda_y": 1,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 56,
+   "salidas": null
+  },
+  "carcavas_hito_x0_y2": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x0_y2.png",
+   "celda_x": 0,
+   "celda_y": 2,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 56,
+   "salidas": null
+  },
+  "carcavas_hito_x1_y0": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x1_y0.png",
+   "celda_x": 1,
+   "celda_y": 0,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 56,
+   "salidas": null
+  },
+  "carcavas_hito_x1_y1": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x1_y1.png",
+   "celda_x": 1,
+   "celda_y": 1,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 53,
+   "salidas": null
+  },
+  "carcavas_hito_x1_y2": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x1_y2.png",
+   "celda_x": 1,
+   "celda_y": 2,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 49,
+   "salidas": "SO"
+  },
+  "carcavas_hito_x2_y0": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x2_y0.png",
+   "celda_x": 2,
+   "celda_y": 0,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 56,
+   "salidas": null
+  },
+  "carcavas_hito_x2_y1": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x2_y1.png",
+   "celda_x": 2,
+   "celda_y": 1,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 54,
+   "salidas": "SE"
+  },
+  "carcavas_hito_x2_y2": {
+   "archivo": "baldosas/geoparque/carcavas/hito/x1/carcavas_hito_x2_y2.png",
+   "celda_x": 2,
+   "celda_y": 2,
+   "suelo": "estepa",
+   "w": 80,
+   "h": 50,
+   "salidas": null
+  }
+ }
+}
