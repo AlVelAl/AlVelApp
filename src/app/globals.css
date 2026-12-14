@@ -249,3 +249,8 @@ body {
 /* icono de los hitos: quieto (Miguel no quiere que dé brincos) */
 .hito-icono > span { transition: transform 150ms; }
 .hito-icono:hover > span { transform: translateY(-2px); }
+
+/* Miguel (14-12): los carteles del mapa, con un borde blanco fino para que destaquen */
+.cartel-borde {
+  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
+}

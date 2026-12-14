@@ -370,7 +370,7 @@ export function MapaVivo({
           onClick={() => setSel({ t: "item", item: estraperloItem })}
           className="hito-icono absolute left-0 top-0 z-[35] hidden" style={{ visibility: (focusGroup !== null && grupoOf(estraperloItem) !== focusGroup) || (solo && solo !== "estraperlo") ? "hidden" : undefined }}>
           <span className="relative flex h-[32px] w-[32px] items-center justify-center"
-            style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
+            style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}, 0 0 0 6px #ffffff, 0 0 10px 6px rgb(255 240 180 / 0.9)`,
               clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cartelSinPoste(estraperloItem.cartel ?? "estraperlo")} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[24px] w-[24px]" />
@@ -465,7 +465,7 @@ export function MapaVivo({
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
                 className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s})`, transformOrigin: "50% 100%" }}>
                 <span className="relative -left-1/2 -top-full flex h-[24px] w-[24px] -translate-x-1/2 items-center justify-center"
-                  style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 10px 4px rgb(255 240 180 / 0.9)`,
+                  style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 0 6px #ffffff, 0 0 10px 6px rgb(255 240 180 / 0.9)`,
                     clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={icon} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[19px] w-[19px]" />
@@ -497,7 +497,7 @@ export function MapaVivo({
                 style={{ left: -10, top: c.my - c.cy + 8 - 25, width: 19, height: 25, transform: `scale(${1 / s})`, transformOrigin: "50% 100%" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={cartel(i.cartel ?? i.kind)} alt="" width={19} height={25} draggable={false}
-                  className={`px-img pixelated block h-[25px] w-[19px] ${active ? "brightness-110" : ""}`} />
+                  className={`cartel-borde px-img pixelated block h-[25px] w-[19px] ${active ? "brightness-110" : ""}`} />
               </button>
             </span>
           );
@@ -541,7 +541,7 @@ export function MapaVivo({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={cartel(i.cartel ?? i.kind)} alt="" width={19} height={25} draggable={false}
-                  className={`px-img pixelated block ${active ? "brightness-110" : ""}`} />
+                  className={`cartel-borde px-img pixelated block ${active ? "brightness-110" : ""}`} />
                 {g === "noticias" ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={EXCLAMACION} alt="" width={14} height={18} draggable={false} className="salto-noticia px-img pixelated absolute left-[2.5px] top-[-21px] block h-[18px] w-[14px]" />
@@ -587,9 +587,9 @@ export function MapaVivo({
                 <PixelBar value={p} color={GRUPO_COLOR[r]} segs={mobile ? 6 : 10} className="w-[52px] sm:w-[88px]" h={mobile ? 6 : 9} glow={on} />
               </button>
               {hoverRet === r && !on && !mobile ? (
-                // al pasar el ratón: el objetivo destacado y cuánto lleva
+                // al pasar el ratón: el nombre del retorno, su objetivo destacado y cuánto lleva
                 <span role="tooltip" className="mapa-ui px-panel pointer-events-none absolute left-1/2 top-[52px] z-[70] block w-[230px] -translate-x-1/2 px-3 py-2 text-left">
-                  <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: GRUPO_COLOR[r] }}>{t("featuredGoal")}</span>
+                  <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: GRUPO_COLOR[r] }}>{t("returnName", { r: d.nombre })}</span>
                   <span className="mt-0.5 block text-[13px] font-bold leading-tight">{dest.nombre}</span>
                   <span className="px-font mt-1 block text-[18px] leading-none">
                     {cifra(ha.valor, dest.unidad)} <span className="text-[14px] opacity-60">/ {cifra(ha.meta, dest.unidad)} {dest.unidad !== "€" ? dest.unidad : ""}</span>
@@ -666,7 +666,11 @@ export function MapaVivo({
             <div className="flex flex-col gap-3 px-3 py-3">
               {retData.resumen.map((par, k) => <p key={k} className="text-[14px] leading-snug">{par}</p>)}
               <ObjetivoDestacado ind={destacado(retData.indicadores)} color={GRUPO_COLOR[retData.id]} />
-              <button type="button" onClick={() => setTab("objetivos")} className="px-btn px-font h-8 self-start px-3 text-[15px] leading-none">{t("seeGoals")}</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setTab("objetivos")} className="px-btn px-font h-8 px-3 text-[15px] leading-none">{t("seeGoals")}</button>
+                <Link href="/colabora" className="px-btn px-font flex h-8 items-center px-3 text-[15px] leading-none text-[#faf4e4]"
+                  style={{ background: GRUPO_COLOR[retData.id] }}>Colabora</Link>
+              </div>
             </div>
           ) : tab === "objetivos" ? (
             <div className="flex flex-col gap-1 px-3 py-3">
