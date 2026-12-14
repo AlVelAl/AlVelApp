@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
-import { Vida, colocaFijos } from "./Vida";
+import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA } from "./Vida";
 import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
@@ -246,7 +246,7 @@ export function MapaVivo({
       if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
       list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
-    for (const i of visible) if (i.sprite && i.kind !== "estraperlo") list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
+    for (const i of visible) if (i.sprite && i.kind !== "estraperlo" && !LEYENDA_ANIMADA[i.kind]) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
     const out = colocaFijos(suelo, list);
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
@@ -270,6 +270,7 @@ export function MapaVivo({
     const out: Mark[] = [];
     for (const i of visible) {
       if (i.kind === "estraperlo") continue;      // la ruta va andando por el mapa, con un solo icono
+      if (LEYENDA_ANIMADA[i.kind]) continue;      // de cerca, cada uno en su casilla con su baldosa animada
       const agrupa = CATEGORIA[i.kind]?.agrupa ?? false;
       if (!agrupa || i.sprite || i.until) { out.push({ t: "one", i }); continue; }
       const k = `${Math.floor(i.x / cell)}_${Math.floor(i.y / cell)}`;
@@ -296,6 +297,10 @@ export function MapaVivo({
     key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc,
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
+  // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
+  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, visible.filter((i) => LEYENDA_ANIMADA[i.kind])
+    .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, visible]);
+  const celdasVida = useMemo(() => celdas.map((c) => ({ ...c, dim: focusGroup !== null && grupoOf(c.item) !== focusGroup })), [celdas, focusGroup]);
   const estraperlo = useMemo(() => ["Chirivel", "Oria", "Cúllar"].map((n) => towns.find((t) => t.name === n))
     .filter((t): t is MapTown => !!t).map((t) => [t.x, t.y] as [number, number]), [towns]);
   const estraperloItem = useMemo(() => visible.find((i) => i.kind === "estraperlo") ?? null, [visible]);
@@ -359,7 +364,7 @@ export function MapaVivo({
         ))}
       </div>
       {/* Vida: coches, gente, animales, dibujos de proyectos y baldosas animadas, pegados al suelo */}
-      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} />
+      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} celdas={celdasVida} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} />
       {/* El único icono de la ruta del Estraperlo: va encima de quien encabeza la fila (lo mueve Vida) */}
       {estraperloItem ? (
         <button ref={iconoEstraperlo} type="button" data-nodrag aria-label={`${kinds.estraperlo?.name ?? ""}: ${estraperloItem.title}`}
@@ -465,6 +470,26 @@ export function MapaVivo({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={icon} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[19px] w-[19px]" />
                 </span>
+              </button>
+            </span>
+          );
+        }) : null}
+
+        {/* Puntos de la leyenda de cerca: toda la casilla se puede tocar; el cartel, pequeño, encima */}
+        {zl === 2 ? celdas.map((c) => {
+          const i = c.item;
+          const active = sel?.t === "item" && sel.item.key === i.key;
+          const dim = focusGroup !== null && grupoOf(i) !== focusGroup;
+          const pick = () => setSel({ t: "item", item: i });
+          return (
+            <span key={`c:${c.key}`} className="absolute" style={{ left: c.cx, top: c.cy, zIndex: active ? 50 : 20, opacity: dim ? 0.35 : 1, transition: "opacity 200ms" }}>
+              <button type="button" data-nodrag aria-label={`${kinds[i.kind]?.name}: ${i.title}`} onClick={pick}
+                className="absolute block" style={{ left: -80, top: -40, width: 160, height: 80, clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" }} />
+              <button type="button" data-nodrag tabIndex={-1} aria-hidden onClick={pick} className="absolute block"
+                style={{ left: -10, top: c.my - c.cy + 8 - 25, width: 19, height: 25, transform: `scale(${1 / s})`, transformOrigin: "50% 100%" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cartel(i.cartel ?? i.kind)} alt="" width={19} height={25} draggable={false}
+                  className={`px-img pixelated block h-[25px] w-[19px] ${active ? "brightness-110" : ""}`} />
               </button>
             </span>
           );

@@ -111,8 +111,10 @@ function pintaTapado(dst: CanvasRenderingContext2D, im: CanvasImageSource, sx: n
   return ok;
 }
 
-export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
+export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celdas }: {
   view: { current: View };
+  /** Puntos de la leyenda pintados en su casilla con su baldosa animada (solo de cerca). */
+  celdas?: Celda[];
   /** La ruta del Estraperlo: los pueblos por los que pasa la fila (en orden, en píxeles del mapa). */
   estraperlo?: [number, number][];
   /** El único icono de la ruta: se mueve encima de quien va en cabeza. */
@@ -126,6 +128,8 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
   const cv = useRef<HTMLCanvasElement>(null);
   const fijosRef = useRef(fijos);
   fijosRef.current = fijos;
+  const celdasRef = useRef(celdas);
+  celdasRef.current = celdas;
   const zlRef = useRef(zl);
   zlRef.current = zl;
   const estrRef = useRef(estraperlo);
@@ -492,6 +496,15 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, mx, my, quieto);
           draws.push({ d, y: my + a.frame_h, f: () => pintaFijo(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d, true) });
         }
+        if (zlNow >= 2) for (const c of celdasRef.current ?? []) {
+          if (!seVe(c.mx, c.my)) continue;
+          const a = ANIM_TILES[c.k], im = img(`${SP}animadas/${c.k}_tira.png`);
+          if (!a || !im) continue;
+          const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, c.mx, c.my, quieto);
+          draws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
+            ctx.globalAlpha = c.dim ? 0.4 : 1; pintaFijo(`c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d, true); ctx.globalAlpha = 1;
+          } });
+        }
       }
       if (v.s >= MIN_S_VIDA && !quieto) {
         if (S) {
@@ -602,6 +615,43 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta }: {
   }, [size.w, size.h]);
 
   return <canvas ref={cv} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+/** Baldosa animada de cada categoría de la leyenda (de cerca, el punto se ve en su casilla). */
+export const LEYENDA_ANIMADA: Record<string, string> = {
+  finca: "leyenda_finca_agricola", finca_ganadera: "leyenda_finca_agricola_ganadera", finca_apicola: "leyenda_finca_agricola_apicola",
+  finca_turistica: "leyenda_finca_agricola_turistica", finca_educacion: "leyenda_finca_agricola_educacion",
+  finca_bodega: "leyenda_finca_agricola_bodega", certificacion: "leyenda_certificacion_regenerativa",
+  restauracion: "leyenda_restauracion_zona_natural", empresa: "leyenda_empresa_asociada",
+};
+export type Celda = { key: string; k: string; mx: number; my: number; d: number; cx: number; cy: number; dim?: boolean };
+const LIBRE = new Set<number>([T.LLANO, T.CULTIVO, T.MONTE]);
+/** Pone cada punto en su casilla; si ya está cogida (o es carretera, pueblo, agua…), en la libre más cercana. */
+export function colocaCeldas<X extends { key: string; x: number; y: number; k: string }>(S: Suelo, list: X[]) {
+  const usadas = new Set<number>();
+  const out: (X & Celda)[] = [];
+  for (const it of list) {
+    const a = ANIM_TILES[it.k];
+    if (!a) continue;
+    const c = casillaDe(S, it.x, it.y);
+    let best: { i: number; j: number } | null = null;
+    for (let r = 0; r <= 6 && !best; r++) {
+      let bd = 1e9;
+      for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+        const i = c.i + di, j = c.j + dj;
+        if (!dentro(i, j) || usadas.has(idx(i, j)) || !LIBRE.has(S.typ[idx(i, j)])) continue;
+        const dd = di * di + dj * dj;
+        if (dd < bd) { bd = dd; best = { i, j }; }
+      }
+    }
+    if (!best) continue;
+    usadas.add(idx(best.i, best.j));
+    const top = cima(best.i, best.j, S.lev[idx(best.i, best.j)]);
+    // la baldosa va pegada al borde de abajo del fotograma, como una baldosa quieta (160 × 104 a ×2)
+    out.push({ ...it, mx: top.x - 80, my: top.y + 104 - a.frame_h, d: prof(best.i, best.j), cx: top.x, cy: top.y + 40 });
+  }
+  return out;
 }
 
 /** Coloca los dibujos con forma de baldosa en una casilla llana y libre (fuera de pueblos y carreteras). */
