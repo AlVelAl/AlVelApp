@@ -1191,6 +1191,70 @@ def main(src, out_dir, proj_path):
     geo_y_hitos = geo | reserva
     log("hitos en 2 x 2:", len(bloques))
 
+    # --- algo de deforestación (Miguel, 14-12), discreta y siempre igual (por el hash de la casilla):
+    # bordes entre monte y cultivo de La Sagra, María, Las Estancias, Sierra de Baza y la Hoya de Baza; laderas muy
+    # empinadas sin vegetación; algún almendral abandonado junto a los pueblos. Fuera de los parques naturales y lejos
+    # (2 casillas) de las restauraciones y fincas de AlVelAl. Como mucho ~6 % del terreno y nunca más de 3 juntas.
+    def disco(la_, ln_, rkm):
+        p0, q0 = tile_of(la_, ln_)
+        return np.hypot(ii - p0, jj - q0) <= rkm * K
+    PARQUES_N = [(37.72, -2.15, 9), (37.30, -2.82, 9), (37.93, -2.76, 7), (37.95, -2.57, 3)]   # María-Los Vélez, Baza, Castril, cumbre de La Sagra
+    ZONAS_D = [(37.955, -2.565, 12), (37.69, -2.18, 15), (37.45, -2.25, 14), (37.30, -2.82, 16), (37.50, -2.75, 12)]
+    en_parque = np.zeros((NI, NJ), bool)
+    for t_ in PARQUES_N:
+        en_parque |= disco(*t_)
+    zona_d = np.zeros((NI, NJ), bool)
+    for t_ in ZONAS_D:
+        zona_d |= disco(*t_)
+    cuidado = np.zeros((NI, NJ), bool)
+    for pt_ in json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "demo-puntos.json"))):
+        if pt_["kind"] == "restauracion" or pt_["kind"].startswith("finca"):
+            p0, q0 = tile_of(pt_["lat"], pt_["lng"])
+            a_, b_ = int(round(p0)), int(round(q0))
+            cuidado[max(0, a_ - 2):a_ + 3, max(0, b_ - 2):b_ + 3] = True
+    libre_d = inside & ~busy & ~geo_y_hitos & ~en_parque & ~cuidado
+    nm_ = np.array([n_ if isinstance(n_, str) else "" for n_ in names.ravel()], dtype=object).reshape(NI, NJ)
+    es_monte = np.vectorize(lambda n_: n_.startswith(("pino", "encina", "sabina", "enebro", "coscoja")))(nm_)
+    es_pino = np.vectorize(lambda n_: n_.startswith("pino"))(nm_)
+    es_cult = np.vectorize(lambda n_: n_.startswith(("trigo", "cebada", "barbecho", "rastrojo", "almendro", "olivo", "vid")))(nm_)
+    es_almendro = np.vectorize(lambda n_: n_.startswith("almendro"))(nm_)
+    es_desnudo = np.vectorize(lambda n_: n_.startswith(("tierra", "rastrojo", "pedregal", "matorral")))(nm_)
+    borde_mc = es_monte & ndimage.binary_dilation(es_cult, iterations=2 * K)
+    pend = (ndimage.maximum_filter(L, size=3) - ndimage.minimum_filter(L, size=3)) >= 4
+    cerca_pueblo = ndimage.binary_dilation(town_mask, iterations=4 * K) & ~town_mask
+    defo = {}
+    for i, j in np.argwhere(libre_d & zona_d & borde_mc):
+        if hsh(i, j, 801) < 0.17:
+            r_ = hsh(i, j, 802)
+            defo[(i, j)] = "arbol_seco" if r_ < 0.12 else ("pinar_talado" if es_pino[i, j] else "tocones_estepa")
+    for i, j in np.argwhere(libre_d & pend & es_desnudo):
+        if hsh(i, j, 803) < 0.12:
+            defo[(i, j)] = "ladera_erosionada"
+    for i, j in np.argwhere(libre_d & cerca_pueblo & es_almendro):
+        if hsh(i, j, 804) < 0.08:
+            defo[(i, j)] = "almendral_abandonado"
+    # nunca más de 3 juntas
+    mk_ = np.zeros((NI, NJ), bool)
+    for c_ in defo:
+        mk_[c_] = True
+    lab_, nlab_ = ndimage.label(mk_, structure=np.ones((3, 3)))
+    if nlab_:
+        grupos = {}
+        for c_ in defo:
+            grupos.setdefault(int(lab_[c_]), []).append(c_)
+        for g_ in grupos.values():
+            if len(g_) > 3:
+                for c_ in sorted(g_, key=lambda c: hsh(c[0], c[1], 805))[3:]:
+                    del defo[c_]
+    tope = int(0.06 * inside.sum())
+    if len(defo) > tope:
+        for c_ in sorted(defo, key=lambda c: hsh(c[0], c[1], 806))[tope:]:
+            del defo[c_]
+    for (i, j), k_ in defo.items():
+        names[i, j] = "deforestacion/%s_%d" % (k_, 1 + int(hsh(i, j, 807) * 2))
+    log("deforestación", len(defo), "casillas (%.1f %% del terreno)" % (100 * len(defo) / max(1, inside.sum())),
+        {k_: sum(1 for v_ in defo.values() if v_ == k_) for k_ in set(defo.values())})
+
     # --- baldosas animadas (Miguel, 14-12): el mapa lleva la baldosa quieta de su cultivo y la app pinta encima la animada
     # (y el vareo solo en su temporada). Se anima 1 de cada 6-8 casillas de cada cultivo.
     ANIM_INFO = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", "animadas", "animadas.json")))
