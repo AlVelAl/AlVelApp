@@ -730,6 +730,13 @@ def main(src, out_dir, proj_path):
     names_of = {s: name for s, name, *_ in plan}
     town_mask = occ > 0
     near_town = ndimage.binary_dilation(town_mask, iterations=4 * K)
+    # Miguel (14-12): en el borde de abajo del territorio (Guadix con Sierra Nevada) las montañas de fuera, que quedan
+    # delante en la vista, tapaban a mordiscos el borde. Fuera y delante del territorio, el terreno arranca a la altura
+    # del borde y sube de escalón en escalón
+    d_in, (ni_, nj_) = ndimage.distance_transform_edt(~inside, return_indices=True)
+    delante_t = ~inside & ((ii + jj) > (ni_ + nj_))
+    tope = L[ni_, nj_].astype(np.int32) + np.maximum(0, np.ceil(d_in).astype(np.int32) - 1)
+    L = np.where(delante_t, np.minimum(L, tope), L).astype(L.dtype)
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, _ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
@@ -1703,7 +1710,9 @@ def comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT):
                                    (-1, 0, (i, j + 1), (i, j)), (0, -1, (i, j), (i + 1, j))):
                 ni_, nj_ = i + di, j + dj
                 b_ = lab[ni_, nj_] if 0 <= ni_ < NI and 0 <= nj_ < NJ else 0
-                if b_ == a_ or (b_ and (di < 0 or dj < 0)):
+                # Miguel (14-12): el filo del territorio ya se ve (fuera es blanco); con línea, en las sierras nevadas
+                # del borde (Guadix con Sierra Nevada) bajaba y subía por los cortados y se veía raro. Solo entre comarcas.
+                if b_ == a_ or not b_ or di < 0 or dj < 0:
                     continue
                 lv = int(L[i, j]) if not b_ else int(max(L[i, j], L[ni_, nj_]))
                 add(c1, c2, lv)

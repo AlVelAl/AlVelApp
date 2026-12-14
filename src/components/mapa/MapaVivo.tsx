@@ -377,6 +377,29 @@ export function MapaVivo({
           </span>
         </button>
       ) : null}
+      {/* Ficha de la comarca (Z0): por encima de los paneles (Miguel, 14-12: la tapaba el selector de zonas), debajo
+          de su nombre o encima si no cabe, y siempre dentro de la pantalla */}
+      {zl === 0 && comarcaSel ? (() => {
+        const c = comarcas.find((x) => x.id === comarcaSel);
+        if (!c) return null;
+        const W = 260, H = 190;
+        const sx = view.x + c.x * s, sy = view.y + c.y * s;
+        const left = Math.max(8, Math.min(size.w - W - 8, sx - W / 2));
+        const abajo = sy + 22 + H < size.h - 90;
+        const top = abajo ? sy + 22 : Math.max(8, sy - 22 - H);
+        return (
+          <span data-nodrag className="mapa-ui px-panel absolute z-[85] block p-3 text-left" style={{ left, top, width: W }}>
+            <span className="px-font block text-[18px] leading-none">{c.name}</span>
+            <span className="mt-1 block text-[12px] font-bold opacity-70">{t("comarcaMunis", { n: c.municipios })}</span>
+            <span className="mt-2 block text-[13px] leading-snug">{c.resumen}</span>
+            <button type="button" onClick={() => {
+              setComarcaSel(null);
+              const target = Z2 * 1.1;
+              setView(clamp({ s: target, x: size.w / 2 - c.x * target, y: size.h / 2 - c.y * target }));
+            }} className="px-btn mt-3 block w-full px-2 py-1.5 text-[13px] font-bold">{t("comarcaZoom")}</button>
+          </span>
+        );
+      })() : null}
       {/* Comarcas (Z0): límites punteados, dibujados en pantalla (un SVG del tamaño del mapa sería enorme) */}
       {zl === 0 ? (
         <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
@@ -401,18 +424,6 @@ export function MapaVivo({
                 className="px-font block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] hover:text-[#8c4c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]">
                 {c.name}
               </button>
-              {comarcaSel === c.id ? (
-                <span data-nodrag className="mapa-ui px-panel absolute left-0 top-[22px] block w-[260px] -translate-x-1/2 p-3 text-left">
-                  <span className="px-font block text-[18px] leading-none">{c.name}</span>
-                  <span className="mt-1 block text-[12px] font-bold opacity-70">{t("comarcaMunis", { n: c.municipios })}</span>
-                  <span className="mt-2 block text-[13px] leading-snug">{c.resumen}</span>
-                  <button type="button" onClick={() => {
-                    setComarcaSel(null);
-                    const target = Z2 * 1.1;
-                    setView(clamp({ s: target, x: size.w / 2 - c.x * target, y: size.h / 2 - c.y * target }));
-                  }} className="px-btn mt-3 block w-full px-2 py-1.5 text-[13px] font-bold">{t("comarcaZoom")}</button>
-                </span>
-              ) : null}
             </span>
           </span>
         )) : null}
