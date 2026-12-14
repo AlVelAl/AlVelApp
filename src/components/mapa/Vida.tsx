@@ -42,7 +42,7 @@ function vista(src: string, left: boolean, up: boolean) {
 
 const ESC = 2;                      // los que se mueven: a ×2 (el grano del mapa)
 const MIN_S_VIDA = 0.1; 
-const MIN_S_BALDOSAS = 0.2;         // las baldosas animadas, solo de cerca (de lejos se ve la quieta del mapa)
+const MIN_S_BALDOSAS = 0.3;         // las baldosas animadas, solo de cerca (de lejos se ve la quieta del mapa)
             // por debajo no se ven (demasiado pequeños)
 const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -1], 8: [0, 1] };
 const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
@@ -128,6 +128,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
   zl: number;
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
+  const cvB = useRef<HTMLCanvasElement>(null);
   const fijosRef = useRef(fijos);
   fijosRef.current = fijos;
   const celdasRef = useRef(celdas);
@@ -327,6 +328,8 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
 
     // --- pintar
     const ctx = canvas.getContext("2d")!;
+    const bctx = cvB.current!.getContext("2d")!;
+    let ultimaFirma = "";
     const cache = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
     /** Dibujo quieto (o baldosa animada): su máscara de lo que tiene delante se guarda una vez por fotograma. */
     const pintaFijo = (key: string, im: HTMLImageElement, fr: number, fw: number, fh: number, mx: number, my: number, d0: number, tapa: boolean, sc = 1) => {
@@ -358,9 +361,9 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
 
     /** Baldosa animada: se guarda una sola máscara por casilla (lo que tiene delante) y cada fotograma se recorta con ella,
      *  así hay memoria para cientos de casillas animadas a la vista. */
-    const mascaras = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
+    const mascaras = new Map<string, { c: HTMLCanvasElement; ok: boolean; vacia: boolean }>();
     let tmp: HTMLCanvasElement | null = null;
-    const pintaBaldosa = (key: string, im: HTMLImageElement, fr: number, fw0: number, fh0: number, mx: number, my: number, d0: number, sc = 1) => {
+    const pintaBaldosa = (dst: CanvasRenderingContext2D, key: string, im: HTMLImageElement, fr: number, fw0: number, fh0: number, mx: number, my: number, d0: number, sc = 1) => {
       const fw = fw0 * sc, fh = fh0 * sc;
       let m = mascaras.get(key);
       if (!m || !m.ok) {
@@ -369,17 +372,18 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
         const g = c.getContext("2d")!;
         g.clearRect(0, 0, fw, fh);
         g.fillStyle = "#000";
-        let ok = true;
+        let ok = true, vacia = true;
         const ox = ((-Math.floor(mx)) % 4 + 4) % 4, oy = ((-Math.floor(my)) % 4 + 4) % 4;
         for (let by = oy - 4; by < fh; by += 4) for (let bx = ox - 4; bx < fw; bx += 4) {
           const z = profundidadEn(mx + bx + 2, my + by + 2);
           if (z < 0) { ok = false; continue; }
-          if (z > d0) g.fillRect(bx, by, 4, 4);
+          if (z > d0) { g.fillRect(bx, by, 4, 4); vacia = false; }
         }
-        m = { c, ok };
+        m = { c, ok, vacia };
         mascaras.set(key, m);
         if (mascaras.size > 3000) mascaras.delete(mascaras.keys().next().value!);
       }
+      if (m.vacia) { dst.drawImage(im, fr * fw0, 0, fw0, fh0, mx, my, fw, fh); return; }     // nada delante: directo
       if (!tmp) tmp = document.createElement("canvas");
       if (tmp.width < fw || tmp.height < fh) { tmp.width = Math.max(tmp.width, fw); tmp.height = Math.max(tmp.height, fh); }
       const g = tmp.getContext("2d")!;
@@ -390,7 +394,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
       g.globalCompositeOperation = "destination-out";
       g.drawImage(m.c, 0, 0);
       g.globalCompositeOperation = "source-over";
-      ctx.drawImage(tmp, 0, 0, fw, fh, mx, my, fw, fh);
+      dst.drawImage(tmp, 0, 0, fw, fh, mx, my, fw, fh);
     };
 
     const nubes = (() => {
@@ -493,6 +497,9 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc); ctx.globalAlpha = 1; } });
         }
       }
+      // Las baldosas animadas van en su propio lienzo, debajo, y solo se repinta cuando cambia algún fotograma o la vista
+      const bdraws: D[] = [];
+      let firma = `${v.s},${v.x},${v.y},${W},${H}|`;
       // baldosas animadas: solo las que se ven y de bastante cerca; cada una dentro de su casilla
       if (v.s >= MIN_S_BALDOSAS) {
         for (const [k, mx, my, d] of COL.animadas) {
@@ -501,7 +508,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const im = img(`${SP}animadas/${k}_tira.png`);
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, mx, my, quieto);
-          draws.push({ d, y: my + a.frame_h, f: () => pintaBaldosa(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d) });
+          firma += `${k}${mx},${my}:${fr};`; bdraws.push({ d, y: my + a.frame_h, f: () => pintaBaldosa(bctx, `a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d) });
         }
       }
       // de cerca, la gente que pasea por los pueblos: solo el trozo que cambia, encima del pueblo ya pintado (a ×2)
@@ -513,7 +520,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
         const im = img(`/art/mapa/pueblos_animados/${art}_tira.png`);      // se carga al verlo de cerca
         if (!im) continue;
         const fr = fotogramaCasilla(now, pa.ms_por_frame, pa.frames, sx, sy, quieto);
-        draws.push({ d, y: my + pa.h * 2, f: () => pintaBaldosa(`p${art}${sx}`, im, fr, pa.w, pa.h, mx, my, d, 2) });
+        firma += `${art}${sx}:${fr};`; bdraws.push({ d, y: my + pa.h * 2, f: () => pintaBaldosa(bctx, `p${art}${sx}`, im, fr, pa.w, pa.h, mx, my, d, 2) });
       }
       {
         if (zlNow >= 2) for (const c of celdasRef.current ?? []) {
@@ -521,10 +528,21 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const a = ANIM_TILES[c.k], im = img(`${SP}animadas/${c.k}_tira.png`);
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, c.mx, c.my, quieto);
-          draws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
-            ctx.globalAlpha = c.dim ? 0.4 : 1; pintaBaldosa(`c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d); ctx.globalAlpha = 1;
+          firma += `${c.key}:${fr}${c.dim ? "d" : ""};`; bdraws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
+            bctx.globalAlpha = c.dim ? 0.4 : 1; pintaBaldosa(bctx, `c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d); bctx.globalAlpha = 1;
           } });
         }
+      }
+      if (firma !== ultimaFirma) {
+        ultimaFirma = firma;
+        const bc = cvB.current!;
+        if (bc.width !== canvas.width || bc.height !== canvas.height) { bc.width = canvas.width; bc.height = canvas.height; }
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+        bctx.clearRect(0, 0, bc.width, bc.height);
+        bctx.setTransform(v.s * dpr, 0, 0, v.s * dpr, v.x * dpr, v.y * dpr);
+        bctx.imageSmoothingEnabled = false;
+        bdraws.sort((a, b) => a.d - b.d || a.y - b.y);
+        for (const d of bdraws) d.f();
       }
       if (v.s >= MIN_S_VIDA && !quieto) {
         if (S) {
@@ -646,7 +664,12 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h]);
 
-  return <canvas ref={cv} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
+  return (
+    <>
+      <canvas ref={cvB} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+      <canvas ref={cv} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+    </>
+  );
 }
 
 /** Baldosa animada de cada categoría de la leyenda (de cerca, el punto se ve en su casilla). */
