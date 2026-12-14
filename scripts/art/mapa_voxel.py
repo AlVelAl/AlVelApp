@@ -1094,39 +1094,56 @@ def main(src, out_dir, proj_path):
     geo_y_hitos = geo | reserva
     log("hitos en 2 x 2:", len(bloques))
 
-    # --- baldosas animadas (la primera imagen queda pintada; en la app se mueven encima)
+    # --- baldosas animadas (Miguel, 14-12): el mapa lleva la baldosa quieta de su cultivo y la app pinta encima la animada
+    # (y el vareo solo en su temporada). Se anima 1 de cada 6-8 casillas de cada cultivo.
     ANIM_INFO = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", "animadas", "animadas.json")))
     near_t = ndimage.binary_dilation(town_mask, iterations=4 * K) & ~ndimage.binary_dilation(town_mask, iterations=1)
     anim = []
-    taken = set()
     for i, j in np.argwhere(inside & ~busy & ~geo_y_hitos):
         nm = names[i, j]
         if not isinstance(nm, str):
             continue
         k_ = None
         if nm.startswith(("trigo_maduro", "cebada_madura", "trigo_espigado")):
-            k_, pr = "cereal_segador", 0.05
+            k_ = "cereal_segador"
         elif nm.startswith("barbecho_arado"):
-            k_, pr = "barbecho_cavando", 0.05
+            k_ = "barbecho_cavando"
         elif nm.startswith("almendro_con_fruto"):
-            k_, pr = "almendro_vareo", 0.04
+            k_ = "almendro_vareo"
         elif nm.startswith("olivo") and "joven" not in nm:
-            k_, pr = "olivo_vareo_y_recogida", 0.05
+            k_ = "olivo_vareo_y_recogida"
         elif nm.startswith(("prado_1", "prado_2")) and near_t[i, j]:
-            k_, pr = "redil_ovejas", 0.03
-        if k_ is None or hsh(i, j, 71) >= pr:
+            k_ = "redil_ovejas"
+        if k_ is None:
             continue
-        blk_ = (i // (3 * K), j // (3 * K))
-        if blk_ in taken:
+        pr = 0.03 if k_ == "redil_ovejas" else 1 / 7
+        if hsh(i, j, 71) >= pr:
             continue
-        taken.add(blk_)
-        names[i, j] = "animadas/" + k_
         anim.append((k_, int(i), int(j)))
-        # que no tenga árboles delante que la tapen
-        for a_, b_ in ((1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 1), (1, 2), (2, 2)):
-            ia, jb = i + a_, j + b_
-            if ia < NI and jb < NJ and isinstance(names[ia, jb], str) and names[ia, jb].startswith(ALTOS):
-                names[ia, jb] = pick(["prado_1", "prado_2", "rastrojo_1", "tierra_1"], ia, jb, 99)
+    # cabra montés: una por casilla, en unas pocas casillas de roca de La Sagra, María, Las Estancias y Castril, separadas
+    SIERRAS_CABRA = [(37.955, -2.565, 5), (37.69, -2.18, 6), (37.47, -2.20, 7), (37.88, -2.80, 6)]
+    cabras = []
+    ROCOSAS = ("roca", "pedregal")
+    for la_, ln_, rkm in SIERRAS_CABRA:
+        p0, q0 = tile_of(la_, ln_)
+        R_ = int(rkm * K)
+        cand = []
+        for i in range(max(0, int(p0) - R_), min(NI, int(p0) + R_)):
+            for j in range(max(0, int(q0) - R_), min(NJ, int(q0) + R_)):
+                nm = names[i, j]
+                if inside[i, j] and not busy[i, j] and not geo_y_hitos[i, j] and isinstance(nm, str) and nm.startswith(ROCOSAS):
+                    cand.append((hsh(i, j, 313), i, j))
+        cand.sort()
+        puestas = []
+        for _, i, j in cand:
+            if len(puestas) >= 5:
+                break
+            if all(abs(i - a_) + abs(j - b_) >= 6 * K // 2 for a_, b_ in puestas):
+                puestas.append((i, j))
+        for n_, (i, j) in enumerate(puestas):
+            cabras.append(("cabra_montes_%d" % (1 + (i + j) % 3), int(i), int(j)))
+    anim += cabras
+    log("cabras", len(cabras))
     log("baldosas animadas", len(anim))
 
     # --- piezas ya preparadas
@@ -1395,12 +1412,24 @@ def main(src, out_dir, proj_path):
         x_, y_ = top_xy(i, j, int(L[i, j]))
         fh = ANIM_INFO[k_]["frame_h"]
         an_out.append([k_, int(x_ - 80), int(y_ - (fh - (TH_ + SIDE))), int(round(float(key[i, j]) * 4)) + 8])
+    # pueblos con gente paseando (la app pinta encima, de cerca, el trozo que cambia): [pieza, x, y, profundidad]
+    PA = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados", "pueblos_animados.json")))
+    pueblos_out = []
+    for k, (art, i0, j0, na, nb, _) in enumerate(objs, 1):
+        if art not in PA:
+            continue
+        A_, B_, yt = slab(art)
+        lv = int(L[i0, j0])
+        ci, cj = i0 + na / 2, j0 + nb / 2
+        cx = (ci - (cj - OJ)) * 80; cy = (ci + (cj - OJ)) * 40 + RT - lv * LP
+        sx = cx - (80 * B_ + (A_ - B_) * 40); sy = cy - (yt + (A_ + B_) * 20)
+        pueblos_out.append([art, int(round(sx)), int(round(sy)), int(round(obj_key[k] * 4)) + 8])
     hz = {}
     for id_, (ci, cj, lv_) in hitos_px.items():
         x_, y_ = top_xy(ci, cj, lv_)
         hz[id_] = [int(x_), int(y_)]
     json.dump({"_nota": "Lo escribe scripts/art/mapa_voxel.py. animadas: [tipo, x, y, profundidad]; hitos: centro en píxeles del mapa; bloques: [i, j, escalón] de la casilla de arriba de los hitos de 2 x 2.",
-               "animadas": an_out, "hitos": hz, "bloques": bloques},
+               "animadas": an_out, "hitos": hz, "bloques": bloques, "pueblos": pueblos_out},
               open(os.path.join(HERE, "..", "..", "data", "mapa", "colocados.json"), "w"), separators=(",", ":"))
     comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT)
     road_paths(conn_c, road_cls, L, top_xy, NI, NJ)

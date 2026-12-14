@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { ANIMS, SP } from "./sprites";
 import ANIMADAS from "../../../public/art/mapa/sprites/animadas/animadas.json";
 import COLOCADOS from "@data/mapa/colocados.json";
+import PUEBLOS_ANIMADOS from "../../../public/art/mapa/pueblos_animados/pueblos_animados.json";
 import {
   T, NI, NJ, cargarSuelo, casillaDe, bloqueLibre, centro, cima, dentro, idx, prof, profundidadEn, type Suelo,
 } from "@/lib/mapa/suelo";
@@ -40,7 +41,9 @@ function vista(src: string, left: boolean, up: boolean) {
 }
 
 const ESC = 2;                      // los que se mueven: a ×2 (el grano del mapa)
-const MIN_S_VIDA = 0.1;             // por debajo no se ven (demasiado pequeños)
+const MIN_S_VIDA = 0.1; 
+const MIN_S_BALDOSAS = 0.2;         // las baldosas animadas, solo de cerca (de lejos se ve la quieta del mapa)
+            // por debajo no se ven (demasiado pequeños)
 const STEP: Record<number, [number, number]> = { 1: [-1, 0], 2: [1, 0], 4: [0, -1], 8: [0, 1] };
 const OPP: Record<number, number> = { 1: 2, 2: 1, 4: 8, 8: 4 };
 const ROAD = new Set<number>([T.AUTOVIA, T.CARRETERA, T.LOCAL, T.ROTONDA]);
@@ -65,10 +68,9 @@ const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL]);
 const VEHICULOS = [
   ["animados/coche_rojo", 1], ["animados/coche_azul", 1], ["animados/furgoneta", 0.95], ["animados/camion_cooperativa", 0.8],
 ] as const;
-const TRACTORES = ["animados/tractor_verde", "animados/tractor_azul", "animados/tractor_rojo_arando"];
-const GENTE = Object.keys(ANIMS).filter((k) => k.startsWith("gente/") && !k.endsWith("_hacia_izquierda") && ANIMS[`${k}_hacia_izquierda`]);
 const ANIM_TILES = ANIMADAS as Record<string, { frame_w: number; frame_h: number; frames: number; ms_por_frame: number }>;
-const COL = COLOCADOS as unknown as { animadas: [string, number, number, number][] };
+const COL = COLOCADOS as unknown as { animadas: [string, number, number, number][]; pueblos?: [string, number, number, number][] };
+const PUEBLOS_ANIM = PUEBLOS_ANIMADOS as Record<string, { x: number; y: number; w: number; h: number; frames: number; ms_por_frame: number }>;
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -179,6 +181,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
       elige(e);
     };
 
+    const buitres: { x: number; y: number; r: number; ph: number; on: number }[] = [];
     const crea = () => {
       const s0 = S!;
       const roadTiles: number[] = [];
@@ -214,57 +217,24 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
         hx: 0, hy: 0, tx: 0, ty: 0, wait: 0, home: [0, 0], axis: 0, ph: R() * 10, fase: 0,
       });
       const pick = <X,>(a: X[]) => a[Math.floor(R() * a.length)];
-      // vehículos repartidos por la red
-      const nV = Math.max(150, Math.min(900, Math.round(roadTiles.length / 9)));
-      for (let n = 0; n < nV && roadTiles.length; n++) {
+      // Miguel (14-12): casi todo lo que se mueve va ya dentro de su casilla (baldosas animadas). Por las carreteras
+      // principales solo quedan unos pocos vehículos (uno o dos a la vista de cerca); nada de gente, tractores ni cabras sueltas.
+      const principales = roadTiles.filter((k) => s0.typ[k] === T.AUTOVIA || s0.typ[k] === T.CARRETERA);
+      const nV = Math.max(12, Math.round(principales.length / 140));
+      for (let n = 0; n < nV && principales.length; n++) {
         const [src, f] = VEHICULOS[Math.floor(R() * VEHICULOS.length)];
         const e = base("veh", src); e.speed = f;
-        const k = pick(roadTiles);
+        const k = pick(principales);
         e.i = Math.floor(k / NJ); e.j = k % NJ;
-        if (!ROAD.has(s0.typ[k])) { nace(e); } else {
-          const b = bitsDe(e.i, e.j);
-          const bs = [1, 2, 4, 8].filter((x) => b & x);
-          e.from = bs.length ? pick(bs) : 1; e.t = R(); elige(e);
-        }
+        const b = bitsDe(e.i, e.j);
+        const bs = [1, 2, 4, 8].filter((x) => b & x);
+        e.from = bs.length ? pick(bs) : 1; e.t = R(); elige(e);
         ents.push(e);
       }
-      // gente cerca de los pueblos
-      for (let n = 0; n < 900 && pisables.length && GENTE.length; n++) {
-        const k = pick(pisables);
-        const e = base("per", pick(GENTE));
-        e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j];
-        const c = centro(s0, e.i, e.j);
-        e.x = e.hx = e.tx = c.x + (R() - 0.5) * 50; e.y = e.hy = e.ty = c.y + (R() - 0.5) * 24;
-        e.wait = R() * 4; e.speed = 6 + R() * 4;
-        ents.push(e);
-      }
-      // vecinos charlando: quietos en las afueras
-      for (let n = 0; n < 60 && pisables.length; n++) {
-        const k = pick(pisables);
-        const e = base("quieto", "gente/gente_vecinos_charlando");
-        e.i = Math.floor(k / NJ); e.j = k % NJ;
-        const c = centro(s0, e.i, e.j); e.x = c.x + (R() - 0.5) * 40; e.y = c.y + (R() - 0.5) * 20;
-        ents.push(e);
-      }
-      // cabras montesas en grupos por la sierra
-      for (let n = 0; n < 70 && monte.length; n++) {
-        const k = pick(monte);
-        for (let m = 0; m < 3; m++) {
-          const e = base("cab", "animados/cabra_montes");
-          e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j];
-          const c = centro(s0, e.i, e.j);
-          e.x = e.tx = c.x + (R() - 0.5) * 60; e.y = e.ty = c.y + (R() - 0.5) * 30;
-          e.wait = R() * 6; e.speed = 4 + R() * 2;
-          ents.push(e);
-        }
-      }
-      // tractores arando: van y vienen por una fila de su parcela
-      for (let n = 0; n < 120 && campo.length; n++) {
-        const k = pick(campo);
-        const e = base("trac", pick(TRACTORES));
-        e.i = Math.floor(k / NJ); e.j = k % NJ; e.home = [e.i, e.j]; e.axis = R() < 0.5 ? 0 : 1;
-        e.from = 1; e.t = R(); e.speed = 6 + R() * 2;
-        ents.push(e);
+      // buitres planeando sobre las sierras (de vez en cuando)
+      for (let n = 0; n < 8 && monte.length; n++) {
+        const k = pick(monte), c = centro(s0, Math.floor(k / NJ), k % NJ);
+        buitres.push({ x: c.x, y: c.y - 500, r: 300 + R() * 300, ph: R() * Math.PI * 2, on: R() * 120 });
       }
     };
 
@@ -386,6 +356,43 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
       ctx.drawImage(e.c, mx, my);
     };
 
+    /** Baldosa animada: se guarda una sola máscara por casilla (lo que tiene delante) y cada fotograma se recorta con ella,
+     *  así hay memoria para cientos de casillas animadas a la vista. */
+    const mascaras = new Map<string, { c: HTMLCanvasElement; ok: boolean }>();
+    let tmp: HTMLCanvasElement | null = null;
+    const pintaBaldosa = (key: string, im: HTMLImageElement, fr: number, fw0: number, fh0: number, mx: number, my: number, d0: number, sc = 1) => {
+      const fw = fw0 * sc, fh = fh0 * sc;
+      let m = mascaras.get(key);
+      if (!m || !m.ok) {
+        const c = m?.c ?? document.createElement("canvas");
+        c.width = fw; c.height = fh;
+        const g = c.getContext("2d")!;
+        g.clearRect(0, 0, fw, fh);
+        g.fillStyle = "#000";
+        let ok = true;
+        const ox = ((-Math.floor(mx)) % 4 + 4) % 4, oy = ((-Math.floor(my)) % 4 + 4) % 4;
+        for (let by = oy - 4; by < fh; by += 4) for (let bx = ox - 4; bx < fw; bx += 4) {
+          const z = profundidadEn(mx + bx + 2, my + by + 2);
+          if (z < 0) { ok = false; continue; }
+          if (z > d0) g.fillRect(bx, by, 4, 4);
+        }
+        m = { c, ok };
+        mascaras.set(key, m);
+        if (mascaras.size > 3000) mascaras.delete(mascaras.keys().next().value!);
+      }
+      if (!tmp) tmp = document.createElement("canvas");
+      if (tmp.width < fw || tmp.height < fh) { tmp.width = Math.max(tmp.width, fw); tmp.height = Math.max(tmp.height, fh); }
+      const g = tmp.getContext("2d")!;
+      g.globalCompositeOperation = "source-over";
+      g.clearRect(0, 0, fw, fh);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(im, fr * fw0, 0, fw0, fh0, 0, 0, fw, fh);
+      g.globalCompositeOperation = "destination-out";
+      g.drawImage(m.c, 0, 0);
+      g.globalCompositeOperation = "source-over";
+      ctx.drawImage(tmp, 0, 0, fw, fh, mx, my, fw, fh);
+    };
+
     const nubes = (() => {
       const r = rng(3);
       return Array.from({ length: 14 }, (_, k) => ({ n: 1 + (k % 4), x: r() * 80000, y: r() * 40000, v: 18 + r() * 14 }));
@@ -486,23 +493,36 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           draws.push({ d: f.d, y: f.y, f: () => { ctx.globalAlpha = f.dim ? 0.35 : 1; pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc); ctx.globalAlpha = 1; } });
         }
       }
-      // baldosas animadas: solo las que se ven; cada una dentro de su casilla
-      if (v.s >= MIN_S_VIDA) {
+      // baldosas animadas: solo las que se ven y de bastante cerca; cada una dentro de su casilla
+      if (v.s >= MIN_S_BALDOSAS) {
         for (const [k, mx, my, d] of COL.animadas) {
           if (!seVe(mx, my) || !enTemporada(k)) continue;
           const a = ANIM_TILES[k];
           const im = img(`${SP}animadas/${k}_tira.png`);
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, mx, my, quieto);
-          draws.push({ d, y: my + a.frame_h, f: () => pintaFijo(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d, true) });
+          draws.push({ d, y: my + a.frame_h, f: () => pintaBaldosa(`a${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d) });
         }
+      }
+      // de cerca, la gente que pasea por los pueblos: solo el trozo que cambia, encima del pueblo ya pintado (a ×2)
+      if (zlNow >= 2 && v.s >= MIN_S_BALDOSAS) for (const [art, sx, sy, d] of COL.pueblos ?? []) {
+        const pa = PUEBLOS_ANIM[art];
+        if (!pa) continue;
+        const mx = sx + pa.x * 2, my = sy + pa.y * 2;
+        if (!(mx + pa.w * 2 > x0 && mx < x1 && my + pa.h * 2 > y0 && my < y1)) continue;
+        const im = img(`/art/mapa/pueblos_animados/${art}_tira.png`);      // se carga al verlo de cerca
+        if (!im) continue;
+        const fr = fotogramaCasilla(now, pa.ms_por_frame, pa.frames, sx, sy, quieto);
+        draws.push({ d, y: my + pa.h * 2, f: () => pintaBaldosa(`p${art}${sx}`, im, fr, pa.w, pa.h, mx, my, d, 2) });
+      }
+      {
         if (zlNow >= 2) for (const c of celdasRef.current ?? []) {
           if (!seVe(c.mx, c.my)) continue;
           const a = ANIM_TILES[c.k], im = img(`${SP}animadas/${c.k}_tira.png`);
           if (!a || !im) continue;
           const fr = fotogramaCasilla(now, a.ms_por_frame * LENTO_ANIMADAS, a.frames, c.mx, c.my, quieto);
           draws.push({ d: c.d, y: c.my + a.frame_h, f: () => {
-            ctx.globalAlpha = c.dim ? 0.4 : 1; pintaFijo(`c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d, true); ctx.globalAlpha = 1;
+            ctx.globalAlpha = c.dim ? 0.4 : 1; pintaBaldosa(`c${c.mx}_${c.my}_${c.k}`, im, fr, a.frame_w, a.frame_h, c.mx, c.my, c.d); ctx.globalAlpha = 1;
           } });
         }
       }
@@ -586,11 +606,23 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
         if (zlNow >= 1) {
           const a = ANIMS["cielo/bandada"], im = img(`${SP}vida/cielo/bandada_tira.png`);
           if (a && im) for (const b of bandadas) {
+            if ((tt + b.x / 100) % 90 > 25) continue;      // de vez en cuando
             const x = ((b.x + b.dir * b.v * tt) % 80000 + 80000) % 80000, y = b.y - 600;
             if (!seVe(x, y)) continue;
             const fr = Math.floor(now / a.ms_por_frame) % a.frames;
             ctx.save(); ctx.translate(x, y); if (b.dir < 0) ctx.scale(-1, 1);
             ctx.drawImage(im, fr * a.frame_w, 0, a.frame_w, a.frame_h, -a.frame_w * 1.5, -a.frame_h * 1.5, a.frame_w * 3, a.frame_h * 3);
+            ctx.restore();
+          }
+          const ab = ANIMS["cielo/buitre_planeando"], ib = img(`${SP}vida/cielo/buitre_planeando_tira.png`);
+          if (ab && ib) for (const b of buitres) {
+            if ((tt + b.on) % 120 > 60) continue;           // planea un rato y se va
+            const w = tt * 0.12 + b.ph;
+            const x = b.x + Math.cos(w) * b.r, y = b.y + Math.sin(w) * b.r * 0.5;
+            if (!seVe(x, y)) continue;
+            const fr = Math.floor(now / ab.ms_por_frame) % ab.frames;
+            ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (Math.sin(w) < 0) ctx.scale(-1, 1);
+            ctx.drawImage(ib, fr * ab.frame_w, 0, ab.frame_w, ab.frame_h, -ab.frame_w, -ab.frame_h, ab.frame_w * 2, ab.frame_h * 2);
             ctx.restore();
           }
         } else {
