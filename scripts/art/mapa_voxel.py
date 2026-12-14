@@ -879,211 +879,17 @@ def main(src, out_dir, proj_path):
         if hsh(i, j, 97) < quita:
             names[i, j] = pick(["prado_1", "prado_2", "prado_florido_1", "rastrojo_1", "tierra_1"], i, j, 98)
 
-    # --- geoparque: franja de cárcavas entre el Negratín y Guadix, y el hito de las cárcavas
+    # --- cárcavas del geoparque: ver más abajo (versión 3, barrancos excavados en el propio terreno)
     busy = (~inside) | lake | river | (conn_c > 0) | (conn_t > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
-    def seg_dist(p0, p1):
-        (a1, b1), (a2, b2) = p0, p1
-        da, db = a2 - a1, b2 - b1
-        t = np.clip(((ii - a1) * da + (jj - b1) * db) / (da * da + db * db), 0, 1)
-        return np.hypot(ii - a1 - t * da, jj - b1 - t * db) / K       # km
-    # Miguel (14-12): la Hoya de Guadix-Baza, sobre todo alrededor de Benalúa, Fonelas, Gorafe, Benamaurel,
-    # Castilléjar y Galera; el hito, cerca de Gorafe
-    GEO_LINEA = [tile_of(la_, ln_) for la_, ln_ in ((37.351, -3.163), (37.414, -3.175), (37.478, -3.043), (37.555, -2.93),
-                                                     (37.608, -2.703), (37.717, -2.640), (37.743, -2.551))]
-    dist_geo = np.min([seg_dist(GEO_LINEA[k], GEO_LINEA[k + 1]) for k in range(len(GEO_LINEA) - 1)], axis=0)
-    hito_c = None
-    for h_ in json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "hitos_territorio.json")))["hitos"]:
-        if h_["id"] == "carcavas-del-geoparque":
-            hito_c = tile_of(h_["lat"], h_["lon"])
-    # los ríos de la zona (Fardes, Gor, Guadiana Menor, Baza, Castril) no llevan agua aquí: son el cauce principal de los barrancos
-    rio_geo = river & ~lake & (dist_geo <= 4.5)
-    _z = inside & (dist_geo <= 4.0)
-    log("geoparque zona", int(_z.sum()), {n_: int((_z & (tcls == c_)).sum()) for n_, c_ in (("carcava", CARCAVA), ("arido", ARIDO), ("matorral", MATORRAL), ("cultivo", CULTIVO), ("bosque", BOSQUE))}, "ocupadas", int((_z & ((conn_c > 0) | (occ > 0))).sum()))
-    # una mancha compacta: los caminos de tierra no la cortan (se quitan dentro), las carreteras sí
-    busy_g = (~inside) | lake | (river & ~rio_geo) | (conn_c > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
-    geo_m = inside & ~busy_g & (((dist_geo <= 4.0) & (np.isin(tcls, [CARCAVA, ARIDO]) | (frac[CARCAVA] + frac[ARIDO] > 0.15) | rio_geo))
-                                | ((dist_geo <= 2.0) & ~np.isin(tcls, [BOSQUE, AGUA])))
-    if hito_c is not None:
-        geo_m |= inside & ~busy_g & (np.hypot(ii - hito_c[0], jj - hito_c[1]) <= 3.2 * K)
-    geo = ndimage.binary_closing(geo_m, iterations=2) & ~busy_g
-    geo = ndimage.binary_fill_holes(geo) & ~busy_g
-    geo = ndimage.binary_opening(geo, iterations=2)
-    lab_, nlab_ = ndimage.label(geo)
-    if nlab_:
-        sizes = ndimage.sum(geo, lab_, range(1, nlab_ + 1))
-        geo &= np.isin(lab_, 1 + np.nonzero(sizes >= 12)[0])
-    # Geoparque con el set de Miguel (13-12): una meseta (más alta que el llano) con bordes que bajan
-    # al terreno de alrededor, cañones que la cortan y el hito de las cárcavas en medio.
-    # Lados: NO = i-1, SE = i+1, NE = j-1, SO = j+1 (máscara de Miguel NE=1 SE=2 SO=4 NO=8).
+    busy_g = (~inside) | lake | river | (conn_c > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
+    # lados de una casilla: NO = i-1, SE = i+1, NE = j-1, SO = j+1 (máscara de Miguel NE=1 SE=2 SO=4 NO=8)
     LADO = {"NE": (0, -1), "SE": (1, 0), "SO": (0, 1), "NO": (-1, 0)}
     BIT = {"NE": 1, "SE": 2, "SO": 4, "NO": 8}
     ORDEN = ["NE", "SE", "SO", "NO"]
-    ESQ = {("NE", "SE"): (1, -1), ("SE", "SO"): (1, 1), ("SO", "NO"): (-1, 1), ("NO", "NE"): (-1, -1)}
-    # el hito: 3 x 3 casillas con una vuelta de meseta alrededor, en el sitio más llano cerca de su punto
-    hitos_px = {}
-    fijo_geo = np.zeros((NI, NJ), bool)
-    hito_ij = None
-    if hito_c is not None:
-        best_ = None
-        for di in range(-8 * K, 8 * K + 1):
-            for dj in range(-8 * K, 8 * K + 1):
-                i0, j0 = int(hito_c[0]) + di, int(hito_c[1]) + dj
-                if not (2 <= i0 < NI - 6 and 2 <= j0 < NJ - 6):
-                    continue
-                blk = (slice(i0 - 2, i0 + 5), slice(j0 - 2, j0 + 5))
-                if busy_g[blk].any() or rio_geo[blk].any() or np.ptp(L[blk]) > 2:
-                    continue
-                dd = di * di + dj * dj
-                if best_ is None or dd < best_[0]:
-                    best_ = (dd, i0, j0)
-        if best_:
-            _, i0, j0 = best_
-            hito_ij = (i0, j0)
-            blk = (slice(i0 - 2, i0 + 5), slice(j0 - 2, j0 + 5))
-            L[blk] = int(np.median(L[blk]))
-            geo[blk] = True
-            fijo_geo[blk] = True
-    # que todos los bordes tengan pieza: se quitan las casillas sueltas, estrechas o con esquinas imposibles
-    def dentro_g(i, j):
-        return 0 <= i < NI and 0 <= j < NJ and geo[i, j]
-    def forma(i, j):
-        S = [x for x in ORDEN if not dentro_g(i + LADO[x][0], j + LADO[x][1])]
-        D = [e for e, (di, dj) in ESQ.items() if e[0] not in S and e[1] not in S and not dentro_g(i + di, j + dj)]
-        return S, D
-    def valida(S, D):
-        if not S:
-            return len(D) <= 1
-        if len(S) == 1:
-            return all(S[0] in e for e in D)
-        if len(S) == 2:
-            par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
-            return par in ESQ and not D
-        return False
-    for _ in range(60):
-        quita_ = [(i, j) for i, j in np.argwhere(geo & ~fijo_geo) if not valida(*forma(i, j))]
-        if not quita_:
-            break
-        for i, j in quita_:
-            geo[i, j] = False
-    lab_, nlab_ = ndimage.label(geo)
-    if nlab_:
-        sizes = ndimage.sum(geo, lab_, range(1, nlab_ + 1))
-        geo &= np.isin(lab_, 1 + np.nonzero(sizes >= 9)[0])
-    # el escalón de la meseta: suave por dentro (como mucho uno entre vecinas)
-    for _ in range(4):
-        for i, j in np.argwhere(geo):
-            for x in ORDEN:
-                a_, b_ = i + LADO[x][0], j + LADO[x][1]
-                if dentro_g(a_, b_) and L[a_, b_] > L[i, j] + 1:
-                    L[a_, b_] = L[i, j] + 1
-    # cañones: nacen en las dos salidas del hito y en otros puntos de la meseta, y se ramifican
-    pleno = np.zeros((NI, NJ), bool)          # casillas con las 8 vecinas en la meseta
-    for i, j in np.argwhere(geo):
-        pleno[i, j] = all(dentro_g(i + a_, j + b_) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1))
-    if hito_ij:
-        i0, j0 = hito_ij
-        pleno[i0:i0 + 3, j0:j0 + 3] = False
+    geo = np.zeros((NI, NJ), bool)            # casillas reservadas (cárcavas, hito, barrios de cuevas)
     canon = np.zeros((NI, NJ), np.uint8)
-    def puede(i, j, de):
-        if not (0 <= i < NI and 0 <= j < NJ) or not pleno[i, j] or canon[i, j]:
-            return False
-        for x in ORDEN:               # que no toque otro cañón más que por donde viene
-            a_, b_ = i + LADO[x][0], j + LADO[x][1]
-            if (a_, b_) != de and 0 <= a_ < NI and 0 <= b_ < NJ and canon[a_, b_]:
-                return False
-        return True
-    def une(c1, c2):
-        for x in ORDEN:
-            if (c1[0] + LADO[x][0], c1[1] + LADO[x][1]) == c2:
-                canon[c1] |= BIT[x]
-            if (c2[0] + LADO[x][0], c2[1] + LADO[x][1]) == c1:
-                canon[c2] |= BIT[x]
-    def crece(i, j, de, dir_, largo, semilla):
-        pila = [(i, j, de, dir_, largo)]
-        n_ = 0
-        while pila:
-            i, j, de, dir_, largo = pila.pop()
-            for paso in range(largo):
-                opciones = [dir_] * 3 + [x for x in ORDEN if x != dir_]
-                k_ = int(hsh(i, j, semilla + paso) * len(opciones))
-                hecho = False
-                for x in opciones[k_:] + opciones[:k_]:
-                    a_, b_ = i + LADO[x][0], j + LADO[x][1]
-                    if puede(a_, b_, (i, j)):
-                        une((i, j), (a_, b_)); n_ += 1
-                        if hsh(a_, b_, semilla + 7) < 0.12 and largo - paso > 4:
-                            pila.append((a_, b_, (i, j), ORDEN[(ORDEN.index(x) + 1) % 4], (largo - paso) // 2))
-                        de, i, j, dir_ = (i, j), a_, b_, x
-                        hecho = True
-                        break
-                if not hecho:
-                    break
-        return n_
-    n_canon = 0
-    # el cauce principal: el río, con sus mismos tramos (bits del río: 1 = i-1, 2 = i+1, 4 = j-1, 8 = j+1)
-    canal = rio_geo & geo
-    if hito_ij:
-        i0, j0 = hito_ij
-        canal[i0 - 2:i0 + 5, j0 - 2:j0 + 5] = False
-    RIO_A_LADO = {1: "NO", 2: "SE", 4: "NE", 8: "SO"}
-    for i, j in np.argwhere(canal):
-        for bt_, x in RIO_A_LADO.items():
-            a_, b_ = i + LADO[x][0], j + LADO[x][1]
-            if conn_r[i, j] & bt_ and 0 <= a_ < NI and 0 <= b_ < NJ and canal[a_, b_]:
-                canon[i, j] |= BIT[x]
-    river[canal] = False; conn_r[canal] = 0
-    med_ = ndimage.median_filter(L, size=5)
-    L[canal] = med_[canal]                      # el fondo del barranco ya va dibujado en la pieza: a la altura de la meseta
-    river[rio_geo & ~canal & geo] = False
-    n_canon += int(canal.sum())
-    # afluentes: salen del cauce hacia los lados, culebrean y se ramifican (red dendrítica, no cuadrícula)
-    for i, j in np.argwhere(canal):
-        if hsh(i, j, 611) >= 1 / 3:
-            continue
-        eje_j = canon[i, j] & (BIT["NE"] | BIT["SO"])
-        lados = ["SE", "NO"] if eje_j else ["NE", "SO"]
-        x = lados[int(hsh(i, j, 612) * 2)]
-        a_, b_ = i + LADO[x][0], j + LADO[x][1]
-        if puede(a_, b_, (i, j)):
-            une((i, j), (a_, b_))
-            n_canon += 1 + crece(a_, b_, (i, j), x, 6 + int(hsh(i, j, 613) * 16), 700 + i)
-    if hito_ij:
-        i0, j0 = hito_ij
-        for (si, sj, entra, dir_) in ((i0 + 1, j0 + 3, "NE", "SO"), (i0 + 3, j0 + 1, "NO", "SE")):
-            if 0 <= si < NI and 0 <= sj < NJ and pleno[si, sj]:
-                canon[si, sj] |= BIT[entra]
-                n_canon += 1 + crece(si, sj, None, dir_, 14 * K // 4 + 8, 300 + si)
-    sem = [tuple(c) for c in np.argwhere(pleno) if hsh(c[0], c[1], 401) < 1 / 70]
-    for si, sj in sem:
-        if puede(si, sj, None):
-            canon[si, sj] |= 0
-            x0 = ORDEN[int(hsh(si, sj, 402) * 4)]
-            got = crece(si, sj, None, x0, 6 + int(hsh(si, sj, 403) * 14), 500 + sj)
-            n_canon += got
-    # nombre de cada casilla
-    for i, j in np.argwhere(geo):
-        S, D = forma(i, j)
-        if canon[i, j]:
-            sides = "-".join(x for x in ORDEN if canon[i, j] & BIT[x])
-            nm = "canon_" + sides
-        elif len(S) == 1:
-            nm = "borde_recto_bajo_" + S[0]
-        elif len(S) == 2:
-            par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
-            nm = "borde_exterior_bajo_" + "-".join(par)
-        elif D:
-            nm = "borde_interior_bajo_" + "-".join(D[0])
-        else:
-            nm = "canon_meseta_hundimiento_" + str(1 + int(hsh(i, j, 66) * 3)) if hsh(i, j, 65) < 0.03 else "canon_meseta"
-        names[i, j] = "geoparque2/" + nm
-    if hito_ij:
-        i0, j0 = hito_ij
-        lv_ = int(L[i0, j0])
-        for a_ in range(3):
-            for b_ in range(3):
-                names[i0 + a_, j0 + b_] = f"geoparque2/carcavas_hito_x{a_}_y{b_}"
-        hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, lv_)
-    log("geoparque: cañones", n_canon)
+    hitos_px = {}
+
     # --- barrios de casas cueva (Miguel, 14-12): un trozo de meseta junto al pueblo, con las fachadas encaladas en los
     # escarpes que miran a SE o SO (las caras que se ven) y las chimeneas detrás; los escarpes a NE o NO, bordes normales.
     # Lado del barrio respecto al pueblo, en casillas (di, dj): +i = SE, +j = SO (aprox. según el barrio real)
@@ -1102,7 +908,7 @@ def main(src, out_dir, proj_path):
                 blk = (slice(a0, a0 + PA_ + 1), slice(b0, b0 + PB_ + 1))      # con la fila de llano de delante
                 if a0 < 1 or b0 < 1 or a0 + PA_ + 1 >= NI or b0 + PB_ + 1 >= NJ:
                     continue
-                if busy_g[blk].any() or geo[blk].any() or rio_geo[blk].any() or np.ptp(L[blk]) > 2:
+                if busy_g[blk].any() or geo[blk].any() or np.ptp(L[blk]) > 2:
                     continue
                 dd = (a0 + PA_ / 2 - tgt[0]) ** 2 + (b0 + PB_ / 2 - tgt[1]) ** 2
                 if mejor is None or dd < mejor[0]:
@@ -1116,19 +922,11 @@ def main(src, out_dir, proj_path):
         mes = np.zeros((NI, NJ), bool); mes[a0:a0 + PA_, b0:b0 + PB_] = True
         def llano_(i, j):
             return not mes[i, j]
+        # en esta vista solo se ven las caras SE y SO: ahí van las fachadas; detrás, la meseta con chimeneas
         for i in range(a0, a0 + PA_):
             for j in range(b0, b0 + PB_):
                 se, so = llano_(i + 1, j), llano_(i, j + 1)
-                ne, no = llano_(i, j - 1), llano_(i - 1, j)
-                if (ne or no) and (se or so):
-                    # esquina con un lado de atrás: borde normal
-                    S = [x for x, v in (("NE", ne), ("SE", se), ("SO", so), ("NO", no)) if v]
-                    par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
-                    nm = "borde_exterior_bajo_" + "-".join(par)
-                elif ne or no:
-                    S = [x for x, v in (("NE", ne), ("NO", no)) if v]
-                    nm = "borde_recto_bajo_" + S[0] if len(S) == 1 else "borde_exterior_bajo_NO-NE"
-                elif se and so:
+                if se and so:
                     nm = "cuevas_borde_exterior_bajo_SE-SO"
                 elif se:
                     nm = "cuevas_borde_recto_bajo_SE_%d" % (1 + (i + j) % 2)
@@ -1136,21 +934,19 @@ def main(src, out_dir, proj_path):
                     nm = "cuevas_borde_recto_bajo_SO_%d" % (1 + (i + j) % 2)
                 elif llano_(i + 1, j + 1):
                     nm = "cuevas_borde_interior_bajo_SE-SO"
-                elif any(llano_(i + a_, j + b_) for a_ in (0, 1, 2) for b_ in (0, 1, 2)):
-                    nm = "cuevas_meseta_chimeneas_%d" % (1 + (i + j) % 2)
                 else:
-                    nm = "canon_meseta"
-                names[i, j] = "geoparque2/" + nm
+                    nm = "cuevas_meseta_chimeneas_%d" % (1 + (i * 3 + j) % 2)
+                names[i, j] = "cuevas/" + nm
                 n_cuevas += 1
         # el llano de delante, con alguna era
         for i in range(a0, a0 + PA_ + 1):
             for j in range(b0, b0 + PB_ + 1):
                 if not mes[i, j]:
-                    names[i, j] = "geoparque2/" + ("cuevas_llano_era" if hsh(i, j, 77) < 0.25 else "llano")
+                    names[i, j] = "cuevas/" + ("cuevas_llano_era" if hsh(i, j, 77) < 0.25 else "llano")
         geo[blk] = True
     log("cuevas: casillas de meseta", n_cuevas)
     conn_t[geo] = 0
-    log("geoparque", int(geo.sum()), "casillas; hito", "sí" if hitos_px else "no")
+
     # los demás hitos del territorio: dibujo a ×2 sobre 2 x 2 casillas llanas, fuera de pueblos y carreteras,
     # sin árboles delante (Miguel, 12-12: «que se vean, aunque ocupen 4 baldosas»)
     bloques = {}
@@ -1390,7 +1186,7 @@ def main(src, out_dir, proj_path):
 
     if os.environ.get("MAPA_SOLO_BORDES"):
         import collections
-        cnt = collections.Counter(n_ for n_ in names.ravel() if isinstance(n_, str) and n_.startswith("geoparque2/"))
+        cnt = collections.Counter(n_ for n_ in names.ravel() if isinstance(n_, str) and n_.startswith(("carcavas/", "cuevas/")))
         log("piezas geoparque", sorted(cnt.items()))
         falta = [n_ for n_ in cnt if not os.path.exists(os.path.join(PZ, n_ + ".png"))]
         log("faltan", falta)
@@ -1551,7 +1347,7 @@ def main(src, out_dir, proj_path):
                 t_ = 6
             elif nm.startswith("animadas/"):
                 t_ = 12
-            elif nm.startswith(("geoparque/", "geoparque2/")):
+            elif nm.startswith(("carcavas/", "cuevas/")):
                 t_ = 14
             elif nm.startswith("rambla"):
                 t_ = 10
