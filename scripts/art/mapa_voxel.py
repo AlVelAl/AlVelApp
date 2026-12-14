@@ -890,6 +890,166 @@ def main(src, out_dir, proj_path):
     canon = np.zeros((NI, NJ), np.uint8)
     hitos_px = {}
 
+    # --- cárcavas del Geoparque, versión 3 (Miguel, 14-12): barrancos excavados en las baldosas del propio terreno.
+    # Cada casilla de barranco lleva la pieza de su mismo suelo; las piezas se encajan como los caminos (por las vecinas).
+    NUC = json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "geoparque_nucleo.json")))
+    poly_img = Image.new("L", (NJ, NI), 0)
+    ImageDraw.Draw(poly_img).polygon([tuple(reversed(tile_of(la_, ln_))) for la_, ln_ in NUC["poligono"]], fill=1)
+    nucleo = (np.asarray(poly_img) > 0) & inside
+    libre_c = nucleo & ~busy_g & (conn_t == 0) & ~(river & lake)
+    rio_c = river & ~lake & nucleo & (conn_c == 0) & (occ == 0) & ~ndimage.binary_dilation(town_mask, iterations=2)
+    libre_c |= rio_c
+    car = np.zeros((NI, NJ), bool)            # casillas de barranco
+    def cabe(i, j, de=None):
+        """Se puede poner barranco en (i, j) sin hacer bloques de 2 x 2 ni tocar otro barranco que no sea `de`."""
+        if not (1 <= i < NI - 1 and 1 <= j < NJ - 1) or not libre_c[i, j] or car[i, j]:
+            return False
+        for x in ORDEN:
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if car[a_, b_] and (a_, b_) != de:
+                return False
+        for da_, db_ in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            if car[i + da_, j] and car[i, j + db_] and car[i + da_, j + db_]:
+                return False
+        return True
+    # el hito, cerca de Gorafe: 3 x 3 casillas llanas
+    hito_c = tile_of(*NUC["hito"])
+    hito_ij = None
+    best_ = None
+    for di in range(-6 * K, 6 * K + 1):
+        for dj in range(-6 * K, 6 * K + 1):
+            i0, j0 = int(hito_c[0]) + di, int(hito_c[1]) + dj
+            blk = (slice(i0 - 1, i0 + 5), slice(j0 - 1, j0 + 5))
+            if i0 < 2 or j0 < 2 or i0 + 6 >= NI or j0 + 6 >= NJ or not libre_c[blk].all() or rio_c[blk].any() or np.ptp(L[blk]) > 2:
+                continue
+            dd = di * di + dj * dj
+            if best_ is None or dd < best_[0]:
+                best_ = (dd, i0, j0)
+    hito_blk = np.zeros((NI, NJ), bool)
+    if best_:
+        _, i0, j0 = best_
+        hito_ij = (i0, j0)
+        L[i0 - 1:i0 + 4, j0 - 1:j0 + 4] = int(np.median(L[i0:i0 + 3, j0:j0 + 3]))
+        hito_blk[i0:i0 + 3, j0:j0 + 3] = True
+        libre_c[hito_blk] = False
+        hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, int(L[i0, j0]))
+    # 1) cauces principales: los ríos que cruzan el núcleo (Fardes, Gor, Guadiana Menor, Baza, Castril)
+    for i, j in np.argwhere(rio_c):
+        car[i, j] = True
+    river[rio_c] = False; conn_r[rio_c] = 0
+    def camino(i, j, dir_, largo, sem, une_prob=0.35):
+        """Un barranco que sale de (i, j) hacia `dir_`, culebreando un poco; acaba en cabecera o se une a otro."""
+        n_ = 0
+        de = (i, j)
+        for paso in range(largo):
+            opciones = [dir_, dir_, ORDEN[(ORDEN.index(dir_) + 1) % 4], ORDEN[(ORDEN.index(dir_) + 3) % 4]]
+            x = opciones[int(hsh(i, j, sem + paso) * len(opciones))]
+            if not cabe(i + LADO[x][0], j + LADO[x][1], de):
+                x = dir_
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if not cabe(a_, b_, de):
+                # ¿se puede unir a otro barranco que está justo delante?
+                c_ = (a_ + LADO[x][0], b_ + LADO[x][1])
+                if (n_ > 0 and libre_c[a_, b_] and not car[a_, b_] and 0 <= c_[0] < NI and 0 <= c_[1] < NJ and car[c_]
+                        and hsh(a_, b_, sem + 99) < une_prob):
+                    car[a_, b_] = True
+                    n_ += 1
+                break
+            car[a_, b_] = True
+            n_ += 1
+            de, i, j = (i, j), a_, b_
+        return n_
+    # 2) la red crece desde los cauces como un árbol: de cada barranco salen afluentes más o menos perpendiculares,
+    # alternando de lado, cada 2-3 casillas; los afluentes cortos (2 a 4 casillas) acaban en cabecera o se unen a otro.
+    # Los trozos del núcleo lejos de un río reciben un cauce propio que culebrea a lo largo de la banda.
+    total_ = max(1, int((libre_c | car).sum()))
+    def crece(sem, largo_min, largo_max, prob):
+        lado_ = {}
+        celdas = sorted((hsh(i, j, sem), i, j) for i, j in np.argwhere(car))
+        for h_, i, j in celdas:
+            if car.sum() >= 0.42 * total_:
+                return
+            if h_ > prob:
+                continue
+            eje_i = car[i - 1, j] or car[i + 1, j]
+            eje_j = car[i, j - 1] or car[i, j + 1]
+            if eje_i and eje_j:
+                continue                        # cruce o codo: de ahí no sale nada
+            lados = ["NE", "SO"] if eje_i else ["SE", "NO"] if eje_j else list(ORDEN)
+            x = lados[int(hsh(i, j, sem + 3) * len(lados))]
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if cabe(a_, b_, (i, j)):
+                car[a_, b_] = True
+                camino(a_, b_, x, largo_min - 1 + int(hsh(i, j, sem + 1) * (largo_max - largo_min + 1)), sem + 7 * i + j,
+                       une_prob=0.3)
+    for ronda in range(6):
+        if car.sum() >= 0.42 * total_:
+            break
+        # cauces nuevos donde no llega ninguno: tramos largos que siguen la banda
+        lejos = ndimage.distance_transform_cdt(~car, metric="taxicab") >= 6
+        for _, i, j in sorted((hsh(i, j, 931 + ronda), i, j) for i, j in np.argwhere(libre_c & ~car & lejos)):
+            if not cabe(i, j) or car[max(0, i - 5):i + 6, max(0, j - 5):j + 6].any():
+                continue
+            car[i, j] = True
+            x = ORDEN[int(hsh(i, j, 932) * 4)]
+            camino(i, j, x, 10 + int(hsh(i, j, 933) * 12), 3000 + 11 * ronda + i, une_prob=1.0)
+            camino(i, j, ORDEN[(ORDEN.index(x) + 2) % 4], 6 + int(hsh(i, j, 934) * 10), 5000 + 13 * ronda + j, une_prob=1.0)
+        crece(911 + ronda * 100, 3, 6, 0.6)
+        for pasada in range(4):
+            crece(951 + ronda * 100 + pasada * 10, 2, 4, 0.55)
+    # 4) las dos salidas del hito (SE de x2,y1 y SO de x1,y2) se unen a la red
+    salidas = []
+    if hito_ij:
+        i0, j0 = hito_ij
+        for (si, sj), x in (((i0 + 3, j0 + 1), "SE"), ((i0 + 1, j0 + 3), "SO")):
+            if libre_c[si, sj]:
+                car[si, sj] = True
+                salidas.append((si, sj, x))
+                camino(si, sj, x, 4 + int(hsh(si, sj, 961) * 5), 970 + si, une_prob=1.0)
+    # pieza de cada casilla: su suelo y las vecinas que también son barranco (las salidas del hito cuentan)
+    def suelo_de(nm):
+        nm = nm if isinstance(nm, str) else ""
+        if nm.startswith("estepa"):
+            return "estepa"
+        if nm.startswith(("espartal", "matorral", "romero", "tomillo", "retama", "coscoja", "ajedrea", "lavanda", "aromatic")):
+            return "espartal"
+        if nm.startswith("barbecho"):
+            return "barbecho"
+        if nm.startswith(("trigo", "cebada", "rastrojo", "avena", "cereal")):
+            return "cereal"
+        if nm.startswith("prado"):
+            return "prado"
+        if nm.startswith(("tierra", "almendro", "olivo", "vid", "vina", "huerta", "frutal", "nogal", "chopo")):
+            return "tierra"
+        return "estepa"
+    n_car = 0
+    for i, j in np.argwhere(car):
+        m_ = [x for x in ORDEN if car[i + LADO[x][0], j + LADO[x][1]]]
+        for (si, sj, x) in salidas:
+            if (i, j) == (si, sj):
+                m_.append({"SE": "NO", "SO": "NE"}[x])
+        m_ = [x for x in ORDEN if x in m_]
+        su = suelo_de(names[i, j])
+        names[i, j] = (f"carcavas/carcava_{su}_" + "-".join(m_)) if m_ else f"carcavas/carcava_{su}_dolina_{1 + int(hsh(i, j, 981) * 2)}"
+        canon[i, j] = sum(BIT[x] for x in m_)
+        n_car += 1
+    # dolinas sueltas: más o menos 1 de cada 15 casillas libres del núcleo, nunca pegadas a un barranco
+    cerca_car = ndimage.binary_dilation(car)
+    n_dol = 0
+    for i, j in np.argwhere(libre_c & ~cerca_car):
+        if hsh(i, j, 991) < 1 / 15:
+            names[i, j] = f"carcavas/carcava_{suelo_de(names[i, j])}_dolina_{1 + int(hsh(i, j, 992) * 2)}"
+            car[i, j] = True
+            n_dol += 1
+    if hito_ij:
+        i0, j0 = hito_ij
+        for a_ in range(3):
+            for b_ in range(3):
+                names[i0 + a_, j0 + b_] = f"carcavas/hito/carcavas_hito_x{a_}_y{b_}"
+    geo |= car | hito_blk
+    log("cárcavas: ríos", int(rio_c.sum()), "núcleo", total_, "casillas; barranco", n_car, "(%.0f %%)" % (100 * n_car / total_), "dolinas", n_dol,
+        "hito", "sí" if hito_ij else "no")
+
     # --- barrios de casas cueva (Miguel, 14-12): un trozo de meseta junto al pueblo, con las fachadas encaladas en los
     # escarpes que miran a SE o SO (las caras que se ven) y las chimeneas detrás; los escarpes a NE o NO, bordes normales.
     # Lado del barrio respecto al pueblo, en casillas (di, dj): +i = SE, +j = SO (aprox. según el barrio real)
@@ -1073,7 +1233,7 @@ def main(src, out_dir, proj_path):
             k_ = "redil_ovejas"
         if k_ is None:
             continue
-        pr = 0.03 if k_ == "redil_ovejas" else 1 / 7
+        pr = 0.03 if k_ == "redil_ovejas" else 1 / 22
         if hsh(i, j, 71) >= pr:
             continue
         anim.append((k_, int(i), int(j)))
