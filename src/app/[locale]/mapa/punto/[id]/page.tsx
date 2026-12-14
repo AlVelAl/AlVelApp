@@ -7,7 +7,7 @@ import { getMapPoint, muniCoords } from "@/lib/data-mapa";
 import { KIND_BY_ID, isMapKind } from "@/lib/mapa/kinds";
 import { KIND_LINK } from "@/lib/mapa/geo";
 import { photoFor } from "@/lib/mapa/photos";
-import { MAP_H, MAP_W, project } from "@/lib/mapa/projection";
+import { MAP_H, MAP_W, conV, project } from "@/lib/mapa/projection";
 import { RETORNO_COLOR } from "@/lib/types";
 import { photoUrl } from "@/lib/data-fase3";
 
@@ -84,7 +84,7 @@ export default async function MapPointPage({ params }: { params: Promise<{ local
               className="pixelated absolute left-1/2 top-1/2 block"
               style={{
                 width: MAP_W * Z, height: MAP_H * Z,
-                backgroundImage: "url(/art/mapa/mapa.webp)", backgroundSize: "100% 100%",
+                backgroundImage: `url(${conV("/art/mapa/mapa.webp")})`, backgroundSize: "100% 100%",
                 transform: `translate(${-x * Z}px, ${-y * Z}px)`, imageRendering: "pixelated",
               }}
             />

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MAP_H, MAP_W, insideTerritory, project, unproject } from "@/lib/mapa/projection";
+import { MAP_H, MAP_W, conV, insideTerritory, project, unproject } from "@/lib/mapa/projection";
 import MUNIS from "@/lib/mapa/municipios.json";
 
 /**
@@ -71,7 +71,7 @@ export function MapPicker({
             transform: zoom ? `translate(${50 - (center.x / MAP_W) * 100 * Z}%, ${50 - (center.y / MAP_H) * 100 * Z}%) scale(${Z})` : undefined,
           }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/art/mapa/mapa.webp" alt="" className="pixelated absolute inset-0 h-full w-full" draggable={false} />
+          <img src={conV("/art/mapa/mapa.webp")} alt="" className="pixelated absolute inset-0 h-full w-full" draggable={false} />
           {pos ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`/art/mapa/iconos/${kind}.png`} alt="" width={18} height={22}

@@ -19,8 +19,8 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from mapa_vias import ROADS  # noqa: E402
 from mapa_rios import RIVERS, EMBALSES, RESERVOIR_POLYS  # noqa: E402
+from mapa_red import ordenar_red, mask_of  # noqa: E402
 
 PZ = os.path.join(HERE, "piezas")
 DEM_DIR = os.environ.get("MAPA_DEM", "/home/user/work/dem")
@@ -34,6 +34,8 @@ K = 4                         # casillas por km (cada casilla, un cuarto de km d
 A = 80 * math.sqrt(2) * K     # píxeles por km en horizontal
 TILE = 512
 OV = 16
+MARGEN_KM = 14.0              # borde blanco/mar alrededor (para poder alejar más)
+ROADS_JSON = os.path.join(HERE, "..", "..", "data", "mapa", "carreteras.geojson.json")
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
 ALMENDRO, OLIVO, VINA, CEREAL, CEREAL_V, BARBECHO, LAVANDA, HUERTA, SALVIA, TOMILLO, ROMERO, AZAFRAN = range(1, 13)
@@ -81,6 +83,22 @@ def slab(name):
     yl = int(np.argmax(a[:, 1])); yr = int(np.argmax(a[:, W - 2]))
     A_ = (W / 80 + (yr - yl) / 40) / 2; B_ = W / 80 - A_
     return A_, B_, yl - 40 * B_
+
+
+@lru_cache(None)
+def piece_sin_peana(name):
+    """La pieza grande (pueblo) sin las paredes de tierra de su peana: solo su suelo de arriba y lo que hay encima.
+    Así el pueblo asienta en el terreno como una casilla más, sin quedar como un bloque recortado (Miguel, 14-12)."""
+    im = np.array(piece(name))
+    A_, B_, yt = slab(name)
+    H, W = im.shape[:2]
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    a = ((y + 0.5 - yt) / 40 + (x + 0.5 - 80 * B_) / 80) / 2
+    b = ((y + 0.5 - yt) / 40 - (x + 0.5 - 80 * B_) / 80) / 2
+    fuera = (a > A_ + 0.012) | (b > B_ + 0.012)
+    # lo que queda por debajo del rombo es pared de la peana (las casas del borde están encima del rombo)
+    im[fuera, 3] = 0
+    return Image.fromarray(im)
 
 
 # casillas generadas en el estilo de las piezas (ríos, caminos, puentes, blanco)
@@ -259,8 +277,8 @@ def ground_piece(c, crop, elev, i, j, edge=False):
         return pick(["tierra_roja_1", "tierra_roja_2", "tierra_2", "pedregal_1", "tierra_roja_1", "espartal_2"], i, j, 7)
     if c == RIBERA:
         return pick(["chopo_1", "chopo_2", "chopo_en_otono_1", "nogal_1", "prado_1", "chopo_en_otono_2", "prado_2"], i, j, 8)
-    if c == AGUA:
-        return pick(["agua_1", "agua_2"], i, j)
+    if c == AGUA:      # el agua de verdad (embalses, ríos) va aparte; aquí ya no llega
+        return pick(["prado_1", "prado_2"], i, j)
     if c in (CULTIVO, POLIGONO, PUEBLO, CARRETERA, RIO, RAMBLA):
         # parcelas sin cultivar (tierra, barbecho, pasto) y casillas sueltas de tierra
         zb = hsh(i // (3 * K), j // (3 * K), 91)
@@ -357,7 +375,9 @@ def main(src, out_dir, proj_path):
     d = meta["detail"]
     TU, TW, TH, u0, v1 = d["tu"], d["tw"], d["th"], d["u0"], d["v1"]
     LAT_O, LNG_O, KX, KY = meta["latO"], meta["lngO"], meta["kx"], meta["ky"]
-    Wg = int(math.ceil(TW / TU * A)); Hg = int(math.ceil(TH / TU * A / 2))
+    M_ = MARGEN_KM
+    u0 = u0 - M_; v1 = v1 + M_
+    Wg = int(math.ceil((TW / TU + 2 * M_) * A)); Hg = int(math.ceil((TH / TU + 2 * M_) * A / 2))
     OJ = int(math.ceil(Wg / 160)) + 2
     NI = int(math.ceil((Hg / 40 + Wg / 80) / 2)) + 3
     NJ = OJ + int(math.ceil(Hg / 80)) + 3
@@ -376,7 +396,7 @@ def main(src, out_dir, proj_path):
 
     # --- resumen de los datos en cada casilla
     R, C = cls.shape
-    cc, rr = np.meshgrid((np.arange(C) * S + S / 2) / TU * A, (np.arange(R) * S + S / 2) / TU * A / 2)
+    cc, rr = np.meshgrid((np.arange(C) * S + S / 2) / TU * A + M_ * A, (np.arange(R) * S + S / 2) / TU * A / 2 + M_ * A / 2)
     p, q = pq(cc, rr)
     idx = (np.floor(p).astype(np.int64) * NJ + np.floor(q).astype(np.int64)).ravel()
     del cc, rr, p, q
@@ -413,6 +433,10 @@ def main(src, out_dir, proj_path):
     # los pueblos de los datos no cuentan: se dibujan aparte
     nop = fk.copy(); nop[keys.index(PUEBLO)] = 0
     tcls = np.where(tcls == PUEBLO, np.array(keys, np.uint8)[np.argmax(nop, 0)], tcls)
+    # el agua de los datos de suelo solo vale en los embalses: fuera de ellos, lo que haya debajo
+    nop[keys.index(AGUA)] = 0
+    sin_agua = np.array(keys, np.uint8)[np.argmax(nop, 0)]
+    sin_agua[nop.max(0) <= 0] = CULTIVO        # casillas que en los datos son solo agua
     del fk, nop
     log("resumen hecho", int(inside.sum()), "casillas dentro")
 
@@ -450,6 +474,8 @@ def main(src, out_dir, proj_path):
         dd = np.hypot(ii + 0.5 - pp, jj + 0.5 - qq)
         lake |= (dd <= max(1.0, rk * 0.6 * K)) & (frac[AGUA] > 0.25)
     lake &= inside
+    # Miguel (12-12): sobran lagos. Fuera de los embalses no hay agua (antes salían charcas sueltas, p. ej. junto a Serón)
+    tcls = np.where((tcls == AGUA) & ~lake, sin_agua, tcls)
     # cada embalse, plano a la cota más baja de su orilla
     lab, nl = ndimage.label(lake)
     for k in range(1, nl + 1):
@@ -459,7 +485,7 @@ def main(src, out_dir, proj_path):
     # --- ríos y caminos: cadenas de casillas unidas por los lados
     conn_r = np.zeros((NI, NJ), np.uint8); conn_c = np.zeros((NI, NJ), np.uint8)
 
-    def chain(line, conn):
+    def cells_of(line):
         cells = []
         for (la1, ln1), (la2, ln2) in zip(line[:-1], line[1:]):
             p1, q1 = tile_of(la1, ln1); p2, q2 = tile_of(la2, ln2)
@@ -471,6 +497,11 @@ def main(src, out_dir, proj_path):
                     if cells and abs(c[0] - cells[-1][0]) + abs(c[1] - cells[-1][1]) == 2:
                         cells.append((c[0], cells[-1][1]))
                     cells.append(c)
+        return cells
+
+    def chain(line, conn, cells=None):
+        if cells is None:
+            cells = cells_of(line)
         for (a1, b1), (a2, b2) in zip(cells[:-1], cells[1:]):
             if not (0 <= a1 < NI and 0 <= b1 < NJ and 0 <= a2 < NI and 0 <= b2 < NJ):
                 continue
@@ -480,8 +511,127 @@ def main(src, out_dir, proj_path):
             elif b2 == b1 - 1: conn[a1, b1] |= 4; conn[a2, b2] |= 8
     for line in RIVERS:
         chain(line, conn_r)
-    for line in ROADS:
-        chain(line, conn_c)
+    # carreteras de OpenStreetMap: primero las más importantes y largas; una calzada que va
+    # pegada a otra ya dibujada (la otra mitad de la autovía, enlaces) no se vuelve a dibujar
+    road_cls = np.zeros((NI, NJ), np.uint8)    # 3 autovía, 2 carretera, 1 carretera local
+    RK = {"autovia": 3, "principal": 2, "secundaria": 1}
+    feats = json.load(open(ROADS_JSON))["features"]
+    lines_ = []
+    for f_ in feats:
+        g_ = f_["geometry"]
+        parts = g_["coordinates"] if g_["type"] == "MultiLineString" else [g_["coordinates"]]
+        for pt_ in parts:
+            if len(pt_) >= 2:
+                lines_.append((RK[f_["properties"]["tipo"]], [(la, ln) for ln, la in pt_]))
+    def cells_grid(line, eps=2.2):
+        """Casillas de una carretera con tramos rectos a lo largo de la rejilla: la línea se
+        simplifica y cada tramo va en Z (recto, gira, recto), como en los juegos isométricos."""
+        P_ = [tile_of(la, ln) for la, ln in line]
+        def rdp(pts):
+            if len(pts) < 3:
+                return pts
+            (a1, b1), (a2, b2) = pts[0], pts[-1]
+            da, db = a2 - a1, b2 - b1; n_ = math.hypot(da, db)
+            ds = [abs(da * (b - b1) - db * (a - a1)) / n_ if n_ else math.hypot(a - a1, b - b1) for a, b in pts]
+            k_ = int(np.argmax(ds))
+            if ds[k_] <= eps:
+                return [pts[0], pts[-1]]
+            return rdp(pts[:k_ + 1])[:-1] + rdp(pts[k_:])
+        P_ = rdp(P_)
+        pts = [(int(math.floor(a)), int(math.floor(b))) for a, b in P_]
+        cells = [pts[0]]
+        def step_to(a, b):
+            ca, cb = cells[-1]
+            while ca != a:
+                ca += 1 if a > ca else -1; cells.append((ca, cb))
+            while cb != b:
+                cb += 1 if b > cb else -1; cells.append((ca, cb))
+        def step_to_b(a, b):
+            ca, cb = cells[-1]
+            while cb != b:
+                cb += 1 if b > cb else -1; cells.append((ca, cb))
+            while ca != a:
+                ca += 1 if a > ca else -1; cells.append((ca, cb))
+        for (a1, b1), (a2, b2) in zip(pts[:-1], pts[1:]):
+            da, db = a2 - a1, b2 - b1
+            if abs(da) >= abs(db):
+                mid = a1 + da // 2
+                step_to(mid, b1); step_to_b(mid, b2); step_to(a2, b2)
+            else:
+                mid = b1 + db // 2
+                step_to_b(a1, mid); step_to(a2, mid); step_to_b(a2, b2)
+        return cells
+    lines_ = [(rk, ln_, cells_grid(ln_)) for rk, ln_ in lines_]
+    def desde_m10(p_, q_):
+        """Casilla apuntada con la rejilla de MARGEN_KM = 10 (OJ = 502) -> casilla de la rejilla de ahora."""
+        gy_ = (p_ + (q_ - 502)) * 40; gx_ = (p_ - (q_ - 502)) * 80
+        u_ = gx_ / A + (u0 + M_ - 10); v_ = (v1 - M_ + 10) - 2 * gy_ / A
+        a2, b2 = pq((u_ - u0) * A, (v1 - v_) * A / 2)
+        return int(round(a2)), int(round(b2))
+    # tramos de autovía que añade Miguel (12-12): en Calasparra la autovía sigue hacia arriba y
+    # empalma con la de arriba. En casillas (i, j), de extremo a extremo, en Z.
+    # Cúllar y Chirivel: la A-92N seguida (Miguel, 13-12)
+    EXTRA_AUTOVIA = [[(504, 128), (514, 125), (512, 108)], [(512, 537), (498, 542)], [(499, 557), (498, 545)],
+                     [(564, 470), (567, 470), (567, 466)]]
+    autovia_fija = np.zeros((NI, NJ), bool)
+    def zpath(pts_):
+        cl_ = [pts_[0]]
+        for (a2, b2) in pts_[1:]:
+            ca, cb = cl_[-1]
+            while ca != a2:
+                ca += 1 if a2 > ca else -1; cl_.append((ca, cb))
+            while cb != b2:
+                cb += 1 if b2 > cb else -1; cl_.append((ca, cb))
+        return cl_
+    for pts_ in EXTRA_AUTOVIA:
+        lines_.append((3, None, [desde_m10(a_, b_) for a_, b_ in pts_]))      # se trazan al final, ya con la autovía puesta
+    lines_.sort(key=lambda t: (-t[0], -len(t[2])))
+    near = np.zeros((NI, NJ), bool)
+    n_road = 0
+    lines_ = [x for x in lines_ if x[1] is not None] + [x for x in lines_ if x[1] is None]
+    for rk, ln_, cl_ in lines_:
+        if ln_ is None:
+            # los extremos se pegan a la autovía que haya a menos de 5 casillas
+            pts_ = list(cl_)
+            for k_ in (0, -1):
+                a0, b0 = pts_[k_]
+                cand = np.argwhere(road_cls[max(0, a0 - 5):a0 + 6, max(0, b0 - 5):b0 + 6] == 3)
+                if len(cand):
+                    c0 = min(cand, key=lambda c: abs(c[0] - 5) + abs(c[1] - 5))
+                    snap = (int(c0[0]) + max(0, a0 - 5), int(c0[1]) + max(0, b0 - 5))
+                    if k_ == 0:
+                        pts_.insert(0, snap)
+                    else:
+                        pts_.append(snap)
+            cl_ = zpath(pts_)
+            for c_ in cl_:
+                if 0 <= c_[0] < NI and 0 <= c_[1] < NJ:
+                    autovia_fija[c_] = True
+        cl_ = [(a_, b_) for a_, b_ in cl_ if 0 <= a_ < NI and 0 <= b_ < NJ]
+        if len(cl_) < 2:
+            continue
+        if ln_ is not None and sum(near[c_] for c_ in cl_) >= 0.6 * len(cl_):
+            continue
+        # casillas pegadas a una carretera ya dibujada (sin estar en ella) se saltan:
+        # así no salen dos carreteras paralelas; las que caen encima hacen de cruce
+        keep = [True] * len(cl_) if ln_ is None else [not (near[c_] and road_cls[c_] == 0) for c_ in cl_]
+        run = []
+        for c_, k_ in zip(cl_, keep):
+            if k_:
+                run.append(c_)
+            else:
+                if len(run) > 1:
+                    chain(None, conn_c, run)
+                    for d_ in run:
+                        road_cls[d_] = max(road_cls[d_], rk)
+                run = []
+        if len(run) > 1:
+            chain(None, conn_c, run)
+            for d_ in run:
+                road_cls[d_] = max(road_cls[d_], rk)
+        near = ndimage.binary_dilation(road_cls > 0, iterations=1)
+        n_road += 1
+    log("carreteras dibujadas", n_road, "de", len(lines_))
     conn_r[~inside | lake] = 0
     conn_c[~inside | lake] = 0
     river = conn_r > 0
@@ -580,12 +730,27 @@ def main(src, out_dir, proj_path):
     names_of = {s: name for s, name, *_ in plan}
     town_mask = occ > 0
     near_town = ndimage.binary_dilation(town_mask, iterations=4 * K)
+    # Miguel (14-12): en el borde de abajo del territorio (Guadix con Sierra Nevada) las montañas de fuera, que quedan
+    # delante en la vista, tapaban a mordiscos el borde. Fuera y delante del territorio, el terreno arranca a la altura
+    # del borde y sube de escalón en escalón
+    d_in, (ni_, nj_) = ndimage.distance_transform_edt(~inside, return_indices=True)
+    delante_t = ~inside & ((ii + jj) > (ni_ + nj_))
+    tope = L[ni_, nj_].astype(np.int32) + np.maximum(0, np.ceil(d_in).astype(np.int32) - 1)
+    L = np.where(delante_t, np.minimum(L, tope), L).astype(L.dtype)
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, _ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
+        # Miguel (14-12): el pueblo, al mismo nivel que el terreno de alrededor, como una baldosa más
         L[i0:i0 + na, j0:j0 + nb] = int(np.median(m))
-    # que la montaña de delante no tape el pueblo: el terreno de delante baja como mucho
-    # hasta un escalón por encima del pueblo, y se va levantando poco a poco al alejarse
+    # alrededor del pueblo, una casilla a su mismo nivel (si el desnivel es pequeño): sin escalones ni peana recortada
+    for art, i0, j0, na, nb, _ in objs:
+        lt = int(L[i0, j0])
+        for i in range(max(0, i0 - 1), min(NI, i0 + na + 1)):
+            for j in range(max(0, j0 - 1), min(NJ, j0 + nb + 1)):
+                if not occ[i, j] and abs(int(L[i, j]) - lt) <= 2:
+                    L[i, j] = lt
+    # que la montaña de delante no tape el pueblo: el terreno de delante baja hasta la altura del pueblo
+    # y se va levantando poco a poco al alejarse
     for art, i0, j0, na, nb, _ in objs:
         lt = int(L[i0, j0]); D = 6 * K
         i1, j1 = i0 + na - 1, j0 + nb - 1
@@ -594,8 +759,30 @@ def main(src, out_dir, proj_path):
                 if occ[i, j] or not (i > i1 or j > j1):
                     continue
                 di = max(0, i0 - i, i - i1); dj = max(0, j0 - j, j - j1)
-                L[i, j] = min(L[i, j], lt + 2 * max(di, dj))
+                # Miguel (14-12): que el terreno de delante no tape las casas del borde: la primera casilla, como mucho
+                # a la altura del pueblo, y luego sube de escalón en escalón
+                L[i, j] = min(L[i, j], lt + max(0, max(di, dj) - 1))
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
+    # una carretera recta puede cruzar un río por un puente; si gira encima del agua, no
+    puente_ok = river & np.isin(conn_c, [3, 12])
+    glorieta, road_local = ordenar_red(conn_c, road_cls, inside, town_mask, occ, lake | (river & ~puente_ok), L, log, K, autovia_fija)
+    # retoques a mano de la autovía en Cúllar (Miguel, 13-12), en casillas (i, j) de la rejilla de MARGEN_KM = 14:
+    # quitar la vuelta en U al oeste del pueblo y unir los dos tramos al este
+    BIT_ = {(-1, 0): 1, (1, 0): 2, (0, -1): 4, (0, 1): 8}
+    def quita_via(cells_):
+        for (a_, b_) in cells_:
+            for (da_, db_), bt_ in BIT_.items():
+                if conn_c[a_, b_] & bt_ and 0 <= a_ + da_ < NI and 0 <= b_ + db_ < NJ:
+                    conn_c[a_ + da_, b_ + db_] &= ~BIT_[(-da_, -db_)] & 0xFF
+            conn_c[a_, b_] = 0; road_cls[a_, b_] = 0
+    def pon_via(cells_):
+        for (a_, b_), (c_, d_) in zip(cells_, cells_[1:]):
+            road_cls[a_, b_] = road_cls[c_, d_] = 3
+            conn_c[a_, b_] |= BIT_[(c_ - a_, d_ - b_)]; conn_c[c_, d_] |= BIT_[(a_ - c_, b_ - d_)]
+    if MARGEN_KM == 14:
+        quita_via([(531, 558), (532, 558), (534, 558), (535, 558), (535, 559), (535, 560), (534, 560)])
+        pon_via([(533, 560), (533, 559), (533, 558)])
+        pon_via([(522, 580), (522, 581), (522, 582), (522, 583)])
 
     # --- naves, almazaras, cortijos y casas cueva
     def scatter(names, cond, every, seed, gap=1):
@@ -626,6 +813,67 @@ def main(src, out_dir, proj_path):
     n5 = scatter(CUEVAS, inside & (tcls == CARCAVA) & ndimage.binary_dilation(town_mask, iterations=8 * K) & guadix_baza, 18 * K * K // 4, 39)
     log("almazaras", n1, "naves", n2 + n3, "cortijos", n4, "cuevas", n5)
 
+    # --- caminos de tierra: de cada cortijo, nave o almazara a la carretera o el pueblo más cercano
+    conn_t = np.zeros((NI, NJ), np.uint8)
+    from collections import deque
+    free = inside & ~lake & ~river & (occ == 0) & ~town_mask
+    goal = ((conn_c > 0) & (road_cls < 3)) | (ndimage.binary_dilation(town_mask, iterations=1) & ~town_mask)
+    n_cam = 0
+    for k_, (art, i0, j0, na, nb, lbl) in enumerate(objs, 1):
+        if lbl is not None or art in CUEVAS:
+            continue
+        # sale por el lado de delante (abajo a la derecha o a la izquierda)
+        starts = [(i0 + na, j0 + t_) for t_ in range(nb)] + [(i0 + t_, j0 + nb) for t_ in range(na)]
+        prev = {}
+        dq = deque()
+        for st in starts:
+            if 0 <= st[0] < NI and 0 <= st[1] < NJ and free[st] | goal[st]:
+                prev[st] = None; dq.append((st, 0))
+        end = None
+        while dq:
+            c_, d_ = dq.popleft()
+            if goal[c_] or conn_t[c_]:
+                end = c_; break
+            if d_ >= 2 * K:
+                continue
+            for di, dj in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                n_ = (c_[0] + di, c_[1] + dj)
+                if 0 <= n_[0] < NI and 0 <= n_[1] < NJ and n_ not in prev and (free[n_] or goal[n_]) \
+                        and abs(int(L[n_]) - int(L[c_])) <= 2:
+                    prev[n_] = c_; dq.append((n_, d_ + 1))
+        if end is None:
+            continue
+        path = []
+        c_ = end
+        while c_ is not None:
+            path.append(c_); c_ = prev[c_]
+        path.reverse()   # del cortijo a la carretera
+        if len(path) < 2:
+            continue
+        for (a1, b1), (a2, b2) in zip(path[:-1], path[1:]):
+            tgt = [conn_t if conn_c[a1, b1] == 0 else None, conn_t if conn_c[a2, b2] == 0 else None]
+            if a2 == a1 + 1: bits = (2, 1)
+            elif a2 == a1 - 1: bits = (1, 2)
+            elif b2 == b1 + 1: bits = (8, 4)
+            else: bits = (4, 8)
+            for (a_, b_), bit, tg in (((a1, b1), bits[0], tgt[0]), ((a2, b2), bits[1], tgt[1])):
+                if tg is not None:
+                    tg[a_, b_] |= bit
+                elif conn_c[a_, b_] and town_mask[a_, b_] == 0:
+                    conn_c[a_, b_] |= bit
+        # si acaba junto a un pueblo, entra en él
+        a_, b_ = path[-1]
+        if not conn_c[a_, b_]:
+            for bit, (di, dj) in ((1, (-1, 0)), (2, (1, 0)), (4, (0, -1)), (8, (0, 1))):
+                if 0 <= a_ + di < NI and 0 <= b_ + dj < NJ and town_mask[a_ + di, b_ + dj]:
+                    conn_t[a_, b_] |= bit
+                    break
+        # el primer tramo llega hasta la puerta del cortijo
+        a_, b_ = path[0]
+        conn_t[a_, b_] |= 1 if a_ == i0 + na else 4
+        n_cam += 1
+    log("caminos de tierra", n_cam, "casillas", int((conn_t > 0).sum()))
+
     # --- pieza de cada casilla
     forest = tcls == BOSQUE
     fedge = forest & ~ndimage.binary_erosion(forest, iterations=K)
@@ -636,7 +884,7 @@ def main(src, out_dir, proj_path):
                 names[i, j] = "~mar" if sea[i, j] else "~blanco"
             elif lake[i, j]:
                 names[i, j] = pick(["agua_1", "agua_2"], i, j)
-            elif river[i, j] or conn_c[i, j]:
+            elif river[i, j] or conn_c[i, j] or conn_t[i, j]:
                 names[i, j] = "~conn"
             elif rambla[i, j]:
                 names[i, j] = pick(["rambla_1", "rambla_2"], i, j)
@@ -644,10 +892,441 @@ def main(src, out_dir, proj_path):
                 e_ = elev[i, j]
                 names[i, j] = ground_piece(int(tcls[i, j]), int(tcrop[i, j]), e_, i, j, bool(fedge[i, j]))
     # alrededor de los pueblos, nada alto pegado a las casas: prado y huertas
+    ALTOS = ("pino", "encina", "sabina", "chopo", "nogal", "almendro", "olivo", "enebro")
     for i, j in np.argwhere(ndimage.binary_dilation(town_mask, iterations=1) & ~town_mask & inside):
         nm = names[i, j]
-        if isinstance(nm, str) and nm.startswith(("pino", "encina", "sabina", "chopo", "nogal")):
+        if isinstance(nm, str) and nm.startswith(ALTOS):
             names[i, j] = pick(["prado_1", "prado_2", "prado_florido_1"], i, j)
+    # Miguel (12-12): menos árboles junto a los pueblos para que no los tapen; sobre todo delante (abajo en pantalla)
+    dist_t = ndimage.distance_transform_cdt(~town_mask, metric="chessboard")
+    delante = np.zeros((NI, NJ), bool)
+    for a_ in range(1, 4 * K // 2 + 1):          # casillas con un pueblo detrás (i o j menor), hasta medio km
+        delante[a_:, :] |= town_mask[:-a_, :]
+        delante[:, a_:] |= town_mask[:, :-a_]
+        delante[a_:, a_:] |= town_mask[:-a_, :-a_]
+    for i, j in np.argwhere(inside & ~town_mask & (dist_t <= 3 * K)):
+        nm = names[i, j]
+        if not (isinstance(nm, str) and nm.startswith(ALTOS)):
+            continue
+        quita = 0.9 if delante[i, j] else (0.6 if dist_t[i, j] <= 2 * K else 0.35)
+        if hsh(i, j, 97) < quita:
+            names[i, j] = pick(["prado_1", "prado_2", "prado_florido_1", "rastrojo_1", "tierra_1"], i, j, 98)
+
+    # --- cárcavas del geoparque: ver más abajo (versión 3, barrancos excavados en el propio terreno)
+    busy = (~inside) | lake | river | (conn_c > 0) | (conn_t > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
+    busy_g = (~inside) | lake | river | (conn_c > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
+    # lados de una casilla: NO = i-1, SE = i+1, NE = j-1, SO = j+1 (máscara de Miguel NE=1 SE=2 SO=4 NO=8)
+    LADO = {"NE": (0, -1), "SE": (1, 0), "SO": (0, 1), "NO": (-1, 0)}
+    BIT = {"NE": 1, "SE": 2, "SO": 4, "NO": 8}
+    ORDEN = ["NE", "SE", "SO", "NO"]
+    geo = np.zeros((NI, NJ), bool)            # casillas reservadas (cárcavas, hito, barrios de cuevas)
+    canon = np.zeros((NI, NJ), np.uint8)
+    hitos_px = {}
+
+    # --- cárcavas del Geoparque, versión 3 (Miguel, 14-12): barrancos excavados en las baldosas del propio terreno.
+    # Cada casilla de barranco lleva la pieza de su mismo suelo; las piezas se encajan como los caminos (por las vecinas).
+    NUC = json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "geoparque_nucleo.json")))
+    poly_img = Image.new("L", (NJ, NI), 0)
+    ImageDraw.Draw(poly_img).polygon([tuple(reversed(tile_of(la_, ln_))) for la_, ln_ in NUC["poligono"]], fill=1)
+    nucleo = (np.asarray(poly_img) > 0) & inside
+    libre_c = nucleo & ~busy_g & (conn_t == 0) & ~(river & lake)
+    rio_c = river & ~lake & nucleo & (conn_c == 0) & (occ == 0) & ~ndimage.binary_dilation(town_mask, iterations=2)
+    libre_c |= rio_c
+    car = np.zeros((NI, NJ), bool)            # casillas de barranco
+    def cabe(i, j, de=None):
+        """Se puede poner barranco en (i, j) sin hacer bloques de 2 x 2 ni tocar otro barranco que no sea `de`."""
+        if not (1 <= i < NI - 1 and 1 <= j < NJ - 1) or not libre_c[i, j] or car[i, j]:
+            return False
+        for x in ORDEN:
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if car[a_, b_] and (a_, b_) != de:
+                return False
+        for da_, db_ in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            if car[i + da_, j] and car[i, j + db_] and car[i + da_, j + db_]:
+                return False
+        return True
+    # el hito, cerca de Gorafe: 3 x 3 casillas llanas
+    hito_c = tile_of(*NUC["hito"])
+    hito_ij = None
+    best_ = None
+    for di in range(-6 * K, 6 * K + 1):
+        for dj in range(-6 * K, 6 * K + 1):
+            i0, j0 = int(hito_c[0]) + di, int(hito_c[1]) + dj
+            blk = (slice(i0 - 1, i0 + 5), slice(j0 - 1, j0 + 5))
+            if i0 < 2 or j0 < 2 or i0 + 6 >= NI or j0 + 6 >= NJ or not libre_c[blk].all() or rio_c[blk].any() or np.ptp(L[blk]) > 2:
+                continue
+            dd = di * di + dj * dj
+            if best_ is None or dd < best_[0]:
+                best_ = (dd, i0, j0)
+    hito_blk = np.zeros((NI, NJ), bool)
+    if best_:
+        _, i0, j0 = best_
+        hito_ij = (i0, j0)
+        L[i0 - 1:i0 + 4, j0 - 1:j0 + 4] = int(np.median(L[i0:i0 + 3, j0:j0 + 3]))
+        hito_blk[i0:i0 + 3, j0:j0 + 3] = True
+        libre_c[hito_blk] = False
+        hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, int(L[i0, j0]))
+    # 1) cauces principales: los ríos que cruzan el núcleo (Fardes, Gor, Guadiana Menor, Baza, Castril)
+    for i, j in np.argwhere(rio_c):
+        car[i, j] = True
+    river[rio_c] = False; conn_r[rio_c] = 0
+    def camino(i, j, dir_, largo, sem, une_prob=0.35):
+        """Un barranco que sale de (i, j) hacia `dir_`, culebreando un poco; acaba en cabecera o se une a otro."""
+        n_ = 0
+        de = (i, j)
+        for paso in range(largo):
+            opciones = [dir_, dir_, ORDEN[(ORDEN.index(dir_) + 1) % 4], ORDEN[(ORDEN.index(dir_) + 3) % 4]]
+            x = opciones[int(hsh(i, j, sem + paso) * len(opciones))]
+            if not cabe(i + LADO[x][0], j + LADO[x][1], de):
+                x = dir_
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if not cabe(a_, b_, de):
+                # ¿se puede unir a otro barranco que está justo delante?
+                c_ = (a_ + LADO[x][0], b_ + LADO[x][1])
+                if (n_ > 0 and libre_c[a_, b_] and not car[a_, b_] and 0 <= c_[0] < NI and 0 <= c_[1] < NJ and car[c_]
+                        and hsh(a_, b_, sem + 99) < une_prob):
+                    car[a_, b_] = True
+                    n_ += 1
+                break
+            car[a_, b_] = True
+            n_ += 1
+            de, i, j = (i, j), a_, b_
+        return n_
+    # 2) la red crece desde los cauces como un árbol: de cada barranco salen afluentes más o menos perpendiculares,
+    # alternando de lado, cada 2-3 casillas; los afluentes cortos (2 a 4 casillas) acaban en cabecera o se unen a otro.
+    # Los trozos del núcleo lejos de un río reciben un cauce propio que culebrea a lo largo de la banda.
+    total_ = max(1, int((libre_c | car).sum()))
+    def crece(sem, largo_min, largo_max, prob):
+        lado_ = {}
+        celdas = sorted((hsh(i, j, sem), i, j) for i, j in np.argwhere(car))
+        for h_, i, j in celdas:
+            if car.sum() >= 0.42 * total_:
+                return
+            if h_ > prob:
+                continue
+            eje_i = car[i - 1, j] or car[i + 1, j]
+            eje_j = car[i, j - 1] or car[i, j + 1]
+            if eje_i and eje_j:
+                continue                        # cruce o codo: de ahí no sale nada
+            lados = ["NE", "SO"] if eje_i else ["SE", "NO"] if eje_j else list(ORDEN)
+            x = lados[int(hsh(i, j, sem + 3) * len(lados))]
+            a_, b_ = i + LADO[x][0], j + LADO[x][1]
+            if cabe(a_, b_, (i, j)):
+                car[a_, b_] = True
+                camino(a_, b_, x, largo_min - 1 + int(hsh(i, j, sem + 1) * (largo_max - largo_min + 1)), sem + 7 * i + j,
+                       une_prob=0.3)
+    for ronda in range(6):
+        if car.sum() >= 0.42 * total_:
+            break
+        # cauces nuevos donde no llega ninguno: tramos largos que siguen la banda
+        lejos = ndimage.distance_transform_cdt(~car, metric="taxicab") >= 6
+        for _, i, j in sorted((hsh(i, j, 931 + ronda), i, j) for i, j in np.argwhere(libre_c & ~car & lejos)):
+            if not cabe(i, j) or car[max(0, i - 5):i + 6, max(0, j - 5):j + 6].any():
+                continue
+            car[i, j] = True
+            x = ORDEN[int(hsh(i, j, 932) * 4)]
+            camino(i, j, x, 10 + int(hsh(i, j, 933) * 12), 3000 + 11 * ronda + i, une_prob=1.0)
+            camino(i, j, ORDEN[(ORDEN.index(x) + 2) % 4], 6 + int(hsh(i, j, 934) * 10), 5000 + 13 * ronda + j, une_prob=1.0)
+        crece(911 + ronda * 100, 3, 6, 0.6)
+        for pasada in range(4):
+            crece(951 + ronda * 100 + pasada * 10, 2, 4, 0.55)
+    # 4) las dos salidas del hito (SE de x2,y1 y SO de x1,y2) se unen a la red
+    salidas = []
+    if hito_ij:
+        i0, j0 = hito_ij
+        for (si, sj), x in (((i0 + 3, j0 + 1), "SE"), ((i0 + 1, j0 + 3), "SO")):
+            if libre_c[si, sj]:
+                car[si, sj] = True
+                salidas.append((si, sj, x))
+                camino(si, sj, x, 4 + int(hsh(si, sj, 961) * 5), 970 + si, une_prob=1.0)
+    # pieza de cada casilla: su suelo y las vecinas que también son barranco (las salidas del hito cuentan)
+    def suelo_de(nm):
+        nm = nm if isinstance(nm, str) else ""
+        if nm.startswith("estepa"):
+            return "estepa"
+        if nm.startswith(("espartal", "matorral", "romero", "tomillo", "retama", "coscoja", "ajedrea", "lavanda", "aromatic")):
+            return "espartal"
+        if nm.startswith("barbecho"):
+            return "barbecho"
+        if nm.startswith(("trigo", "cebada", "rastrojo", "avena", "cereal")):
+            return "cereal"
+        if nm.startswith("prado"):
+            return "prado"
+        if nm.startswith(("tierra", "almendro", "olivo", "vid", "vina", "huerta", "frutal", "nogal", "chopo")):
+            return "tierra"
+        return "estepa"
+    n_car = 0
+    for i, j in np.argwhere(car):
+        m_ = [x for x in ORDEN if car[i + LADO[x][0], j + LADO[x][1]]]
+        for (si, sj, x) in salidas:
+            if (i, j) == (si, sj):
+                m_.append({"SE": "NO", "SO": "NE"}[x])
+        m_ = [x for x in ORDEN if x in m_]
+        su = suelo_de(names[i, j])
+        names[i, j] = (f"carcavas/carcava_{su}_" + "-".join(m_)) if m_ else f"carcavas/carcava_{su}_dolina_{1 + int(hsh(i, j, 981) * 2)}"
+        canon[i, j] = sum(BIT[x] for x in m_)
+        n_car += 1
+    # dolinas sueltas: más o menos 1 de cada 15 casillas libres del núcleo, nunca pegadas a un barranco
+    cerca_car = ndimage.binary_dilation(car)
+    n_dol = 0
+    for i, j in np.argwhere(libre_c & ~cerca_car):
+        if hsh(i, j, 991) < 1 / 15:
+            names[i, j] = f"carcavas/carcava_{suelo_de(names[i, j])}_dolina_{1 + int(hsh(i, j, 992) * 2)}"
+            car[i, j] = True
+            n_dol += 1
+    if hito_ij:
+        i0, j0 = hito_ij
+        for a_ in range(3):
+            for b_ in range(3):
+                names[i0 + a_, j0 + b_] = f"carcavas/hito/carcavas_hito_x{a_}_y{b_}"
+    geo |= car | hito_blk
+    log("cárcavas: ríos", int(rio_c.sum()), "núcleo", total_, "casillas; barranco", n_car, "(%.0f %%)" % (100 * n_car / total_), "dolinas", n_dol,
+        "hito", "sí" if hito_ij else "no")
+
+    # --- barrios de casas cueva (Miguel, 14-12): un trozo de meseta junto al pueblo, con las fachadas encaladas en los
+    # escarpes que miran a SE o SO (las caras que se ven) y las chimeneas detrás; los escarpes a NE o NO, bordes normales.
+    # Lado del barrio respecto al pueblo, en casillas (di, dj): +i = SE, +j = SO (aprox. según el barrio real)
+    BARRIOS = {"guadix": (1, 1), "purullena": (-1, 0), "benalua": (0, 1), "galera": (-1, -1), "huescar": (1, 0), "orce": (-1, -1)}
+    # Miguel (14-12): nada de mazacotes; cada barrio son varios grupitos sueltos de forma irregular (de 1 a 6 casillas)
+    # repartidos por ese lado del pueblo, y alguna cueva suelta más lejos.
+    n_cuevas = 0
+    for s_, (di_, dj_) in BARRIOS.items():
+        if s_ not in placed:
+            continue
+        _, ti0, tj0, tna, tnb, _ = placed[s_]
+        ci_, cj_ = ti0 + tna / 2, tj0 + tnb / 2
+        semb = sum(ord(c) for c in s_) * 101
+        n_grupos = 4 + int(hsh(ti0, tj0, semb) * 3)
+        hechos = 0
+        for g_ in range(n_grupos + 6):                # unos intentos de más por si no cabe alguno
+            if hechos >= n_grupos:
+                break
+            # sitio: hacia el lado del barrio, a distancia y ángulo variables
+            dist = 3 + hsh(g_, semb, 1) * (5 + 2 * g_ / n_grupos * 4)
+            ang = math.atan2(dj_, di_) + (hsh(g_, semb, 2) - 0.5) * 2.2
+            gi, gj = int(round(ci_ + math.cos(ang) * (tna / 2 + dist))), int(round(cj_ + math.sin(ang) * (tnb / 2 + dist)))
+            tam = 1 + int(hsh(g_, semb, 3) ** 1.4 * 6)  # muchos pequeños, pocos de 5-6
+            grupo = {(gi, gj)}
+            for k_ in range(40):
+                if len(grupo) >= tam:
+                    break
+                ci2, cj2 = sorted(grupo)[int(hsh(k_, g_, semb + 4) * len(grupo))]
+                x = ORDEN[int(hsh(k_, g_, semb + 5) * 4)]
+                grupo.add((ci2 + LADO[x][0], cj2 + LADO[x][1]))
+            gm = np.zeros((NI, NJ), bool)
+            for i, j in grupo:
+                if 1 <= i < NI - 2 and 1 <= j < NJ - 2:
+                    gm[i, j] = True
+            frente = (np.roll(gm, 1, 0) | np.roll(gm, 1, 1) | np.roll(np.roll(gm, 1, 0), 1, 1)) & ~gm
+            zona = gm | frente
+            if not gm.any() or (busy_g & zona).any() or (geo & ndimage.binary_dilation(zona)).any() or np.ptp(L[zona]) > 1:
+                continue
+            base_ = int(np.median(L[zona]))
+            L[zona] = base_
+            # el techo de las cuevas es una lomita: la meseta, un escalón más alta, y detrás (NE y NO) el terreno
+            # sube un poco y baja poco a poco
+            L[gm] = base_ + 1
+            detras1 = (np.roll(gm, -1, 0) | np.roll(gm, -1, 1) | np.roll(np.roll(gm, -1, 0), -1, 1)) & ~gm & ~frente
+            detras2 = ndimage.binary_dilation(gm | detras1) & ~gm & ~detras1 & ~frente
+            for m_, alto in ((detras1, 2), (detras2, 1)):
+                for i, j in np.argwhere(m_ & ~busy_g & ~geo):
+                    L[i, j] = max(int(L[i, j]), base_ + alto)
+            for i, j in np.argwhere(gm):
+                se, so = not gm[i + 1, j], not gm[i, j + 1]
+                if se and so:
+                    nm = "cuevas_borde_exterior_bajo_SE-SO"
+                elif se:
+                    nm = "cuevas_borde_recto_bajo_SE_%d" % (1 + (i + j) % 2)
+                elif so:
+                    nm = "cuevas_borde_recto_bajo_SO_%d" % (1 + (i + j) % 2)
+                elif not gm[i + 1, j + 1]:
+                    nm = "cuevas_borde_interior_bajo_SE-SO"
+                else:
+                    nm = "cuevas_meseta_chimeneas_%d" % (1 + (i * 3 + j) % 2)
+                names[i, j] = "cuevas/" + nm
+                n_cuevas += 1
+            # delante de las fachadas, un poco de llano (alguna era); el resto, el terreno de siempre
+            for i, j in np.argwhere(frente):
+                names[i, j] = "cuevas/" + ("cuevas_llano_era" if hsh(i, j, 77) < 0.15 else "llano")
+            geo[zona] = True
+            hechos += 1
+        if hechos == 0:
+            log("cuevas: sin sitio en", s_)
+    log("cuevas: casillas de meseta", n_cuevas)
+    conn_t[geo] = 0
+
+    # los demás hitos del territorio: dibujo a ×2 sobre 2 x 2 casillas llanas, fuera de pueblos y carreteras,
+    # sin árboles delante (Miguel, 12-12: «que se vean, aunque ocupen 4 baldosas»)
+    bloques = {}
+    reserva = np.zeros((NI, NJ), bool)
+    for h_ in json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "hitos_territorio.json")))["hitos"]:
+        if h_["id"] in ("carcavas-del-geoparque", "pico-de-la-sagra"):
+            continue
+        hc = tile_of(h_["lat"], h_["lon"])
+        best_ = None
+        for di in range(-8 * K, 8 * K + 1):
+            for dj in range(-8 * K, 8 * K + 1):
+                i0, j0 = int(hc[0]) + di, int(hc[1]) + dj
+                if not (0 <= i0 < NI - 5 and 0 <= j0 < NJ - 5):
+                    continue
+                blk = (slice(i0, i0 + 2), slice(j0, j0 + 2))
+                if busy[blk].any() or geo[blk].any() or reserva[i0 - 1:i0 + 3, j0 - 1:j0 + 3].any() or np.ptp(L[blk]) > 0:
+                    continue
+                # delante, que no haya pueblo, carretera ni agua (lo que no se puede quitar)
+                fr_ = (slice(i0, i0 + 4), slice(j0, j0 + 4))
+                if busy[fr_].any():
+                    continue
+                dd = di * di + dj * dj
+                if best_ is None or dd < best_[0]:
+                    best_ = (dd, i0, j0)
+        if not best_:
+            log("hito sin sitio:", h_["id"])
+            continue
+        _, i0, j0 = best_
+        reserva[i0:i0 + 2, j0:j0 + 2] = True
+        for a_ in range(4):
+            for b_ in range(4):
+                ia, jb = i0 + a_, j0 + b_
+                if a_ < 2 and b_ < 2:
+                    names[ia, jb] = pick(["prado_1", "prado_2"], ia, jb)
+                elif isinstance(names[ia, jb], str) and names[ia, jb].startswith(ALTOS):
+                    names[ia, jb] = pick(["prado_1", "prado_2", "rastrojo_1", "tierra_1"], ia, jb, 96)
+        bloques[h_["id"]] = [int(i0), int(j0), int(L[i0, j0])]
+    geo_y_hitos = geo | reserva
+    log("hitos en 2 x 2:", len(bloques))
+    # Miguel (14-12): «integra las baldosas de los hitos en el mapa, que sean una baldosa más»: su dibujo (×2) va
+    # pintado en el propio mapa, en sus 2 x 2 casillas, como un objeto más (la app solo lo apaga al filtrar por retorno)
+    hito_occ = np.zeros((NI, NJ), bool)
+    SPR = {h_["id"]: h_.get("sprite") for h_ in json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "hitos_territorio.json")))["hitos"]}
+    for id_, (i0, j0, _) in bloques.items():
+        src_ = SPR.get(id_)
+        fp_ = os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", src_ or "")
+        if not src_ or not os.path.exists(fp_):
+            continue
+        im_ = Image.open(fp_).convert("RGBA")
+        nm_ = "hito:" + id_
+        _cache[nm_] = im_.resize((im_.width * 2, im_.height * 2), Image.NEAREST)
+        objs.append((nm_, i0, j0, 2, 2, None))
+        occ[i0:i0 + 2, j0:j0 + 2] = len(objs)
+        hito_occ[i0:i0 + 2, j0:j0 + 2] = True
+
+    # --- algo de deforestación (Miguel, 14-12), discreta y siempre igual (por el hash de la casilla):
+    # bordes entre monte y cultivo de La Sagra, María, Las Estancias, Sierra de Baza y la Hoya de Baza; laderas muy
+    # empinadas sin vegetación; algún almendral abandonado junto a los pueblos. Fuera de los parques naturales y lejos
+    # (2 casillas) de las restauraciones y fincas de AlVelAl. Como mucho ~6 % del terreno y nunca más de 3 juntas.
+    def disco(la_, ln_, rkm):
+        p0, q0 = tile_of(la_, ln_)
+        return np.hypot(ii - p0, jj - q0) <= rkm * K
+    PARQUES_N = [(37.72, -2.15, 9), (37.30, -2.82, 9), (37.93, -2.76, 7), (37.95, -2.57, 3)]   # María-Los Vélez, Baza, Castril, cumbre de La Sagra
+    ZONAS_D = [(37.955, -2.565, 12), (37.69, -2.18, 15), (37.45, -2.25, 14), (37.30, -2.82, 16), (37.50, -2.75, 12)]
+    en_parque = np.zeros((NI, NJ), bool)
+    for t_ in PARQUES_N:
+        en_parque |= disco(*t_)
+    zona_d = np.zeros((NI, NJ), bool)
+    for t_ in ZONAS_D:
+        zona_d |= disco(*t_)
+    cuidado = np.zeros((NI, NJ), bool)
+    for pt_ in json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "demo-puntos.json"))):
+        if pt_["kind"] == "restauracion" or pt_["kind"].startswith("finca"):
+            p0, q0 = tile_of(pt_["lat"], pt_["lng"])
+            a_, b_ = int(round(p0)), int(round(q0))
+            cuidado[max(0, a_ - 2):a_ + 3, max(0, b_ - 2):b_ + 3] = True
+    libre_d = inside & ~busy & ~geo_y_hitos & ~en_parque & ~cuidado
+    nm_ = np.array([n_ if isinstance(n_, str) else "" for n_ in names.ravel()], dtype=object).reshape(NI, NJ)
+    es_monte = np.vectorize(lambda n_: n_.startswith(("pino", "encina", "sabina", "enebro", "coscoja")))(nm_)
+    es_pino = np.vectorize(lambda n_: n_.startswith("pino"))(nm_)
+    es_cult = np.vectorize(lambda n_: n_.startswith(("trigo", "cebada", "barbecho", "rastrojo", "almendro", "olivo", "vid")))(nm_)
+    es_almendro = np.vectorize(lambda n_: n_.startswith("almendro"))(nm_)
+    es_desnudo = np.vectorize(lambda n_: n_.startswith(("tierra", "rastrojo", "pedregal", "matorral")))(nm_)
+    borde_mc = es_monte & ndimage.binary_dilation(es_cult, iterations=2 * K)
+    pend = (ndimage.maximum_filter(L, size=3) - ndimage.minimum_filter(L, size=3)) >= 4
+    cerca_pueblo = ndimage.binary_dilation(town_mask, iterations=4 * K) & ~town_mask
+    defo = {}
+    for i, j in np.argwhere(libre_d & zona_d & borde_mc):
+        if hsh(i, j, 801) < 0.17:
+            r_ = hsh(i, j, 802)
+            defo[(i, j)] = "arbol_seco" if r_ < 0.12 else ("pinar_talado" if es_pino[i, j] else "tocones_estepa")
+    for i, j in np.argwhere(libre_d & pend & es_desnudo):
+        if hsh(i, j, 803) < 0.12:
+            defo[(i, j)] = "ladera_erosionada"
+    for i, j in np.argwhere(libre_d & cerca_pueblo & es_almendro):
+        if hsh(i, j, 804) < 0.08:
+            defo[(i, j)] = "almendral_abandonado"
+    # nunca más de 3 juntas
+    mk_ = np.zeros((NI, NJ), bool)
+    for c_ in defo:
+        mk_[c_] = True
+    lab_, nlab_ = ndimage.label(mk_, structure=np.ones((3, 3)))
+    if nlab_:
+        grupos = {}
+        for c_ in defo:
+            grupos.setdefault(int(lab_[c_]), []).append(c_)
+        for g_ in grupos.values():
+            if len(g_) > 3:
+                for c_ in sorted(g_, key=lambda c: hsh(c[0], c[1], 805))[3:]:
+                    del defo[c_]
+    tope = int(0.06 * inside.sum())
+    if len(defo) > tope:
+        for c_ in sorted(defo, key=lambda c: hsh(c[0], c[1], 806))[tope:]:
+            del defo[c_]
+    for (i, j), k_ in defo.items():
+        names[i, j] = "deforestacion/%s_%d" % (k_, 1 + int(hsh(i, j, 807) * 2))
+    log("deforestación", len(defo), "casillas (%.1f %% del terreno)" % (100 * len(defo) / max(1, inside.sum())),
+        {k_: sum(1 for v_ in defo.values() if v_ == k_) for k_ in set(defo.values())})
+
+    # --- baldosas animadas (Miguel, 14-12): el mapa lleva la baldosa quieta de su cultivo y la app pinta encima la animada
+    # (y el vareo solo en su temporada). Se anima 1 de cada 6-8 casillas de cada cultivo.
+    ANIM_INFO = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", "animadas", "animadas.json")))
+    near_t = ndimage.binary_dilation(town_mask, iterations=4 * K) & ~ndimage.binary_dilation(town_mask, iterations=1)
+    anim = []
+    for i, j in np.argwhere(inside & ~busy & ~geo_y_hitos):
+        nm = names[i, j]
+        if not isinstance(nm, str):
+            continue
+        k_ = None
+        if nm.startswith(("trigo_maduro", "cebada_madura", "trigo_espigado")):
+            k_ = "cereal_segador"
+        elif nm.startswith("barbecho_arado_1") and hsh(i, j, 72) < 0.7:
+            k_ = "barbecho_tractor"             # Miguel (14-12): más tractores que labradores
+        elif nm.startswith("barbecho_arado"):
+            k_ = "barbecho_cavando"
+        elif nm.startswith("almendro_con_fruto"):
+            k_ = "almendro_vareo"
+        elif nm.startswith("olivo") and "joven" not in nm:
+            k_ = "olivo_vareo_y_recogida"
+        elif nm.startswith(("prado_1", "prado_2")) and near_t[i, j]:
+            k_ = "redil_ovejas"
+        if k_ is None:
+            continue
+        pr = {"redil_ovejas": 0.03, "barbecho_tractor": 1 / 12}.get(k_, 1 / 40)
+        if hsh(i, j, 71) >= pr:
+            continue
+        anim.append((k_, int(i), int(j)))
+    # cabra montés: una por casilla, en unas pocas casillas de roca de La Sagra, María, Las Estancias y Castril, separadas
+    SIERRAS_CABRA = [(37.955, -2.565, 5), (37.69, -2.18, 6), (37.47, -2.20, 7), (37.88, -2.80, 6)]
+    cabras = []
+    ROCOSAS = ("roca", "pedregal")
+    for la_, ln_, rkm in SIERRAS_CABRA:
+        p0, q0 = tile_of(la_, ln_)
+        R_ = int(rkm * K)
+        cand = []
+        for i in range(max(0, int(p0) - R_), min(NI, int(p0) + R_)):
+            for j in range(max(0, int(q0) - R_), min(NJ, int(q0) + R_)):
+                nm = names[i, j]
+                if inside[i, j] and not busy[i, j] and not geo_y_hitos[i, j] and isinstance(nm, str) and nm.startswith(ROCOSAS):
+                    cand.append((hsh(i, j, 313), i, j))
+        cand.sort()
+        puestas = []
+        for _, i, j in cand:
+            if len(puestas) >= 5:
+                break
+            if all(abs(i - a_) + abs(j - b_) >= 6 * K // 2 for a_, b_ in puestas):
+                puestas.append((i, j))
+        for n_, (i, j) in enumerate(puestas):
+            cabras.append(("cabra_montes_%d" % (1 + (i + j) % 3), int(i), int(j)))
+    anim += cabras
+    log("cabras", len(cabras))
+    log("baldosas animadas", len(anim))
 
     # --- piezas ya preparadas
     gen = {}
@@ -668,6 +1347,36 @@ def main(src, out_dir, proj_path):
             cr_, cc_ = int(conn_r[i, j]), int(conn_c[i, j])
             lr = [b for b in range(4) if cr_ >> b & 1]; lc = [b for b in range(4) if cc_ >> b & 1]
             base = pick(["prado_1", "prado_2"], i, j)
+            if cc_:
+                # carreteras con las baldosas de caminos de Miguel (máscara NE=1 SE=2 SO=4 NO=8)
+                m_, sides = mask_of(cc_)
+                rc = int(road_cls[i, j]) or 1
+                if (lr or rambla[i, j]) and m_ in (5, 10):
+                    return piece("caminos/puente_carretera_" + sides)
+                if not lr:
+                    if glorieta[i, j]:
+                        return piece("caminos/glorieta")
+                    if rc == 3 and m_ in (3, 5, 6, 9, 10, 12):
+                        return piece("caminos/autovia_" + sides)
+                    g_ = "carretera_local" if road_local[i, j] else "carretera"
+                    return piece(f"caminos/{g_}_{sides}")
+            ct_ = int(conn_t[i, j])
+            if ct_ and not cc_:
+                m_ = (8 if ct_ & 1 else 0) | (2 if ct_ & 2 else 0) | (1 if ct_ & 4 else 0) | (4 if ct_ & 8 else 0)
+                sides = "-".join(n_ for b_, n_ in ((1, "NE"), (2, "SE"), (4, "SO"), (8, "NO")) if m_ & b_)
+                if lr:
+                    if m_ in (5, 10):
+                        return piece("caminos/" + pick(["puente_camino_", "vado_camino_"], i, j, 9) + sides)
+                    lc = [b for b in range(4) if ct_ >> b & 1]
+                else:
+                    # pegado a una carretera y recto: la baldosa que pasa de asfalto a tierra
+                    for bit_, side_ in ((1, "NO"), (2, "SE"), (4, "NE"), (8, "SO")):
+                        di_, dj_ = {1: (-1, 0), 2: (1, 0), 4: (0, -1), 8: (0, 1)}[bit_]
+                        a_, b_ = i + di_, j + dj_
+                        if ct_ & bit_ and 0 <= a_ < NI and 0 <= b_ < NJ and conn_c[a_, b_] and m_ in (5, 10):
+                            return piece("caminos/asfalto_a_tierra_desde_" + side_)
+                    seco = tcls[i, j] in (ARIDO, MATORRAL, CARCAVA, ROCA) or tcrop[i, j] in (CEREAL, CEREAL_V, BARBECHO)
+                    return piece(f"caminos/camino_tierra_{'estepa' if seco else 'prado'}_{sides}")
             if lr and lc:
                 k = ("p", tuple(lr), tuple(lc), base)
                 if k not in gen:
@@ -699,6 +1408,17 @@ def main(src, out_dir, proj_path):
 
     def top_xy(i, j, lv):
         return (i - (j - OJ)) * 80, (i + (j - OJ)) * 40 + RT - lv * LP
+
+    if os.environ.get("MAPA_SOLO_BORDES"):
+        import collections
+        cnt = collections.Counter(n_ for n_ in names.ravel() if isinstance(n_, str) and n_.startswith(("carcavas/", "cuevas/")))
+        log("piezas geoparque", sorted(cnt.items()))
+        falta = [n_ for n_ in cnt if not os.path.exists(os.path.join(PZ, n_ + ".png"))]
+        log("faltan", falta)
+        np.savez_compressed("/tmp/red.npz", geo=geo, canon=canon, oj=OJ, rt=RT, conn_r=conn_r, lake=lake, L=L, conn_c=conn_c, conn_t=conn_t, road_cls=road_cls, glorieta=glorieta, inside=inside, town=town_mask, local=road_local)
+        comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT)
+        road_paths(conn_c, road_cls, L, top_xy, NI, NJ)
+        return
 
     def visible(i, j):
         x, y = top_xy(i, j, L[i, j])
@@ -753,19 +1473,24 @@ def main(src, out_dir, proj_path):
             sb = soil_block(i, j)
             for l_ in range(max(lo, lv - 200), lv):
                 x, y = top_xy(i, j, l_)
-                ops.append((sb, x - 80, y))
+                ops.append((sb, x - 80, y, kk))
             t = gen.setdefault(("g", 0), piece("prado_1")) if occ[i, j] else get_tile(i, j)
             x, y = top_xy(i, j, lv)
-            ops.append((t, x - 80, y - (t.height - (TH_ + SIDE))))
+            ops.append((t, x - 80, y - (t.height - (TH_ + SIDE)), kk))
         else:
             art, i0, j0, na, nb, _ = objs[-a_ - 1]
-            A_, B_, yt = slab(art)
-            sp = piece(art)
             lv = int(L[i0, j0])
             ci, cj = i0 + na / 2, j0 + nb / 2
             cx = (ci - (cj - OJ)) * 80; cy = (ci + (cj - OJ)) * 40 + RT - lv * LP
-            sx = cx - (80 * B_ + (A_ - B_) * 40); sy = cy - (yt + (A_ + B_) * 20)
-            ops.append((sp, int(round(sx)), int(round(sy))))
+            if art.startswith("hito:"):
+                # dibujo de hito: su rombo de 2 x 2 casillas (320 x 160) con 24 px de canto, centrado en el bloque
+                sp = piece(art)
+                sx = cx - sp.width / 2; sy = cy - (sp.height - TH_ - 80)
+            else:
+                A_, B_, yt = slab(art)
+                sp = piece_sin_peana(art) if na * nb > 1 else piece(art)
+                sx = cx - (80 * B_ + (A_ - B_) * 40); sy = cy - (yt + (A_ + B_) * 20)
+            ops.append((sp, int(round(sx)), int(round(sy)), kk))
     del items
     oy = np.array([o[2] for o in ops], np.int64); oh = np.array([o[0].height for o in ops], np.int64)
     ox = np.array([o[1] for o in ops], np.int64); ow = np.array([o[0].width for o in ops], np.int64)
@@ -777,16 +1502,35 @@ def main(src, out_dir, proj_path):
     for f in os.listdir(tdir):
         os.remove(os.path.join(tdir, f))
     BH = TILE * 4
+    zdir = os.path.join(out_dir, "z")
+    os.makedirs(zdir, exist_ok=True)
+    for f in os.listdir(zdir):
+        os.remove(os.path.join(zdir, f))
+    amask = {}
+
+    def mask_of_img(im_):
+        k_ = id(im_)
+        if k_ not in amask:
+            amask[k_] = np.asarray(im_)[..., 3] > 127
+        return amask[k_]
     over = Image.new("RGBA", (W // OV, (H + OV - 1) // OV), (0, 0, 0, 0))
     alpha4 = np.zeros(((H + 3) // 4, (W + 3) // 4), bool)
     tiles = []
     for y0 in range(0, H, BH):
         bh = min(BH, H - y0)
         band = Image.new("RGBA", (W, bh), (0, 0, 0, 0))
+        # profundidad de cada píxel (para que en la app la gente pase por detrás de árboles y casas)
+        depth = np.zeros((bh, W), np.uint16)
         sel = np.nonzero((oy < y0 + bh) & (oy + oh > y0) & (ox < W) & (ox + ow > 0))[0]
         for n_ in sel:
-            im_, x_, y_ = ops[n_]
+            im_, x_, y_, kk_ = ops[n_]
             band.paste(im_, (int(x_), int(y_ - y0)), im_)
+            m_ = mask_of_img(im_)
+            ya, xa = int(y_ - y0), int(x_)
+            sy0, sx0 = max(0, -ya), max(0, -xa)
+            sy1, sx1 = min(m_.shape[0], bh - ya), min(m_.shape[1], W - xa)
+            if sy1 > sy0 and sx1 > sx0:
+                depth[ya + sy0:ya + sy1, xa + sx0:xa + sx1][m_[sy0:sy1, sx0:sx1]] = int(round(kk_ * 4)) + 8
         arr = np.asarray(band)
         alpha4[y0 // 4:y0 // 4 + (bh + 3) // 4] = arr[::4, ::4, 3] > 200
         over.paste(band.resize((W // OV, max(1, bh // OV)), Image.LANCZOS), (0, y0 // OV))
@@ -799,19 +1543,92 @@ def main(src, out_dir, proj_path):
                 name_ = f"{c}_{y0 // TILE + r}"
                 Image.fromarray(t, "RGBA").save(os.path.join(tdir, f"{name_}.webp"), "WEBP", lossless=True, method=4)
                 tiles.append(name_)
-        del arr, band
+                dz = depth[r * TILE + 2:(r + 1) * TILE:4, c * TILE + 2:(c + 1) * TILE:4]
+                if dz.any():
+                    zz = np.zeros((TILE // 4, TILE // 4, 3), np.uint8)
+                    zz[:dz.shape[0], :dz.shape[1], 0] = dz >> 8
+                    zz[:dz.shape[0], :dz.shape[1], 1] = dz & 255
+                    Image.fromarray(zz, "RGB").save(os.path.join(zdir, f"{name_}.webp"), "WEBP", lossless=True, quality=100, method=4)
+        del arr, band, depth
         log("franja", y0, "de", H, "trozos", len(tiles))
     over.save(os.path.join(out_dir, "mapa.webp"), "WEBP", quality=88, method=6)
     log("trozos", len(tiles))
+    # --- lo que hay en cada casilla, para la vida del mapa (public/art/mapa/suelo.png):
+    # R = tipo, G = escalón, B = salidas de carretera (bits bajos) y de camino (bits altos)
+    FLAT = ("prado_1", "prado_2", "prado_florido", "tierra_1", "tierra_2", "tierra_roja", "rastrojo_1", "rastrojo_2",
+            "barbecho_arado", "cereal_nacido", "siega")
+    TREEY = ("pino", "encina", "sabina", "enebro", "coscoja", "matorral", "retama", "roca", "pedregal", "chopo", "nogal",
+             "suelo_de_pinar", "espartal", "estepa", "romero", "tomillo", "aromaticas")
+    typ = np.zeros((NI, NJ), np.uint8)
+    for i in range(NI):
+        for j in range(NJ):
+            nm = names[i, j]
+            if not inside[i, j]:
+                t_ = 0
+            elif occ[i, j]:
+                t_ = 9
+            elif conn_c[i, j]:
+                t_ = 13 if glorieta[i, j] else (2 if road_cls[i, j] == 3 else (4 if road_local[i, j] else 3))
+            elif conn_t[i, j]:
+                t_ = 5
+            elif lake[i, j] or river[i, j]:
+                t_ = 1
+            elif not isinstance(nm, str):
+                t_ = 6
+            elif nm.startswith("animadas/"):
+                t_ = 12
+            elif nm.startswith(("carcavas/", "cuevas/")):
+                t_ = 14
+            elif nm.startswith("rambla"):
+                t_ = 10
+            elif nm.startswith("nieve"):
+                t_ = 11
+            elif nm.startswith(FLAT):
+                t_ = 6
+            elif nm.startswith(TREEY):
+                t_ = 8
+            else:
+                t_ = 7
+            typ[i, j] = t_
+    sg = np.zeros((NI, NJ, 4), np.uint8)
+    sg[..., 0] = typ; sg[..., 1] = np.clip(L, 0, 255); sg[..., 2] = (conn_c & 15) | ((conn_t & 15) << 4); sg[..., 3] = 255
+    Image.fromarray(sg, "RGBA").save(os.path.join(out_dir, "suelo.png"), optimize=True)
+    # baldosas animadas y hitos ya colocados, en píxeles del mapa
+    an_out = []
+    for k_, i, j in anim:
+        x_, y_ = top_xy(i, j, int(L[i, j]))
+        fh = ANIM_INFO[k_]["frame_h"]
+        an_out.append([k_, int(x_ - 80), int(y_ - (fh - (TH_ + SIDE))), int(round(float(key[i, j]) * 4)) + 8])
+    # pueblos con gente paseando (la app pinta encima, de cerca, el trozo que cambia): [pieza, x, y, profundidad]
+    PA = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados", "pueblos_animados.json")))
+    pueblos_out = []
+    for k, (art, i0, j0, na, nb, _) in enumerate(objs, 1):
+        if art not in PA:
+            continue
+        A_, B_, yt = slab(art)
+        lv = int(L[i0, j0])
+        ci, cj = i0 + na / 2, j0 + nb / 2
+        cx = (ci - (cj - OJ)) * 80; cy = (ci + (cj - OJ)) * 40 + RT - lv * LP
+        sx = cx - (80 * B_ + (A_ - B_) * 40); sy = cy - (yt + (A_ + B_) * 20)
+        pueblos_out.append([art, int(round(sx)), int(round(sy)), int(round(obj_key[k] * 4)) + 8])
+    hz = {}
+    for id_, (ci, cj, lv_) in hitos_px.items():
+        x_, y_ = top_xy(ci, cj, lv_)
+        hz[id_] = [int(x_), int(y_)]
+    json.dump({"_nota": "Lo escribe scripts/art/mapa_voxel.py. animadas: [tipo, x, y, profundidad]; hitos: centro en píxeles del mapa; bloques: [i, j, escalón] de la casilla de arriba de los hitos de 2 x 2.",
+               "animadas": an_out, "hitos": hz, "bloques": bloques, "pueblos": pueblos_out},
+              open(os.path.join(HERE, "..", "..", "data", "mapa", "colocados.json"), "w"), separators=(",", ":"))
+    comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT)
+    road_paths(conn_c, road_cls, L, top_xy, NI, NJ)
     # zonas del paisaje (natural, agrícola, económica), casilla a casilla, a la medida de la vista de lejos
     zone = np.zeros((NI, NJ), np.uint8)
     nat = np.isin(tcls, [AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, RIBERA]) | lake | river | rambla
     zone[nat] = 1
     zone[np.isin(tcls, [CULTIVO, DEHESA]) & ~river & ~lake & ~rambla] = 2
-    zone[(occ > 0) | (tcls == POLIGONO)] = 3
+    zone[((occ > 0) & ~hito_occ) | (tcls == POLIGONO)] = 3
     zone[~inside] = 0
     ZC = {1: (46, 125, 50, 255), 2: (217, 164, 65, 255), 3: (154, 65, 36, 255)}
-    for zid, zname in ((1, "natural"), (2, "agricola"), (3, "economica")):
+    for zid, zname in ((1, "natural"), (2, "combinada"), (3, "economica")):
         zim = Image.new("RGBA", (W // OV, H // OV), (0, 0, 0, 0)); zd = ImageDraw.Draw(zim)
         for i, j in np.argwhere(zone == zid):
             x, y = top_xy(i, j, L[i, j])
@@ -829,6 +1646,7 @@ def main(src, out_dir, proj_path):
         "width": W, "height": H,
         "tiles": {"size": TILE, "cols": (W + TILE - 1) // TILE, "rows": (H + TILE - 1) // TILE, "list": ",".join(tiles)},
         "grid": {"k": k, "cols": int(gin.shape[1]), "rows": int(gin.shape[0]), "d": grid},
+        "casillas": {"oj": int(OJ), "ni": int(NI), "nj": int(NJ)},
     }
     # dónde ha quedado cada pueblo (para poner su nombre encima)
     tw = {}
@@ -842,8 +1660,168 @@ def main(src, out_dir, proj_path):
     full_ = a_[top_:bot_ + 1].all(0)
     left_, right_ = int(np.argmax(full_)), int(a_.shape[1] - 1 - np.argmax(full_[::-1]))
     proj["safe"] = [(left_ + 1) * 4, (top_ + 1) * 4, (right_ - 1) * 4, (bot_ - 1) * 4]
+    # versión de este dibujo: va en las direcciones de los trozos (…?v=) para que el navegador los guarde sin volver a
+    # pedirlos y, al redibujar, pida los nuevos
+    proj["v"] = format(int(time.time()), "x")
     json.dump(proj, open(proj_path, "w"), separators=(",", ":"))
     log("ok", W, H, "seguro", proj["safe"])
+    from mapa_podar_z import podar
+    podar(out_dir, proj_path)
+
+
+def comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT):
+    """Bordes de las comarcas siguiendo las casillas del mapa (data/mapa/comarcas-bordes.json):
+    el borde de fuera es justo el filo del territorio dibujado; los de dentro, del IGN."""
+    path = os.path.join(HERE, "mapa-datos", "comarcas-ign.geojson")
+    if not os.path.exists(path):
+        log("sin comarcas-ign.geojson: no hay bordes de comarca")
+        return
+    gj = json.load(open(path))
+    lab = np.zeros((NI, NJ), np.uint8)
+    SCc = 4
+    ids = []
+    for n_, f_ in enumerate(gj["features"], 1):
+        ids.append(f_["properties"]["id"])
+        cim = Image.new("L", (NJ * SCc, NI * SCc), 0); cd = ImageDraw.Draw(cim)
+        g_ = f_["geometry"]
+        polys = g_["coordinates"] if g_["type"] == "MultiPolygon" else [g_["coordinates"]]
+        for poly in polys:
+            for r_, ring in enumerate(poly):
+                pts = [tile_of(la, ln) for ln, la in ring]
+                cd.polygon([(qq * SCc, pp * SCc) for pp, qq in pts], fill=0 if r_ else 255)
+        m_ = np.asarray(cim)[SCc // 2::SCc, SCc // 2::SCc][:NI, :NJ] > 0
+        lab[m_ & (lab == 0)] = n_
+    # casillas del territorio que el IGN no cubre: a la comarca más cercana
+    if (inside & (lab == 0)).any() and (lab > 0).any():
+        _, (ai, aj) = ndimage.distance_transform_edt(lab == 0, return_indices=True)
+        lab = np.where(inside & (lab == 0), lab[ai, aj], lab)
+    lab[~inside] = 0
+    # trozos de borde entre casillas de distinta comarca (o con el exterior), por esquinas de la rejilla
+    segs = {}
+    def add(c1, c2, lv):
+        k_ = (min(c1, c2), max(c1, c2))
+        segs[k_] = max(segs.get(k_, -1), lv)
+    for i in range(NI):
+        for j in range(NJ):
+            a_ = lab[i, j]
+            if not a_:
+                continue
+            for di, dj, c1, c2 in ((1, 0, (i + 1, j), (i + 1, j + 1)), (0, 1, (i + 1, j + 1), (i, j + 1)),
+                                   (-1, 0, (i, j + 1), (i, j)), (0, -1, (i, j), (i + 1, j))):
+                ni_, nj_ = i + di, j + dj
+                b_ = lab[ni_, nj_] if 0 <= ni_ < NI and 0 <= nj_ < NJ else 0
+                # Miguel (14-12): el filo del territorio ya se ve (fuera es blanco); con línea, en las sierras nevadas
+                # del borde (Guadix con Sierra Nevada) bajaba y subía por los cortados y se veía raro. Solo entre comarcas.
+                if b_ == a_ or not b_ or di < 0 or dj < 0:
+                    continue
+                lv = int(L[i, j]) if not b_ else int(max(L[i, j], L[ni_, nj_]))
+                add(c1, c2, lv)
+    # cada esquina, a la altura media de sus trozos
+    clv = {}
+    adj = {}
+    for (c1, c2), lv in segs.items():
+        for c_ in (c1, c2):
+            clv.setdefault(c_, []).append(lv)
+        adj.setdefault(c1, []).append(c2); adj.setdefault(c2, []).append(c1)
+    def xy(c_):
+        lv = sum(clv[c_]) / len(clv[c_])
+        x_, y_ = top_xy(c_[0], c_[1], 0)
+        return [int(x_), int(round(y_ - lv * LP))]
+    used = set()
+    lines = []
+    def walk(start, nxt):
+        line = [start, nxt]; used.add((min(start, nxt), max(start, nxt)))
+        while True:
+            cur = line[-1]
+            if len(adj[cur]) != 2:
+                break
+            cand = [c_ for c_ in adj[cur] if (min(cur, c_), max(cur, c_)) not in used]
+            if not cand:
+                break
+            used.add((min(cur, cand[0]), max(cur, cand[0]))); line.append(cand[0])
+        return line
+    for c_ in adj:
+        if len(adj[c_]) != 2:
+            for n_ in adj[c_]:
+                if (min(c_, n_), max(c_, n_)) not in used:
+                    lines.append(walk(c_, n_))
+    for c_ in adj:
+        for n_ in adj[c_]:
+            if (min(c_, n_), max(c_, n_)) not in used:
+                lines.append(walk(c_, n_))
+    def rdp(pts, eps):
+        if len(pts) < 3:
+            return pts
+        a_ = np.array(pts[0], float); b_ = np.array(pts[-1], float); P_ = np.array(pts, float)
+        d_ = b_ - a_; n_ = np.hypot(*d_)
+        q_ = P_ - a_
+        dist = np.abs(d_[0] * q_[:, 1] - d_[1] * q_[:, 0]) / n_ if n_ > 0 else np.hypot(q_[:, 0], q_[:, 1])
+        k_ = int(np.argmax(dist))
+        if dist[k_] <= eps:
+            return [pts[0], pts[-1]]
+        return rdp(pts[:k_ + 1], eps)[:-1] + rdp(pts[k_:], eps)
+    out = [rdp([xy(c_) for c_ in ln_], 24) for ln_ in lines if len(ln_) > 1]
+    cent = {}
+    for n_, id_ in enumerate(ids, 1):
+        pi_, pj_ = np.nonzero(lab == n_)
+        if len(pi_):
+            ci, cj = pi_.mean() + 0.5, pj_.mean() + 0.5
+            x_, y_ = top_xy(ci, cj, float(np.median(L[pi_, pj_])))
+            cent[id_] = [int(x_), int(y_)]
+    json.dump({"_nota": "Bordes de comarca en píxeles del mapa, siguiendo sus casillas. Lo escribe scripts/art/mapa_voxel.py.",
+               "centros": cent, "lineas": out},
+              open(os.path.join(HERE, "..", "..", "data", "mapa", "comarcas-bordes.json"), "w"), separators=(",", ":"))
+    log("bordes de comarca", len(out), "líneas", sum(len(o) for o in out), "puntos")
+
+
+def road_paths(conn_c, road_cls, L, top_xy, NI, NJ):
+    """Recorridos por el centro de las casillas de carretera (para los coches que circulan):
+    data/mapa/carreteras-casillas.json → [{t, p: "x,y x,y"}]."""
+    D = {1: (-1, 0), 2: (1, 0), 4: (0, -1), 8: (0, 1)}
+    def nb(c_):
+        i, j = c_
+        out = []
+        for b_, (di, dj) in D.items():
+            a_, bb = i + di, j + dj
+            if conn_c[i, j] & b_ and 0 <= a_ < NI and 0 <= bb < NJ and conn_c[a_, bb]:
+                out.append((a_, bb))
+        return out
+    cells = [tuple(c_) for c_ in np.argwhere(conn_c > 0)]
+    adj = {c_: nb(c_) for c_ in cells}
+    used = set()
+    lines = []
+    def walk(a_, b_):
+        ln_ = [a_, b_]; used.add(frozenset((a_, b_)))
+        while len(adj[ln_[-1]]) == 2:
+            cur = ln_[-1]
+            nx = [c_ for c_ in adj[cur] if frozenset((cur, c_)) not in used]
+            if not nx:
+                break
+            used.add(frozenset((cur, nx[0]))); ln_.append(nx[0])
+        return ln_
+    for c_ in cells:
+        if len(adj[c_]) != 2:
+            for n_ in adj[c_]:
+                if frozenset((c_, n_)) not in used:
+                    lines.append(walk(c_, n_))
+    for c_ in cells:
+        for n_ in adj[c_]:
+            if frozenset((c_, n_)) not in used:
+                lines.append(walk(c_, n_))
+    T = {3: "autovia", 2: "principal", 1: "secundaria"}
+    out = []
+    for ln_ in lines:
+        if len(ln_) < 6:
+            continue
+        rk = int(max(road_cls[c_] for c_ in ln_)) or 1
+        pts = []
+        for i, j in ln_:
+            x_, y_ = top_xy(i, j, int(L[i, j]))
+            pts.append(f"{int(x_)},{int(y_ + 40)}")
+        out.append({"t": T[rk], "p": " ".join(pts)})
+    json.dump({"_nota": "Recorridos por las casillas de carretera del mapa. Lo escribe scripts/art/mapa_voxel.py.", "vias": out},
+              open(os.path.join(HERE, "..", "..", "data", "mapa", "carreteras-casillas.json"), "w"), separators=(",", ":"))
+    log("recorridos de carretera", len(out))
 
 
 if __name__ == "__main__":

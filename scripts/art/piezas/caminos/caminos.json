@@ -1,0 +1,1574 @@
+{
+ "nota": "Conexiones: NE=y0, SE=xmax, SO=ymax, NO=x0. mask NE=1 SE=2 SO=4 NO=8. Paso de rejilla 40x20 px (x1).",
+ "baldosas": {
+  "autovia_NE-SE": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "autovia_NE-SO": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "autovia_NE-NO": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "autovia_SE-SO": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "autovia_SE-NO": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "autovia_SO-NO": {
+   "grupo": "autovia",
+   "archivo": "baldosas/caminos/autovia/x1/autovia_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "autovia",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "carretera_NE": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "carretera",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "carretera_SE": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "carretera_SO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "carretera_NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "carretera_NE-SE": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "carretera_NE-SO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "carretera_NE-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "carretera_SE-SO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "carretera_SE-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "carretera_SO-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "carretera_NE-SE-SO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "carretera_NE-SE-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "carretera_NE-SO-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "carretera_SE-SO-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_SE-SO-NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "carretera",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "carretera_NE-SE-SO-NO": {
+   "grupo": "carretera",
+   "archivo": "baldosas/caminos/carretera/x1/carretera_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "carretera_local_NE": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "carretera_local_SE": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "carretera_local_SO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "carretera_local_NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "carretera_local_NE-SE": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "carretera_local_NE-SO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "carretera_local_NE-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "carretera_local_SE-SO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "carretera_local_SE-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "carretera_local_SO-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "carretera_local_NE-SE-SO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "carretera_local_NE-SE-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "carretera_local_NE-SO-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "carretera_local_SE-SO-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera_local",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "carretera_local_NE-SE-SO-NO": {
+   "grupo": "carretera_local",
+   "archivo": "baldosas/caminos/carretera_local/x1/carretera_local_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "carretera_local",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "camino_tierra_estepa_NE": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "camino_tierra_estepa_SE": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "camino_tierra_estepa_SO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "camino_tierra_estepa_NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "camino_tierra_estepa_NE-SE": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "camino_tierra_estepa_NE-SO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "camino_tierra_estepa_NE-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "camino_tierra_estepa_SE-SO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "camino_tierra_estepa_SE-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SE-NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "camino_tierra_estepa_SO-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "camino_tierra_estepa_NE-SE-SO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "camino_tierra_estepa_NE-SE-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "camino_tierra_estepa_NE-SO-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "camino_tierra_estepa_SE-SO-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "camino_tierra_estepa_NE-SE-SO-NO": {
+   "grupo": "camino_tierra_estepa",
+   "archivo": "baldosas/caminos/camino_tierra_estepa/x1/camino_tierra_estepa_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "camino_tierra_prado_NE": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "camino_tierra_prado_SE": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "camino_tierra_prado_SO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "camino_tierra_prado_NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "camino_tierra_prado_NE-SE": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "camino_tierra_prado_NE-SO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "camino_tierra_prado_NE-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "camino_tierra_prado_SE-SO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SE-SO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "camino_tierra_prado_SE-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "camino_tierra_prado_SO-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "camino_tierra_prado_NE-SE-SO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "camino_tierra_prado_NE-SE-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "camino_tierra_prado_NE-SO-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "camino_tierra_prado_SE-SO-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "camino_tierra_prado_NE-SE-SO-NO": {
+   "grupo": "camino_tierra_prado",
+   "archivo": "baldosas/caminos/camino_tierra_prado/x1/camino_tierra_prado_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "pista_grava_NE": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "pista_grava_SE": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "pista_grava_SO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "pista_grava_NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "pista_grava_NE-SE": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "pista_grava_NE-SO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "pista_grava_NE-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "pista_grava_SE-SO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "pista_grava_SE-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "pista_grava_SO-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "pista_grava_NE-SE-SO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "pista_grava_NE-SE-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "pista_grava_NE-SO-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "pista_grava_SE-SO-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "pista_grava_NE-SE-SO-NO": {
+   "grupo": "pista_grava",
+   "archivo": "baldosas/caminos/pista_grava/x1/pista_grava_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "pista_grava",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "senda_estepa_NE": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "senda_estepa_SE": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "senda_estepa_SO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "senda_estepa_NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "senda_estepa_NE-SE": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "senda_estepa_NE-SO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "senda_estepa_NE-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "senda_estepa_SE-SO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "senda_estepa_SE-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "senda_estepa_SO-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "senda_estepa_NE-SE-SO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SE-SO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "senda_estepa_NE-SE-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SE-NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "senda_estepa_NE-SO-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SO-NO.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "senda_estepa_SE-SO-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "senda_estepa_NE-SE-SO-NO": {
+   "grupo": "senda_estepa",
+   "archivo": "baldosas/caminos/senda_estepa/x1/senda_estepa_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "estepa",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "senda_prado_NE": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "senda_prado_SE": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "senda_prado_SO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "senda_prado_NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "senda_prado_NE-SE": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "senda_prado_NE-SO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "senda_prado_NE-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "senda_prado_SE-SO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "senda_prado_SE-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "senda_prado_SO-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "senda_prado_NE-SE-SO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "SO"
+   ],
+   "mask": 7
+  },
+  "senda_prado_NE-SE-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "NO"
+   ],
+   "mask": 11
+  },
+  "senda_prado_NE-SO-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SO",
+    "NO"
+   ],
+   "mask": 13
+  },
+  "senda_prado_SE-SO-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 14
+  },
+  "senda_prado_NE-SE-SO-NO": {
+   "grupo": "senda_prado",
+   "archivo": "baldosas/caminos/senda_prado/x1/senda_prado_NE-SE-SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "senda",
+   "suelo": "prado",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "glorieta": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/glorieta.png",
+   "w": 80,
+   "h": 53,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SE",
+    "SO",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "puente_carretera_NE-SO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/puente_carretera_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "cruza": "rambla"
+  },
+  "puente_camino_NE-SO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/puente_camino_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "cruza": "rambla"
+  },
+  "vado_camino_NE-SO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/vado_camino_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5,
+   "cruza": "rambla"
+  },
+  "puente_carretera_SE-NO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/puente_carretera_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "carretera",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "cruza": "rambla"
+  },
+  "puente_camino_SE-NO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/puente_camino_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "cruza": "rambla"
+  },
+  "vado_camino_SE-NO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/vado_camino_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "camino_tierra",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10,
+   "cruza": "rambla"
+  },
+  "asfalto_a_tierra_desde_NE": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/asfalto_a_tierra_desde_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "transicion",
+   "asfalto": "NE",
+   "tierra": "SO",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "asfalto_a_tierra_desde_SE": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/asfalto_a_tierra_desde_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "transicion",
+   "asfalto": "SE",
+   "tierra": "NO",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "asfalto_a_tierra_desde_SO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/asfalto_a_tierra_desde_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "transicion",
+   "asfalto": "SO",
+   "tierra": "NE",
+   "lados": [
+    "SO",
+    "NE"
+   ],
+   "mask": 5
+  },
+  "asfalto_a_tierra_desde_NO": {
+   "grupo": "especiales",
+   "archivo": "baldosas/caminos/especiales/x1/asfalto_a_tierra_desde_NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "transicion",
+   "asfalto": "NO",
+   "tierra": "SE",
+   "lados": [
+    "NO",
+    "SE"
+   ],
+   "mask": 10
+  }
+ }
+}
