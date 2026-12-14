@@ -1084,6 +1084,71 @@ def main(src, out_dir, proj_path):
                 names[i0 + a_, j0 + b_] = f"geoparque2/carcavas_hito_x{a_}_y{b_}"
         hitos_px["carcavas-del-geoparque"] = (i0 + 1.5, j0 + 1.5, lv_)
     log("geoparque: cañones", n_canon)
+    # --- barrios de casas cueva (Miguel, 14-12): un trozo de meseta junto al pueblo, con las fachadas encaladas en los
+    # escarpes que miran a SE o SO (las caras que se ven) y las chimeneas detrás; los escarpes a NE o NO, bordes normales.
+    # Lado del barrio respecto al pueblo, en casillas (di, dj): +i = SE, +j = SO (aprox. según el barrio real)
+    BARRIOS = {"guadix": (1, 1), "purullena": (-1, 0), "benalua": (0, 1), "galera": (-1, -1), "huescar": (1, 0), "orce": (-1, -1)}
+    n_cuevas = 0
+    for s_, (di_, dj_) in BARRIOS.items():
+        if s_ not in placed:
+            continue
+        _, ti0, tj0, tna, tnb, _ = placed[s_]
+        ci_, cj_ = ti0 + tna / 2, tj0 + tnb / 2
+        PA_, PB_ = 3, 4                     # meseta de 3 x 4 casillas
+        tgt = (ci_ + di_ * (tna / 2 + 3), cj_ + dj_ * (tnb / 2 + 3))
+        mejor = None
+        for a0 in range(int(tgt[0]) - 8, int(tgt[0]) + 9):
+            for b0 in range(int(tgt[1]) - 8, int(tgt[1]) + 9):
+                blk = (slice(a0, a0 + PA_ + 1), slice(b0, b0 + PB_ + 1))      # con la fila de llano de delante
+                if a0 < 1 or b0 < 1 or a0 + PA_ + 1 >= NI or b0 + PB_ + 1 >= NJ:
+                    continue
+                if busy_g[blk].any() or geo[blk].any() or rio_geo[blk].any() or np.ptp(L[blk]) > 2:
+                    continue
+                dd = (a0 + PA_ / 2 - tgt[0]) ** 2 + (b0 + PB_ / 2 - tgt[1]) ** 2
+                if mejor is None or dd < mejor[0]:
+                    mejor = (dd, a0, b0)
+        if mejor is None:
+            log("cuevas: sin sitio en", s_)
+            continue
+        _, a0, b0 = mejor
+        blk = (slice(a0, a0 + PA_ + 1), slice(b0, b0 + PB_ + 1))
+        L[blk] = int(np.median(L[blk]))
+        mes = np.zeros((NI, NJ), bool); mes[a0:a0 + PA_, b0:b0 + PB_] = True
+        def llano_(i, j):
+            return not mes[i, j]
+        for i in range(a0, a0 + PA_):
+            for j in range(b0, b0 + PB_):
+                se, so = llano_(i + 1, j), llano_(i, j + 1)
+                ne, no = llano_(i, j - 1), llano_(i - 1, j)
+                if (ne or no) and (se or so):
+                    # esquina con un lado de atrás: borde normal
+                    S = [x for x, v in (("NE", ne), ("SE", se), ("SO", so), ("NO", no)) if v]
+                    par = tuple(S) if tuple(S) in ESQ else (S[1], S[0])
+                    nm = "borde_exterior_bajo_" + "-".join(par)
+                elif ne or no:
+                    S = [x for x, v in (("NE", ne), ("NO", no)) if v]
+                    nm = "borde_recto_bajo_" + S[0] if len(S) == 1 else "borde_exterior_bajo_NO-NE"
+                elif se and so:
+                    nm = "cuevas_borde_exterior_bajo_SE-SO"
+                elif se:
+                    nm = "cuevas_borde_recto_bajo_SE_%d" % (1 + (i + j) % 2)
+                elif so:
+                    nm = "cuevas_borde_recto_bajo_SO_%d" % (1 + (i + j) % 2)
+                elif llano_(i + 1, j + 1):
+                    nm = "cuevas_borde_interior_bajo_SE-SO"
+                elif any(llano_(i + a_, j + b_) for a_ in (0, 1, 2) for b_ in (0, 1, 2)):
+                    nm = "cuevas_meseta_chimeneas_%d" % (1 + (i + j) % 2)
+                else:
+                    nm = "canon_meseta"
+                names[i, j] = "geoparque2/" + nm
+                n_cuevas += 1
+        # el llano de delante, con alguna era
+        for i in range(a0, a0 + PA_ + 1):
+            for j in range(b0, b0 + PB_ + 1):
+                if not mes[i, j]:
+                    names[i, j] = "geoparque2/" + ("cuevas_llano_era" if hsh(i, j, 77) < 0.25 else "llano")
+        geo[blk] = True
+    log("cuevas: casillas de meseta", n_cuevas)
     conn_t[geo] = 0
     log("geoparque", int(geo.sum()), "casillas; hito", "sí" if hitos_px else "no")
     # los demás hitos del territorio: dibujo a ×2 sobre 2 x 2 casillas llanas, fuera de pueblos y carreteras,
