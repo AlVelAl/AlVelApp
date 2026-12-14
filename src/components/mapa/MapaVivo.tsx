@@ -471,6 +471,13 @@ export function MapaVivo({
                   <img src={icon} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[19px] w-[19px]" />
                 </span>
               </button>
+              {p.lm?.key === "carcavas-del-geoparque" ? (
+                // el nombre del hito de las cárcavas, pequeño, justo debajo de su icono (desde el zoom intermedio)
+                <span className="pointer-events-none absolute block" style={{ left: 0, top: -96 * p.sc + 6 / s }}>
+                  <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[13px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#7a3f22,-1px_1px_0_#7a3f22,1px_-1px_0_#7a3f22,-1px_-1px_0_#7a3f22]"
+                    style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>Cárcavas del Geoparque</span>
+                </span>
+              ) : null}
             </span>
           );
         }) : null}

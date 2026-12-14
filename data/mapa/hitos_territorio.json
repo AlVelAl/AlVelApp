@@ -59,14 +59,14 @@
   },
   {
    "id": "carcavas-del-geoparque",
-   "nombre": "Cárcavas del Geoparque",
+   "nombre": "Cárcavas del Geoparque de Granada",
    "retorno": "territorio",
    "categoria": "hito",
    "lat": 37.492,
    "lon": -3.005,
    "municipio": "gorafe",
    "sprite": "vida/hitos/carcavas_hito.png",
-   "descripcion": "Paisaje de badlands del Geoparque mundial de la UNESCO de Granada, en la Hoya de Guadix-Baza.",
+   "descripcion": "Geoparque mundial de la UNESCO. Barrancos y cárcavas excavados por el agua en la Hoya de Guadix-Baza, entre Gorafe, Fonelas, Benalúa, Villanueva de las Torres, Freila, Benamaurel, Castilléjar y Galera.",
    "enlace": null,
    "foto": null,
    "verificar_ubicacion": true
