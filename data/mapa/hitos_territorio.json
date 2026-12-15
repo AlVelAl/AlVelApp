@@ -44,20 +44,6 @@
    "verificar_ubicacion": true
   },
   {
-   "id": "dolmenes-de-gorafe",
-   "nombre": "Dólmenes de Gorafe",
-   "retorno": "territorio",
-   "categoria": "hito",
-   "lat": 37.48,
-   "lon": -3.03,
-   "municipio": "gorafe",
-   "sprite": "vida/hitos/dolmenes_de_gorafe.png",
-   "descripcion": "Uno de los mayores conjuntos megalíticos de la península.",
-   "enlace": null,
-   "foto": null,
-   "verificar_ubicacion": true
-  },
-  {
    "id": "carcavas-del-geoparque",
    "nombre": "Cárcavas del Geoparque de Granada",
    "retorno": "territorio",
