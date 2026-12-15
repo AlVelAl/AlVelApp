@@ -203,6 +203,7 @@ export function MapaVivo({
     drag.current.lastX = e.clientX;
     drag.current.lastY = e.clientY;
     drag.current.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.current.moved > 6) setSigue(false);     // al arrastrar, la cámara deja de seguir a la ruta
     setView((v) => clamp({ s: v.s, x: v.x + dx, y: v.y + dy }));
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -334,10 +335,43 @@ export function MapaVivo({
   const showLabels = s >= fit * 1.25;
 
   // ---------- globo ----------
-  const selPos = sel
-    ? sel.t === "item" ? { x: sel.item.x, y: sel.item.y } : sel.t === "avatar" ? { x: sel.a.x, y: sel.a.y } : sel.t === "landmark" ? { x: sel.l.x, y: sel.l.y } : { x: sel.p.x, y: sel.p.y }
-    : null;
+  // Miguel (15-12): el globo sale encima del icono que se ha pulsado, que no siempre está en el punto exacto (los hitos
+  // y dibujos van en su casilla, los puntos de la leyenda también). x, y: el pie del icono en el mapa; h: su alto en pantalla.
+  const selPos = useMemo((): { x: number; y: number; h: number } | null => {
+    if (!sel) return null;
+    const kHito = (s >= 0.12 ? 2 : 1.5) * 30;
+    const kCartel = (s >= 0.12 ? 2 : 1) * 25;
+    if (sel.t === "landmark" || sel.t === "item") {
+      const key = sel.t === "item" ? sel.item.key : sel.l.key;
+      const pl = zl >= 1 ? placed.find((p) => (sel.t === "item" ? p.item?.key : p.lm?.key) === key) : undefined;
+      if (pl) return { x: pl.cx, y: pl.cy - 96 * pl.sc, h: kHito };
+      if (sel.t === "landmark") return { x: sel.l.x, y: sel.l.y, h: 10 };
+      const ce = zl === 2 ? celdas.find((c) => c.item.key === key) : undefined;
+      if (ce) return { x: ce.cx, y: ce.my + 8, h: 25 };
+      return { x: sel.item.x, y: sel.item.y, h: kCartel + (grupoOf(sel.item) === "noticias" ? 21 : 0) };
+    }
+    if (sel.t === "avatar") return { x: sel.a.x, y: sel.a.y, h: 30 };
+    return { x: sel.p.x, y: sel.p.y, h: 12 };
+  }, [sel, s, zl, placed, celdas]);
   const mobile = size.w < 640;
+  // la ruta del Estraperlo: el globo va encima de quien encabeza la fila y se mueve con ella (lo mueve Vida)
+  const globoRuta = useRef<HTMLDivElement>(null);
+  const lider = useRef<{ x: number; y: number } | null>(null);
+  const esRuta = sel?.t === "item" && sel.item.kind === "estraperlo";
+  // «Acercar» en la ruta: la cámara sigue a la fila hasta que se arrastra el mapa
+  const [sigue, setSigue] = useState(false);
+  useEffect(() => {
+    if (!sigue) return;
+    let raf = 0;
+    const paso = () => {
+      const l = lider.current;
+      if (l) setView((v) => clamp({ s: v.s, x: size.w / 2 - l.x * v.s, y: (mobile ? size.h * 0.32 : size.h * 0.62) - l.y * v.s }));
+      raf = requestAnimationFrame(paso);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [sigue, clamp, size, mobile]);
+  useEffect(() => { if (!esRuta) setSigue(false); }, [esRuta]);
   const focus = (x: number, y: number) => {
     setView((v) => {
       const s2 = Math.max(v.s, mobile ? 0.15 : 0.12);
@@ -391,7 +425,7 @@ export function MapaVivo({
         ))}
       </div>
       {/* Vida: coches, gente, animales, dibujos de proyectos y baldosas animadas, pegados al suelo */}
-      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} celdas={celdasVida} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} />
+      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} celdas={celdasVida} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} globoRuta={globoRuta} lider={lider} />
       {/* El único icono de la ruta del Estraperlo: va encima de quien encabeza la fila (lo mueve Vida) */}
       {estraperloItem ? (
         <button ref={iconoEstraperlo} type="button" data-nodrag aria-label={`${kinds.estraperlo?.name ?? ""}: ${estraperloItem.title}`}
@@ -502,8 +536,9 @@ export function MapaVivo({
               <button type="button" data-nodrag aria-label={p.label} onClick={pick}
                 className="absolute block" style={{ left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
-                className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s})`, transformOrigin: "50% 100%" }}>
-                <span className="relative -left-1/2 -top-full flex h-[24px] w-[24px] -translate-x-1/2 items-center justify-center"
+                className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s}) translate(-50%, -100%)`, transformOrigin: "0 0" }}>
+                {/* centrado justo encima de su dibujo (Miguel, 15-12) */}
+                <span className="flex h-[24px] w-[24px] items-center justify-center"
                   style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 0 6px #ffffff, 0 0 10px 6px rgb(255 240 180 / 0.9)`,
                     clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -805,34 +840,49 @@ export function MapaVivo({
       ) : null}
 
       {/* Globo de información */}
-      {sel && selPos ? (
-        <Globo
-          mobile={mobile}
-          x={selPos.x * s + view.x}
-          y={selPos.y * s + view.y}
-          stageW={size.w}
-          bottom={NAV}
-          onClose={() => setSel(null)}
-        >
-          {sel.t === "item" ? (
-            <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
-              onFocus={() => focus(sel.item.x, sel.item.y)} />
-          ) : sel.t === "landmark" ? (
-            <LandmarkCard l={sel.l} onFocus={() => focus(sel.l.x, sel.l.y)} />
-          ) : sel.t === "avatar" ? (
-            <div className="flex items-center gap-3 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={48} className="pixelated h-12 w-auto" />
-              <div>
-                <p className="font-bold">{sel.a.name}</p>
-                <p className="text-[14px] opacity-75">{t("avatarNear", { place: sel.a.place })}</p>
+      {sel && selPos ? (() => {
+        const contenido = (
+          <>
+            {sel.t === "item" ? (
+              <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
+                onFocus={() => {
+                  if (esRuta) {
+                    setView((v) => clamp({ ...v, s: Math.max(v.s, mobile ? 0.15 : 0.12) }));
+                    setSigue(true);
+                  } else focus(selPos?.x ?? sel.item.x, selPos?.y ?? sel.item.y);
+                }} />
+            ) : sel.t === "landmark" ? (
+              <LandmarkCard l={sel.l} onFocus={() => focus(selPos?.x ?? sel.l.x, selPos?.y ?? sel.l.y)} />
+            ) : sel.t === "avatar" ? (
+              <div className="flex items-center gap-3 p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/art/mapa/avatares/${sel.a.avatar}.png`} alt="" width={28} height={48} className="pixelated h-12 w-auto" />
+                <div>
+                  <p className="font-bold">{sel.a.name}</p>
+                  <p className="text-[14px] opacity-75">{t("avatarNear", { place: sel.a.place })}</p>
+                </div>
+              </div>
+            ) : (
+              <PlaceCard p={sel.p} photoOk={photoOk} setPhotoOk={setPhotoOk} />
+            )}
+          </>
+        );
+        // la ruta del Estraperlo (en escritorio): el globo va en una caja que Vida pone encima de quien va en cabeza
+        if (esRuta && !mobile) {
+          return (
+            <div ref={globoRuta} className="pointer-events-none absolute left-0 top-0 z-[72] hidden h-0 w-0">
+              <div className="pointer-events-auto">
+                <Globo mobile={false} libre x={0} y={0} h={34} stageW={size.w} bottom={NAV} onClose={() => setSel(null)}>{contenido}</Globo>
               </div>
             </div>
-          ) : (
-            <PlaceCard p={sel.p} photoOk={photoOk} setPhotoOk={setPhotoOk} />
-          )}
-        </Globo>
-      ) : null}
+          );
+        }
+        return (
+          <Globo mobile={mobile} x={selPos.x * s + view.x} y={selPos.y * s + view.y} h={selPos.h} stageW={size.w} bottom={NAV} onClose={() => setSel(null)}>
+            {contenido}
+          </Globo>
+        );
+      })() : null}
     </div>
   );
 }
@@ -941,7 +991,9 @@ function PixelBar({ value, color, segs, h, className, glow }: { value: number; c
 }
 
 /** Las baldosas de detalle que caen en pantalla, según lo cerca que se mire. */
-function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: boolean; x: number; y: number; stageW: number; bottom: string; onClose: () => void; children: React.ReactNode }) {
+/** Globo de información. (x, y): el pie del icono en pantalla; h: lo que mide el icono hacia arriba, para que el globo
+ *  salga justo encima (o debajo, si no cabe). `libre`: va dentro de una caja que se mueve sola (la fila del Estraperlo). */
+function Globo({ mobile, x, y, h = 30, libre, stageW, bottom, onClose, children }: { mobile: boolean; x: number; y: number; h?: number; libre?: boolean; stageW: number; bottom: string; onClose: () => void; children: React.ReactNode }) {
   const t = useTranslations("mapa");
   const W = 300;
   const close = (
@@ -956,10 +1008,10 @@ function Globo({ mobile, x, y, stageW, bottom, onClose, children }: { mobile: bo
       </div>
     );
   }
-  const below = y < 300;
-  const left = Math.min(Math.max(8, x - W / 2), stageW - W - 8);
+  const below = !libre && y - h < 300;
+  const left = libre ? x - W / 2 : Math.min(Math.max(8, x - W / 2), stageW - W - 8);
   return (
-    <div data-nodrag role="dialog" className="absolute z-[72]" style={{ left, top: below ? y + 14 : undefined, bottom: below ? undefined : `calc(100% - ${y - 30}px)`, width: W }}>
+    <div data-nodrag role="dialog" className="absolute z-[72]" style={{ left, top: below ? y + 14 : undefined, bottom: below ? undefined : `calc(100% - ${y - h - 12}px)`, width: W }}>
       <div className="px-panel relative">
         {close}
         {children}
