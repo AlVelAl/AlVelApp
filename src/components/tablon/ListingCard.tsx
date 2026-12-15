@@ -26,7 +26,7 @@ export async function ListingCard({
   return (
     <Link
       href={`/tablon/${l.id}`}
-      className={`pixel-box relative flex gap-3 p-2.5 ${featured ? "bg-ocre-suave outline outline-[3px] outline-offset-[-7px] outline-ocre" : "bg-papel"} text-tinta transition-transform active:translate-x-[2px] active:translate-y-[2px]`}
+      className={`pixel-box relative flex gap-3 p-2.5 ${featured ? "bg-ocre-suave outline outline-[3px] outline-offset-[-7px] outline-ocre" : "bg-papel"} text-tinta transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_5px_0_0_rgb(122_86_52/0.28)] active:translate-x-[2px] active:translate-y-[2px]`}
     >
       <div
         className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-linea"

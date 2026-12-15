@@ -7,8 +7,7 @@ export const demoMachines: Omit<Machine, "id">[] = [
   { name: "Volteadora de compost 1", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 0 },
   { name: "Volteadora de compost 2", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 1 },
   { name: "Sembradora", description: "Para sembrar cubiertas vegetales y cereal.", municipality_id: null, available: true, position: 2 },
-  { name: "Tractor 1", description: "Tractor para mover los aperos del banco.", municipality_id: null, available: true, position: 3 },
-  { name: "Tractor 2", description: "Tractor para mover los aperos del banco.", municipality_id: null, available: true, position: 4 },
+  { name: "Esparcidora", description: "Para esparcir compost y estiércol por la finca.", municipality_id: null, available: true, position: 3 },
 ];
 
 type DemoProject = Omit<Project, "id" | "created_at" | "photos"> & { daysAgo: number };

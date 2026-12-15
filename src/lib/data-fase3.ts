@@ -3,7 +3,8 @@ import { createClient } from "./supabase/server";
 import { demoCompanies, demoMachines, demoProjects } from "./demo/fase3";
 import { buildDemoListings } from "./demo/listings";
 import { getListingsByAuthor } from "./data";
-import type { Company, Listing, Machine, MachineBusy, Project, Retorno, ServiceRequest } from "./types";
+import { EMPRESAS_MAPA } from "./mapa/datos";
+import type { Company, Listing, ProductType, Machine, MachineBusy, Project, Retorno, ServiceRequest } from "./types";
 
 /** Datos de la Fase 3: maquinaria, solicitudes, proyectos y Empresas 4R. */
 
@@ -140,6 +141,47 @@ function demoCompanyList(): Company[] {
 
 const withPhotos = (c: Company): Company => ({ ...c, photos: (c.photos ?? []).map(photoUrl) });
 
+/** Tipo de producto a partir de la descripción de las empresas del mapa. */
+function guessTypes(text: string): ProductType[] {
+  const t = normalize(text);
+  const out: ProductType[] = [];
+  if (/aceite|olivar|oliva/.test(t)) out.push("aceite");
+  if (/almendr/.test(t)) out.push("almendra");
+  if (/bodega|vino|viñ/.test(t)) out.push("vino");
+  if (/aromatic|esencial|lavanda/.test(t)) out.push("aromaticas");
+  if (/pate|crema|pistach/.test(t)) out.push("elaborados");
+  return out.length ? out : ["otros"];
+}
+
+/**
+ * Las empresas asociadas que salen en el mapa (data/mapa/empresas.json) son también Empresas 4R:
+ * así el directorio y el mapa enseñan las mismas (lo pidió Miguel el 15-12). Ids negativos para
+ * no chocar con las de la base de datos; su ficha va por slug.
+ */
+export function mapCompanyList(): Company[] {
+  return EMPRESAS_MAPA.map((e, i) => ({
+    id: -(i + 1),
+    slug: e.id,
+    mapKey: e.lat != null && e.lon != null ? `d-${e.id}` : null,
+    name: e.nombre,
+    summary: e.descripcion || "Empresa asociada a AlVelAl.",
+    description: null,
+    products: null,
+    product_types: guessTypes(`${e.nombre} ${e.descripcion}`),
+    municipality_id: e.municipio,
+    certifications: ["empresa_4r", "socio"],
+    web_url: e.enlace && e.enlace.startsWith("http") ? e.enlace : null,
+    shop_url: null,
+    email: null,
+    phone: null,
+    photos: e.foto ? [e.foto] : [],
+    profile_id: null,
+    status: "publicada",
+    review_note: null,
+    created_at: "2026-12-01T00:00:00.000Z",
+  }));
+}
+
 export type CompanyFilters = { tipo?: string; muni?: string; q?: string };
 
 /** Empresas publicadas. Las que tienen el sello ecorregenerativo salen primero. */
@@ -152,6 +194,9 @@ export async function getCompanies(f: CompanyFilters = {}): Promise<Company[]> {
     const { data } = await sb.from("companies").select("*").eq("status", "publicada").order("name").limit(300);
     list = (data ?? []) as Company[];
   }
+  // Más las del mapa (si una ya está en la base de datos con el mismo nombre, vale la de la base de datos)
+  const names = new Set(list.map((c) => normalize(c.name)));
+  list = [...list.map((c) => ({ ...c, mapKey: `c${c.id}` })), ...mapCompanyList().filter((c) => !names.has(normalize(c.name)))];
   const q = f.q ? normalize(f.q) : "";
   const out = list
     .filter((c) => !f.tipo || c.product_types.includes(f.tipo as Company["product_types"][number]))
@@ -162,12 +207,16 @@ export async function getCompanies(f: CompanyFilters = {}): Promise<Company[]> {
   return out.sort((a, b) => sello(a) - sello(b) || a.name.localeCompare(b.name, "es"));
 }
 
-export async function getCompany(id: number): Promise<Company | null> {
-  if (!Number.isFinite(id)) return null;
+export async function getCompany(idOrSlug: string): Promise<Company | null> {
+  if (!/^\d+$/.test(idOrSlug)) return mapCompanyList().find((c) => c.slug === idOrSlug) ?? null;
+  const id = Number(idOrSlug);
   const sb = await createClient();
-  if (!sb) return demoCompanyList().find((c) => c.id === id) ?? null;
+  if (!sb) {
+    const c = demoCompanyList().find((x) => x.id === id);
+    return c ? { ...c, mapKey: c.municipality_id ? `c${c.id}` : null } : null;
+  }
   const { data } = await sb.from("companies").select("*").eq("id", id).maybeSingle();
-  return data ? withPhotos(data as Company) : null;
+  return data ? { ...withPhotos(data as Company), mapKey: (data as Company).municipality_id ? `c${id}` : null } : null;
 }
 
 /** Ficha publicada de la empresa que tiene esta cuenta (para el puente con el tablón). */

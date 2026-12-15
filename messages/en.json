@@ -106,8 +106,8 @@
     "empty": "No listings match these filters.",
     "beFirst": "Be the first to post",
     "type": {
-      "busco": "Seeking",
-      "ofrezco": "Offering"
+      "busco": "Wanted",
+      "ofrezco": "On offer"
     },
     "practices": {
       "ecologico": "Organic",
@@ -1180,6 +1180,7 @@
       "contact": "Contact",
       "products": "What they make:",
       "listings": "Their notices on the board",
+      "seeOnMap": "See on the map",
       "noListings": "No active notices on the board right now.",
       "sealAlt": "Eco-regenerative agriculture seal"
     },

@@ -162,9 +162,10 @@ export default async function ServicioPage({
         {s.id === "asesoramiento" ? (
           <section className="flex flex-col gap-4">
             <h2 className="font-pixel text-[21px]">{t("asesoramiento.topicsTitle")}</h2>
-            <div className="grid gap-6 sm:grid-cols-2">
+            {/* Cada tipo de asesoramiento en su propio recuadro (lo pidió Miguel el 15-12) */}
+            <div className="grid gap-4 sm:grid-cols-2">
               {ADVICE_TOPICS.map((k) => (
-                <article key={k} className="flex flex-col gap-2">
+                <article key={k} className="pixel-box flex flex-col gap-2 bg-papel p-4">
                   <div className="flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/art/burbuja-${ADVICE_ART[k]}.png`} alt="" width={76} height={76} className="pixelated shrink-0" />
@@ -179,7 +180,10 @@ export default async function ServicioPage({
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/servicios/asesoramiento?tema=${k}#solicitar`} className="self-start pt-1 font-bold text-oliva underline underline-offset-4">
+                  <Link
+                    href={`/servicios/asesoramiento?tema=${k}#solicitar`}
+                    className="pixel-box-sm mt-auto self-start border-oliva bg-[#E3EAD6] px-3.5 py-2 font-bold text-oliva transition-[background-color,color,box-shadow] duration-150 hover:bg-[#3E5C2F] hover:text-crema hover:shadow-[0_2px_0_0_rgb(122_86_52/0.28),0_0_0_3px_rgb(217_164_65/0.5)] focus-visible:bg-[#3E5C2F] focus-visible:text-crema"
+                  >
                     {t("asesoramiento.askThis")}
                   </Link>
                 </article>

@@ -79,7 +79,7 @@ export default async function EmpresasPage({
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {companies.map((c) => (
               <li key={c.id}>
-                <Link href={`/productos/${c.id}`} className="pixel-box flex h-full gap-3 bg-papel p-3">
+                <Link href={`/productos/${c.slug ?? c.id}`} className="pixel-box flex h-full gap-3 bg-papel p-3 transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5">
                   {c.photos[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={c.photos[0]} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
