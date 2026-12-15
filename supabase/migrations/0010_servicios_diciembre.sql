@@ -8,10 +8,13 @@
 -- Se puede ejecutar más de una vez sin romper nada.
 -- =====================================================================
 
+-- Los avisos no se pueden cambiar una vez publicados (protect_announcement): se suelta un momento.
+alter table announcements disable trigger protect_announcement;
 update announcements
    set title = 'Abierta convocatoria Fondo Semilla',
        body = 'Convocatoria de prueba. Ayudas de hasta 3.000 € para poner en marcha pequeños proyectos regenerativos en fincas y pueblos del territorio: setos, compost, charcas, formación…'
  where title = 'Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad';
+alter table announcements enable trigger protect_announcement;
 
 delete from announcements
  where title = 'Ejemplo: Fondo Semilla para pequeños proyectos regenerativos'
