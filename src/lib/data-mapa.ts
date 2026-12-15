@@ -185,7 +185,8 @@ export async function getMapItems(): Promise<MapItem[]> {
   ]);
   const out: MapItem[] = [];
   for (const p of points) {
-    if (!isMapKind(p.kind)) continue;
+    // Las empresas del mapa son las mismas que las de Empresas 4R (Miguel, 15-12): salen de allí, no de los puntos sueltos.
+    if (!isMapKind(p.kind) || p.kind === "empresa") continue;
     out.push(item(`p${p.id}`, p.kind, p.title, p.summary, p.lat, p.lng, `/mapa/punto/${p.id}`, {
       photo: p.photo_url, place: muniCoords(p.municipality_id)?.name ?? null,
     }));
@@ -209,6 +210,7 @@ export async function getMapItems(): Promise<MapItem[]> {
     }));
   }
   for (const c of companies) {
+    if (c.slug) continue; // las del mapa (data/mapa/empresas.json) ya van abajo, en su sitio exacto
     const m = muniCoords(c.municipality_id);
     if (!m) continue;
     const j = jitter(m.lat, m.lng, `c${c.id}`, 1.4);
@@ -222,7 +224,9 @@ export async function getMapItems(): Promise<MapItem[]> {
   for (const d of [...DESTACADOS_FIJOS, ...EMPRESAS_MAPA]) {
     if (d.lat == null || d.lon == null || !isMapKind(d.categoria)) continue;
     const m = muniCoords(d.municipio);
-    all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, d.enlace ?? "/mapa", {
+    // Las empresas asociadas llevan a su ficha de Empresas 4R
+    const href = EMPRESAS_MAPA.includes(d) ? `/productos/${d.id}` : d.enlace ?? "/mapa";
+    all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, href, {
       photo: d.foto, place: m?.name ?? null, sprite: d.sprite, cartel: d.cartel ?? null, verify: d.verificar_ubicacion,
     }));
   }

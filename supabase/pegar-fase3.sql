@@ -432,8 +432,7 @@ begin
     insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 1', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 0);
     insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 2', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 1);
     insert into machines (name, description, municipality_id, available, position) values ('Sembradora', 'Para sembrar cubiertas vegetales y cereal.', (select id from municipalities where id = null), true, 2);
-    insert into machines (name, description, municipality_id, available, position) values ('Tractor 1', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 3);
-    insert into machines (name, description, municipality_id, available, position) values ('Tractor 2', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 4);
+    insert into machines (name, description, municipality_id, available, position) values ('Esparcidora', 'Para esparcir compost y estiércol por la finca.', (select id from municipalities where id = null), true, 3);
   end if;
   if not exists (select 1 from projects) then
     insert into projects (title, summary, body, retornos, municipality_id, place, lat, lng, url, published, created_at) values ('Ejemplo: setos vivos en fincas de almendro', 'Plantación de setos de especies autóctonas en los lindes de fincas de almendro para dar refugio a polinizadores y frenar la erosión.', 'Proyecto ficticio de ejemplo. Varias fincas socias plantan setos con encina, coscoja, retama, romero y lavanda. Los setos sirven de refugio a abejas e insectos útiles, cortan el viento y sujetan el suelo.

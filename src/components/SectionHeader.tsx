@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationBell } from "./avisos/NotificationBell";
+import { HomeButton } from "./HomeButton";
 
 /**
  * Cabecera de las secciones: el verde de AlVelAl en degradado por escalones (pixel art),
- * burbuja de la sección, título, avisos e idioma. Al inicio se vuelve con el botón central
- * de la barra de abajo.
+ * burbuja de la sección, título, avisos, idioma y, arriba a la derecha, el botón de volver
+ * al inicio (a las esferas).
  */
 export function SectionHeader({ title, subtitle, bubble }: { title: string; subtitle?: string; bubble?: string }) {
   return (
@@ -16,6 +17,7 @@ export function SectionHeader({ title, subtitle, bubble }: { title: string; subt
           <Suspense>
             <LanguageSwitch />
           </Suspense>
+          <HomeButton />
         </div>
       </div>
       <div className="relative mx-auto flex max-w-3xl items-center gap-3 px-4 pb-6 pt-1">

@@ -95,8 +95,8 @@ export const MAP_KINDS: MapKind[] = [
     "A centre to learn about regenerative agriculture and AlVelAl's work up close.", "almendros"),
   // ---- Retorno social ----
   k("maquinaria", "social", "Banco de maquinaria compartida", "Shared machinery bank",
-    "Máquinas de AlVelAl que los socios pueden reservar: volteadoras de compost, sembradora y tractores.",
-    "AlVelAl machines members can book: compost turners, a seeder and tractors.", "baza"),
+    "Máquinas de AlVelAl que los socios pueden reservar: volteadoras de compost, sembradora y esparcidora.",
+    "AlVelAl machines members can book: compost turners, a seeder and a spreader.", "baza"),
   k("alianza_educacion", "social", "Alianza educación regenerativa", "Regenerative education alliance",
     "Red de centros educativos que llevan la regeneración del paisaje a las aulas.",
     "Network of schools bringing landscape regeneration into the classroom.", "guadix"),

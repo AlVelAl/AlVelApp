@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ARCHIVO PARA PEGAR EN SUPABASE (SQL Editor > New query > Run).
--- Contiene todo: estructura (0001 a 0009) y datos de ejemplo. Para un proyecto de Supabase nuevo.
+-- Contiene todo: estructura (0001 a 0010) y datos de ejemplo. Para un proyecto de Supabase nuevo.
 -- Se puede ejecutar más de una vez sin romper nada.
 -- Generado por scripts/generate-seed.ts: no editar a mano.
 -- =====================================================================
@@ -1550,8 +1550,7 @@ begin
     insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 1', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 0);
     insert into machines (name, description, municipality_id, available, position) values ('Volteadora de compost 2', 'Para voltear y airear las pilas de compost.', (select id from municipalities where id = null), true, 1);
     insert into machines (name, description, municipality_id, available, position) values ('Sembradora', 'Para sembrar cubiertas vegetales y cereal.', (select id from municipalities where id = null), true, 2);
-    insert into machines (name, description, municipality_id, available, position) values ('Tractor 1', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 3);
-    insert into machines (name, description, municipality_id, available, position) values ('Tractor 2', 'Tractor para mover los aperos del banco.', (select id from municipalities where id = null), true, 4);
+    insert into machines (name, description, municipality_id, available, position) values ('Esparcidora', 'Para esparcir compost y estiércol por la finca.', (select id from municipalities where id = null), true, 3);
   end if;
   if not exists (select 1 from projects) then
     insert into projects (title, summary, body, retornos, municipality_id, place, lat, lng, url, published, created_at) values ('Ejemplo: setos vivos en fincas de almendro', 'Plantación de setos de especies autóctonas en los lindes de fincas de almendro para dar refugio a polinizadores y frenar la erosión.', 'Proyecto ficticio de ejemplo. Varias fincas socias plantan setos con encina, coscoja, retama, romero y lavanda. Los setos sirven de refugio a abejas e insectos útiles, cortan el viento y sujetan el suelo.
@@ -2141,3 +2140,34 @@ do $$ begin
 end $$;
 
 delete from activity_log where actor_id is null and table_name in ('map_points', 'map_goals');
+
+-- =====================================================================
+-- Alvelapp · Cambios en Servicios (15-12-2026, pedidos por Miguel)
+-- 1. La convocatoria de prueba pasa a llamarse «Abierta convocatoria Fondo
+--    Semilla» y se quita la otra de ejemplo del Fondo Semilla (ya cerrada),
+--    para que no salgan dos iguales.
+-- 2. Banco de maquinaria: fuera los dos tractores y entra la esparcidora.
+--    Las reservas que tuvieran los tractores se quedan sin máquina (no se borran).
+-- Se puede ejecutar más de una vez sin romper nada.
+-- =====================================================================
+
+-- Los avisos no se pueden cambiar una vez publicados (protect_announcement): se suelta un momento.
+alter table announcements disable trigger protect_announcement;
+update announcements
+   set title = 'Abierta convocatoria Fondo Semilla',
+       body = 'Convocatoria de prueba. Ayudas de hasta 3.000 € para poner en marcha pequeños proyectos regenerativos en fincas y pueblos del territorio: setos, compost, charcas, formación…'
+ where title = 'Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad';
+alter table announcements enable trigger protect_announcement;
+
+delete from announcements
+ where title = 'Ejemplo: Fondo Semilla para pequeños proyectos regenerativos'
+   and exists (select 1 from announcements where title = 'Abierta convocatoria Fondo Semilla');
+
+delete from machines where name in ('Tractor 1', 'Tractor 2');
+
+insert into machines (name, description, available, position)
+select 'Esparcidora', 'Para esparcir compost y estiércol por la finca.', true, 3
+ where not exists (select 1 from machines where name = 'Esparcidora');
+
+-- Los cambios de datos de ejemplo no cuentan como actividad del equipo.
+delete from activity_log where actor_id is null and table_name in ('machines', 'announcements');
