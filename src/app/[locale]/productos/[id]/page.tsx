@@ -10,7 +10,7 @@ import { getCompany, getCompanyListings } from "@/lib/data-fase3";
 import { municipalityName } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
-  const c = await getCompany(Number((await params).id));
+  const c = await getCompany((await params).id);
   return c ? { title: c.name } : {};
 }
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function EmpresaPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const c = await getCompany(Number(id));
+  const c = await getCompany(id);
   if (!c || c.status !== "publicada") notFound();
   const [t, municipalities, categories, listings] = await Promise.all([
     getTranslations("empresas"),
@@ -74,10 +74,19 @@ export default async function EmpresaPage({ params }: { params: Promise<{ locale
               ))}
             </ul>
           ) : null}
-          {muni ? (
-            <p className="flex items-center gap-2 text-[16px]">
-              <PixelIcon name="pin" px={2} color="#3E5C2F" />
-              {muni}
+          {muni || c.mapKey ? (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px]">
+              {muni ? (
+                <span className="flex items-center gap-2">
+                  <PixelIcon name="pin" px={2} color="#3E5C2F" />
+                  {muni}
+                </span>
+              ) : null}
+              {c.mapKey ? (
+                <Link href={`/mapa?punto=${encodeURIComponent(c.mapKey)}`} className="pixel-box-sm bg-papel px-3 py-1 text-[15px] font-bold text-oliva transition-colors hover:bg-oliva-suave">
+                  {t("detail.seeOnMap")}
+                </Link>
+              ) : null}
             </p>
           ) : null}
         </section>

@@ -106,8 +106,8 @@
     "empty": "No hay anuncios con estos filtros.",
     "beFirst": "Sé el primero en publicar",
     "type": {
-      "busco": "Busco",
-      "ofrezco": "Ofrezco"
+      "busco": "Se busca",
+      "ofrezco": "Se ofrece"
     },
     "practices": {
       "ecologico": "Ecológico",
@@ -1180,6 +1180,7 @@
       "contact": "Contacto",
       "products": "Qué produce:",
       "listings": "Sus anuncios en el tablón",
+      "seeOnMap": "Ver en el mapa",
       "noListings": "Ahora mismo no tiene anuncios activos en el tablón.",
       "sealAlt": "Sello de agricultura ecorregenerativa"
     },

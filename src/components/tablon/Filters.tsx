@@ -1,11 +1,12 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import type { Category, Municipality } from "@/lib/types";
 import { loc } from "@/lib/format";
 import { PixelIcon } from "../pixel/PixelIcon";
+import { useFilterTransition } from "./FilterTransition";
 
 const field = "h-12 w-full rounded-xl border-[1.5px] border-linea bg-papel px-3 text-[16px] text-tinta";
 
@@ -16,19 +17,25 @@ export function Filters({ categories, municipalities }: { categories: Category[]
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [pending, start] = useTransition();
+  const [pending, start] = useFilterTransition();
+  // Lo pulsado se ve marcado al momento, aunque la lista tarde un poco en llegar.
+  const [shown, setShown] = useOptimistic(params.toString());
   const [q, setQ] = useState(params.get("q") ?? "");
   const [open, setOpen] = useState(Boolean(params.get("sub") || params.get("muni") || params.get("comarca")));
 
-  const get = (k: string) => params.get(k) ?? "";
+  const current = new URLSearchParams(shown);
+  const get = (k: string) => current.get(k) ?? "";
   function set(next: Record<string, string>) {
-    const p = new URLSearchParams(params.toString());
+    const p = new URLSearchParams(shown);
     for (const [k, v] of Object.entries(next)) {
       if (v) p.set(k, v);
       else p.delete(k);
     }
     const qs = p.toString();
-    start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+    start(() => {
+      setShown(qs);
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   }
 
   const tipo = get("tipo");
@@ -57,7 +64,7 @@ export function Filters({ categories, municipalities }: { categories: Category[]
           placeholder={t("searchPlaceholder")}
           className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"
         />
-        <button type="submit" className="h-9 rounded-lg bg-tinta px-3 font-bold text-[13px] text-crema">
+        <button type="submit" className="h-9 rounded-lg bg-tinta px-3 font-bold text-[13px] text-crema transition-[background-color,transform] duration-150 hover:bg-oliva active:scale-95">
           {t("go")}
         </button>
       </form>
@@ -72,8 +79,8 @@ export function Filters({ categories, municipalities }: { categories: Category[]
               type="button"
               aria-pressed={sel}
               onClick={() => set({ tipo: v })}
-              className="h-11 text-[15px] font-bold"
-              style={{ background: bg, color: sel ? "#F7F2E8" : "#26261F" }}
+              className={`h-11 text-[15px] font-bold transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${sel ? "" : "hover:bg-ocre-suave"}`}
+              style={{ background: sel ? bg : undefined, color: sel ? "#F7F2E8" : "#26261F" }}
             >
               {v ? tt(v) : t("all")}
             </button>
@@ -90,7 +97,7 @@ export function Filters({ categories, municipalities }: { categories: Category[]
               type="button"
               aria-pressed={sel}
               onClick={() => set({ cat: c.id, sub: "" })}
-              className={`pixel-box-sm h-10 shrink-0 px-3 text-[14px] font-bold ${sel ? "bg-ocre" : "bg-papel"}`}
+              className={`pixel-box-sm h-10 shrink-0 px-3 text-[14px] font-bold transition-[background-color,transform] duration-150 active:scale-95 ${sel ? "bg-ocre" : "bg-papel hover:bg-ocre-suave"}`}
             >
               {loc(c.name, locale)}
             </button>
@@ -122,7 +129,10 @@ export function Filters({ categories, municipalities }: { categories: Category[]
             type="button"
             onClick={() => {
               setQ("");
-              start(() => router.replace(pathname, { scroll: false }));
+              start(() => {
+                setShown("");
+                router.replace(pathname, { scroll: false });
+              });
             }}
             className="h-10 text-[15px] text-gris underline underline-offset-4"
           >

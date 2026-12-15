@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { HomeButton } from "@/components/HomeButton";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES, conV } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
@@ -331,6 +332,20 @@ export function MapaVivo({
     });
   };
 
+  // Desde la ficha de una empresa 4R («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
+  const irA = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (irA.current === undefined) irA.current = new URLSearchParams(window.location.search).get("punto");
+    const k = irA.current;
+    if (!k || !stage.current || stage.current.clientWidth !== size.w) return; // espera a tener medida la pantalla
+    irA.current = null;
+    const it = items.find((i) => i.key === k);
+    if (!it) return;
+    setSel({ t: "item", item: it });
+    focus(it.x, it.y);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h, fit, items]);
+
   const NAV = "calc(76px + env(safe-area-inset-bottom))";
   const retData = ret ? RETORNOS_DATA.find((r) => r.id === ret)! : null;
 
@@ -626,6 +641,7 @@ export function MapaVivo({
               style={{ background: GRUPO_COLOR.noticias, boxShadow: `0 0 0 2px ${INK}` }}>{news.length}</span>
           ) : null}
         </button>
+        <HomeButton variant="mapa" />
       </div>
 
       {/* Izquierda: zoom */}

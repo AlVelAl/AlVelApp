@@ -72,7 +72,7 @@ export default async function LocaleLayout({
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
           <DemoBanner />
-          <div className="pb-24">
+          <div>
             {children}
             <LegalFooter />
           </div>
