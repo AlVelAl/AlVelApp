@@ -13,6 +13,7 @@ import RESUMEN_COMARCAS from "@data/mapa/comarcas-resumen.json";
 import PARQUES from "@data/mapa/parques.geojson.json";
 import { demoMunicipalities } from "@/lib/demo/municipalities";
 import { HITOS_TERRITORIO, RUTAS_MAPA } from "@/lib/mapa/datos";
+import { COMARCA_EN, HITO_EN } from "@/lib/mapa/retornos";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "mapa" });
@@ -49,14 +50,14 @@ export default async function MapaPage({ params }: { params: Promise<{ locale: s
   const CEN = BORDES.centros as Record<string, number[]>;
   const comarcas: MapComarca[] = COMARCAS.comarcas.map((c) => {
     const ctr = CEN[c.id] ? { x: CEN[c.id][0], y: CEN[c.id][1] } : project(c.centro[0], c.centro[1]);
-    const resumen = (RESUMEN_COMARCAS.resumen as Record<string, string>)[c.id] ?? "";
+    const resumen = (lang === "en" ? COMARCA_EN[c.id] : null) ?? (RESUMEN_COMARCAS.resumen as Record<string, string>)[c.id] ?? "";
     return { id: c.id, name: c.nombre, x: r1(ctr.x), y: r1(ctr.y), municipios: c.municipios, resumen };
   });
   const borders = BORDES.lineas as unknown as [number, number][][];
   // Hitos del territorio, cárcavas del Geoparque y rutas animadas
   const muniName = (id: string | null) => MUNIS.find((m) => m.id === id)?.name ?? null;
   const landmarks: MapLandmark[] = HITOS_TERRITORIO.filter((h) => h.lat != null && h.lon != null && h.id !== "pico-de-la-sagra").map((h) => ({
-    key: h.id, name: h.nombre, about: h.descripcion, place: muniName(h.municipio), sprite: h.sprite!, ...project(h.lat!, h.lon!),
+    key: h.id, name: (lang === "en" ? HITO_EN[h.id]?.nombre : null) ?? h.nombre, about: (lang === "en" ? HITO_EN[h.id]?.descripcion : null) ?? h.descripcion, place: muniName(h.municipio), sprite: h.sprite!, ...project(h.lat!, h.lon!),
   }));
   const routes: MapRoute[] = RUTAS_MAPA.map((r) => ({
     id: r.id, kind: r.categoria, sprite: r.sprite, spriteLeft: r.sprite_izquierda, speed: r.velocidad_px_s,

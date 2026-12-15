@@ -1,0 +1,96 @@
+{
+  "_nota": "Textos del mapa en inglés. Las claves son los id de retornos.json, hitos_territorio.json y comarcas-resumen.json. Si falta una, sale el texto en español.",
+  "retornos": {
+    "natural": {
+      "nombre": "Natural",
+      "resumen": [
+        "The natural return is about bringing the landscape back to life: soil rich in organic matter that holds water, hedgerows and copses between the crops, and plants and wildlife coming back.",
+        "It is measured in trees planted, seeds sown, hectares under regenerative management and natural areas being restored, plus ponds and soil analyses."
+      ],
+      "indicadores": {
+        "arboles": { "nombre": "Native trees and plants planted", "unidad": "plants" },
+        "semillas": { "nombre": "Native seeds", "unidad": "seeds" },
+        "ha_manejo": { "nombre": "Hectares under improved management", "unidad": "ha" },
+        "ha_influencia": { "nombre": "Hectares positively influenced", "unidad": "ha" },
+        "ha_natural": { "nombre": "Hectares of natural area with action taken", "unidad": "ha" },
+        "balsas": { "nombre": "Biodiversity ponds", "unidad": "ponds" },
+        "suelos": { "nombre": "Soil analyses", "unidad": "analyses" }
+      }
+    },
+    "economico": {
+      "nombre": "Economic",
+      "resumen": [
+        "The economic return means that caring for the land also puts food on the table: farms and businesses in the territory that make a living from regenerative products and create jobs in the villages.",
+        "It counts member companies, those certified with the 4 Returns, eco-regenerative certification, agritourism and the investment that reaches the area."
+      ],
+      "indicadores": {
+        "empresas": { "nombre": "Member companies", "unidad": "companies" },
+        "empresas_4r": { "nombre": "4R certified companies", "unidad": "companies" },
+        "ecorregenerativa": { "nombre": "Companies with eco-regenerative certification", "unidad": "companies" },
+        "agroturismo": { "nombre": "Agritourism companies", "unidad": "companies" },
+        "casos_negocio": { "nombre": "Business cases supported", "unidad": "cases" },
+        "inversion": { "nombre": "Investment mobilised", "unidad": "€" }
+      }
+    },
+    "social": {
+      "nombre": "Social",
+      "resumen": [
+        "The social return is the community: farmers, herders and neighbours who learn together, share machinery and knowledge, and keep the villages alive.",
+        "It is measured in people taking part, farms supported, courses, machinery loans and funding obtained."
+      ],
+      "indicadores": {
+        "personas": { "nombre": "Members", "unidad": "people" },
+        "maquinaria": { "nombre": "Machinery bank users", "unidad": "users" },
+        "fondos": { "nombre": "People supported with funding", "unidad": "people" },
+        "evaluaciones": { "nombre": "4R assessments on farms", "unidad": "assessments" },
+        "explotaciones": { "nombre": "Farms", "unidad": "farms" },
+        "cursos": { "nombre": "Courses given", "unidad": "courses" }
+      }
+    },
+    "inspiracion": {
+      "nombre": "Inspiration",
+      "resumen": [
+        "The inspiration return is the pride of living here and the wish to look after the territory: people looking at the Altiplano with new eyes.",
+        "It is made up of the events, festivals and talks that bring people together and share what is being done, inside and outside the area."
+      ],
+      "indicadores": {
+        "eventos": { "nombre": "People involved in events", "unidad": "people" },
+        "festivales": { "nombre": "Festivals held", "unidad": "festivals" },
+        "coloquios": { "nombre": "Talks", "unidad": "talks" }
+      }
+    }
+  },
+  "hitos": {
+    "sabina-milenaria": {
+      "nombre": "Thousand-year-old juniper",
+      "descripcion": "Sabina Albar natural monument: a thousand-year-old Spanish juniper (Juniperus thurifera), the only one in the province of Almería, over 1,600 m up in the Sierra de María."
+    },
+    "santuario-del-saliente": {
+      "nombre": "Saliente Sanctuary",
+      "descripcion": "18th-century sanctuary of Our Lady of the Saliente, on top of Monte Roel (Sierra de las Estancias). Pilgrimage every 8 September."
+    },
+    "cueva-de-los-letreros": {
+      "nombre": "Cueva de los Letreros",
+      "descripcion": "Rock shelter with cave paintings, among them the Indalo."
+    },
+    "carcavas-del-geoparque": {
+      "nombre": "Granada Geopark badlands",
+      "descripcion": "UNESCO Global Geopark. Gullies and badlands carved by water in the Guadix-Baza basin, between Gorafe, Fonelas, Benalúa, Villanueva de las Torres, Freila, Benamaurel, Castilléjar and Galera."
+    },
+    "yacimientos-de-orce": {
+      "nombre": "Orce archaeological sites",
+      "descripcion": "Early Pleistocene sites of Venta Micena, among the oldest in Europe."
+    },
+    "pico-de-la-sagra": {
+      "nombre": "La Sagra peak",
+      "descripcion": "The roof of the Altiplano: 2,382 m."
+    }
+  },
+  "comarcas": {
+    "altiplanodegranada": "High land of cereals, almonds and hills, between Baza and Huéscar. Home to the Negratín reservoir, La Sagra, the Sierra de Castril and a large part of the Granada Geopark.",
+    "guadix": "Badlands, cave houses and fertile plains at the foot of Sierra Nevada. Guadix cathedral and the Gorafe dolmens are in this district, and it shares the Granada Geopark with the Altiplano.",
+    "losvelez": "Four villages between the Sierra de María and the Corneros valley, with the castle of Vélez Blanco and the Cueva de los Letreros, where the Indalo is painted.",
+    "altoalmanzora": "The Almanzora valley and the Sierra de los Filabres: small villages, almonds, olives and the marble tradition of Macael.",
+    "noroestedemurcia": "Caravaca de la Cruz, Moratalla and their mountains: pine forests, rivers that flow all year and orchards in the valleys."
+  }
+}

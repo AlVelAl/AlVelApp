@@ -1,17 +1,18 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { HomeButton } from "@/components/HomeButton";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES, conV } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA } from "./Vida";
 import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
-  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, RETORNOS_DATA, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
-  type Grupo, type Indicador, type RetornoId,
+  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, retornosData, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
+  type Grupo, type Indicador, type Lang, type RetornoId,
 } from "@/lib/mapa/retornos";
 
 const TILE_SET = new Set(MAP_TILES.list.split(","));
@@ -101,6 +102,10 @@ export function MapaVivo({
   places: MapPlace[];
 }) {
   const t = useTranslations("mapa");
+  const lang: Lang = useLocale() === "en" ? "en" : "es";
+  const RETORNOS_DATA = useMemo(() => retornosData(lang), [lang]);
+  const router = useRouter();
+  const pathname = usePathname();
   const stage = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ s: 0.5, x: 0, y: 0 });
   const [fit, setFit] = useState(0.5);
@@ -303,6 +308,14 @@ export function MapaVivo({
   // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
   const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, items.filter((i) => LEYENDA_ANIMADA[i.kind])
     .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, items]);
+  // Miguel (15-12): en el zoom intermedio, lo que de cerca sale con su cartel (fincas, empresas, cursos, puntos de
+  // la leyenda…) se ve ya como un cuadradito del color de su retorno; al acercarse sale entero
+  const cuadritos = useMemo(() => {
+    const enCelda = new Map(celdas.map((c) => [c.item.key, c]));
+    return visible
+      .filter((i) => grupoOf(i) !== "noticias" && i.kind !== "estraperlo" && !placedKeys.has(i.key))
+      .map((i) => { const c = enCelda.get(i.key); return { i, x: c ? c.cx : i.x, y: c ? c.cy : i.y }; });
+  }, [visible, celdas, placedKeys]);
   const celdasVida = useMemo(() => celdas.map((c) => ({ ...c, dim: focusGroup !== null && grupoOf(c.item) !== focusGroup })), [celdas, focusGroup]);
   const estraperlo = useMemo(() => ["Chirivel", "Oria", "Cúllar"].map((n) => towns.find((t) => t.name === n))
     .filter((t): t is MapTown => !!t).map((t) => [t.x, t.y] as [number, number]), [towns]);
@@ -501,9 +514,26 @@ export function MapaVivo({
                 // el nombre del hito de las cárcavas, pequeño, justo debajo de su icono (desde el zoom intermedio)
                 <span className="pointer-events-none absolute block" style={{ left: 0, top: -96 * p.sc + 6 / s }}>
                   <span className="px-font block -translate-x-1/2 whitespace-nowrap text-[13px] leading-none text-[#faf4e4] [text-shadow:1px_1px_0_#7a3f22,-1px_1px_0_#7a3f22,1px_-1px_0_#7a3f22,-1px_-1px_0_#7a3f22]"
-                    style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>Cárcavas del Geoparque</span>
+                    style={{ transform: `scale(${1 / s})`, transformOrigin: "top center" }}>{t("geoparkLabel")}</span>
                 </span>
               ) : null}
+            </span>
+          );
+        }) : null}
+
+        {/* Zoom intermedio: los puntos menores, como cuadraditos del color de su retorno; al pulsar, se acerca */}
+        {zl === 1 ? cuadritos.map(({ i, x, y }) => {
+          const g = grupoOf(i);
+          if (focusGroup !== null && g !== focusGroup) return null;
+          return (
+            <span key={`q:${i.key}`} className="absolute" style={{ left: x, top: y, zIndex: 15 }}>
+              <button type="button" data-nodrag aria-label={t("smallPoint", { kind: kinds[i.kind]?.name ?? "" })}
+                title={kinds[i.kind]?.name}
+                onClick={() => { setSel(null); const z = Z2 * 1.15; setView(clamp({ s: z, x: size.w / 2 - x * z, y: size.h / 2 - y * z })); }}
+                className="absolute block p-[3px]" style={{ left: 0, top: 0, transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>
+                <span className="block h-[9px] w-[9px] transition-transform hover:scale-125"
+                  style={{ background: GRUPO_COLOR[g], boxShadow: `0 0 0 1.5px ${INK}, 0 0 0 3px rgb(250 244 228 / 0.85)` }} />
+              </button>
             </span>
           );
         }) : null}
@@ -582,15 +612,22 @@ export function MapaVivo({
       {/* ===== Barra de arriba: título · cuatro retornos · noticias ===== */}
       <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
         <div className="hidden shrink-0 flex-col items-center gap-1 md:flex">
-          <h1 className="px-panel px-font flex items-center gap-2 px-3 py-1.5 text-[22px] leading-none" aria-label={title}>
-            <span aria-hidden>Territorio</span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="" width={93} height={36} className="block h-[34px] w-auto" aria-hidden />
-          </h1>
+          <div className="flex items-stretch gap-1.5">
+            <h1 className="px-panel px-font flex items-center gap-2 px-3 py-1.5 text-[22px] leading-none" aria-label={title}>
+              <span aria-hidden>{t("territory")}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO} alt="" width={93} height={36} className="block h-[34px] w-auto" aria-hidden />
+            </h1>
+            <CambiaIdioma lang={lang} onClick={() => router.replace(pathname, { locale: lang === "es" ? "en" : "es" })} />
+          </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={BRUJULA} alt={t("north")} title={t("north")} width={22} height={30} className="px-img pixelated block h-[60px] w-[44px]" />
         </div>
         <h1 className="sr-only md:hidden">{title}</h1>
+        {/* en móvil no cabe el título: el botón de idioma va solo, arriba a la izquierda */}
+        <span className="shrink-0 md:hidden">
+          <CambiaIdioma lang={lang} onClick={() => router.replace(pathname, { locale: lang === "es" ? "en" : "es" })} />
+        </span>
         <div className="mx-auto flex min-w-0 items-start gap-1 sm:gap-2" role="group" aria-label={t("returns")}>
           {RETORNOS.map((r) => {
             const d = RETORNOS_DATA.find((x) => x.id === r)!;
@@ -603,7 +640,7 @@ export function MapaVivo({
               <button type="button" onClick={() => pickRet(r)} aria-pressed={on}
                 onMouseEnter={() => setHoverRet(r)} onMouseLeave={() => setHoverRet((h) => (h === r ? null : h))}
                 onFocus={() => setHoverRet(r)} onBlur={() => setHoverRet((h) => (h === r ? null : h))}
-                aria-label={`${t("returnName", { r: d.nombre })}: ${dest.nombre}, ${cifra(ha.valor, dest.unidad)} / ${cifra(ha.meta, dest.unidad)}`}
+                aria-label={`${t("returnName", { r: d.nombre })}: ${dest.nombre}, ${cifra(ha.valor, dest.unidad, lang)} / ${cifra(ha.meta, dest.unidad, lang)}`}
                 className="flex flex-col items-center gap-1 sm:flex-row sm:gap-1.5">
                 <span className={`block shrink-0 transition-transform ${on ? "-translate-y-0.5" : ""}`}
                   style={{ filter: ret && !on ? "grayscale(0.6) opacity(0.7)" : undefined }}>
@@ -618,7 +655,7 @@ export function MapaVivo({
                   <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: GRUPO_COLOR[r] }}>{t("returnName", { r: d.nombre })}</span>
                   <span className="mt-0.5 block text-[13px] font-bold leading-tight">{dest.nombre}</span>
                   <span className="px-font mt-1 block text-[18px] leading-none">
-                    {cifra(ha.valor, dest.unidad)} <span className="text-[14px] opacity-60">/ {cifra(ha.meta, dest.unidad)} {dest.unidad !== "€" ? dest.unidad : ""}</span>
+                    {cifra(ha.valor, dest.unidad, lang)} <span className="text-[14px] opacity-60">/ {cifra(ha.meta, dest.unidad, lang)} {dest.unidad !== "€" ? dest.unidad : ""}</span>
                   </span>
                   <PixelBar value={ha.p} color={GRUPO_COLOR[r]} segs={14} h={8} className="mt-1.5 w-full" />
                 </span>
@@ -696,7 +733,7 @@ export function MapaVivo({
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setTab("objetivos")} className="px-btn px-font h-8 px-3 text-[15px] leading-none">{t("seeGoals")}</button>
                 <Link href="/colabora" className="px-btn px-font flex h-8 items-center px-3 text-[15px] leading-none text-[#faf4e4]"
-                  style={{ background: GRUPO_COLOR[retData.id] }}>Colabora</Link>
+                  style={{ background: GRUPO_COLOR[retData.id] }}>{t("collaborate")}</Link>
               </div>
             </div>
           ) : tab === "objetivos" ? (
@@ -708,7 +745,7 @@ export function MapaVivo({
             </div>
           ) : (
             <div className="flex flex-col gap-2 px-3 py-3">
-              <p className="text-[12px] leading-snug opacity-80">{solo ? "Solo se ven los de esta fila. Púlsala otra vez para ver todos." : "Pulsa una fila para ver en el mapa solo esos puntos."}</p>
+              <p className="text-[12px] leading-snug opacity-80">{solo ? t("soloOn") : t("soloHint")}</p>
               <ul className="flex flex-col gap-1.5">
                 {CATEGORIAS.filter((c) => c.retorno === retData.id).map((c) => {
                   const elegida = solo === c.id;
@@ -720,7 +757,7 @@ export function MapaVivo({
                         style={elegida ? { background: GRUPO_COLOR[retData.id], color: "#faf4e4", boxShadow: `0 0 0 2px ${INK}` } : undefined}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={cartelSinPoste(c.id)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px] shrink-0" style={{ opacity: on ? 1 : 0.4 }} />
-                        <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{c.nombre}</span>
+                        <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{lang === "en" ? kinds[c.id]?.name ?? c.nombre : c.nombre}</span>
                         <span className="px-font text-[15px] leading-none">{kindCount[c.id] ?? 0}</span>
                       </button>
                     </li>
@@ -754,7 +791,7 @@ export function MapaVivo({
                       <span className="flex flex-col">
                         <span className="text-[14px] font-bold leading-snug">{n.title}</span>
                         <span className="text-[12px] opacity-75">
-                          {[kinds[n.kind]?.name, n.place, n.until ? t("until", { date: new Date(n.until).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) }) : null].filter(Boolean).join(" · ")}
+                          {[kinds[n.kind]?.name, n.place, n.until ? t("until", { date: new Date(n.until).toLocaleDateString(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short" }) }) : null].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </button>
@@ -800,6 +837,19 @@ export function MapaVivo({
   );
 }
 
+/** Botón para pasar el mapa a inglés o a español (Miguel, 15-12: junto a «Territorio AlVelAl»). */
+function CambiaIdioma({ lang, onClick }: { lang: Lang; onClick: () => void }) {
+  const t = useTranslations("mapa");
+  const next = lang === "es" ? "EN" : "ES";
+  return (
+    <button type="button" onClick={onClick} lang={lang === "es" ? "en" : "es"} aria-label={t("switchLanguage")} title={t("switchLanguage")}
+      className="px-btn px-font flex h-10 min-w-10 items-center justify-center gap-1 px-2 text-[16px] leading-none md:h-auto">
+      <PixelIcon name="globe" px={2} />
+      {next}
+    </button>
+  );
+}
+
 /** Panel lateral con cabecera del color del grupo. En móvil sale desde abajo. */
 function Panel({ mobile, bottom, color, head, onClose, children }: {
   mobile: boolean; bottom: string; color: string; head: React.ReactNode; onClose: () => void; children: React.ReactNode;
@@ -838,17 +888,16 @@ function Objetivo({ ind, color }: { ind: Indicador; color: string }) {
 /** Valor / meta del hito actual, con su barra. */
 function MetaActual({ ind, color, big }: { ind: Indicador; color: string; big?: boolean }) {
   const t = useTranslations("mapa");
+  const lang: Lang = useLocale() === "en" ? "en" : "es";
   if (ind.valor == null) return <span className="px-font text-[16px] leading-none opacity-50">{t("toFill")}</span>;
   const ha = hitoActual(ind);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
         <span className={`px-font leading-none ${big ? "text-[22px]" : "text-[17px]"}`}>
-          {cifra(ha.valor, ind.unidad)} <span className={`${big ? "text-[16px]" : "text-[13px]"} opacity-60`}>/ {cifra(ha.meta, ind.unidad)}</span>
+          {cifra(ha.valor, ind.unidad, lang)} <span className={`${big ? "text-[16px]" : "text-[13px]"} opacity-60`}>/ {cifra(ha.meta, ind.unidad, lang)}</span>
         </span>
-        <span className="shrink-0 text-[11px] font-bold opacity-70">
-          {ha.hecho ? t("goalDone") : t("milestoneN", { n: ha.n, total: ha.total })}
-        </span>
+        {ha.hecho ? <span className="shrink-0 text-[11px] font-bold opacity-70">{t("goalDone")}</span> : null}
       </div>
       <PixelBar value={ha.p} color={color} segs={big ? 18 : 20} h={big ? 12 : 9} className="w-full" />
     </div>
