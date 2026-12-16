@@ -113,7 +113,7 @@ function pintaTapado(dst: CanvasRenderingContext2D, im: CanvasImageSource, sx: n
   return ok;
 }
 
-export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celdas }: {
+export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, globoRuta, lider: liderOut, celdas }: {
   view: { current: View };
   /** Puntos de la leyenda pintados en su casilla con su baldosa animada (solo de cerca). */
   celdas?: Celda[];
@@ -121,6 +121,10 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
   estraperlo?: [number, number][];
   /** El único icono de la ruta: se mueve encima de quien va en cabeza. */
   iconoRuta?: { current: HTMLElement | null };
+  /** El globo de información de la ruta, si está abierto: va con el icono. */
+  globoRuta?: { current: HTMLElement | null };
+  /** Dónde va quien encabeza la fila (píxeles del mapa), para que la cámara pueda seguirla. */
+  lider?: { current: { x: number; y: number } | null };
   size: { w: number; h: number };
   /** Dibujos de proyectos e hitos ya colocados en su casilla (píxel de arriba a la izquierda). */
   fijos: Fijo[];
@@ -615,12 +619,16 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, celd
           const mx = Math.round(c.x - w / 2), my = Math.round(c.y - h + 2);
           draws.push({ d, y: c.y, f: () => pintaTapado(ctx, im, fr * a.frame_w, 0, a.frame_w, a.frame_h, mx, my, ESC, d, tapa) });
         }
-        if (icono) {
+        if (liderOut) liderOut.current = lider;
+        const globo = globoRuta?.current;
+        const pon = (el: HTMLElement) => {
           if (lider && zlNow >= 1) {
-            icono.style.display = "block";
-            icono.style.transform = `translate(${Math.round(v.x + lider.x * v.s)}px, ${Math.round(v.y + (lider.y - 70) * v.s)}px)`;
-          } else icono.style.display = "none";
-        }
+            el.style.display = "block";
+            el.style.transform = `translate(${Math.round(v.x + lider.x * v.s)}px, ${Math.round(v.y + (lider.y - 70) * v.s)}px)`;
+          } else el.style.display = "none";
+        };
+        if (icono) pon(icono);
+        if (globo) pon(globo);
       } else if (icono) icono.style.display = "none";
       draws.sort((a, b) => a.d - b.d || a.y - b.y);
       for (const d of draws) d.f();
