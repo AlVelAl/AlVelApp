@@ -751,17 +751,23 @@ def main(src, out_dir, proj_path):
                     L[i, j] = lt
     # que la montaña de delante no tape el pueblo: el terreno de delante baja hasta la altura del pueblo
     # y se va levantando poco a poco al alejarse
+    # Miguel (16-12): antes el recorte acababa en seco en un cuadrado de 6 km y, junto a las sierras, dejaba «bocados»
+    # (paredes rectas que no son del relieve). Ahora el tope sube cada vez más deprisa al alejarse y de lado, así que
+    # se junta solo con el terreno, sin cortes
     for art, i0, j0, na, nb, _ in objs:
-        lt = int(L[i0, j0]); D = 6 * K
+        lt = int(L[i0, j0]); D = 10 * K
         i1, j1 = i0 + na - 1, j0 + nb - 1
-        for i in range(max(0, i0 - D), min(NI, i1 + D + 1)):
-            for j in range(max(0, j0 - D), min(NJ, j1 + D + 1)):
-                if occ[i, j] or not (i > i1 or j > j1):
-                    continue
-                di = max(0, i0 - i, i - i1); dj = max(0, j0 - j, j - j1)
-                # Miguel (14-12): que el terreno de delante no tape las casas del borde: la primera casilla, como mucho
-                # a la altura del pueblo, y luego sube de escalón en escalón
-                L[i, j] = min(L[i, j], lt + max(0, max(di, dj) - 1))
+        a0, a1, b0, b1 = max(0, i0 - D), min(NI, i1 + D + 1), max(0, j0 - D), min(NJ, j1 + D + 1)
+        si, sj = np.mgrid[a0:a1, b0:b1]
+        delante = (si > i1) | (sj > j1)
+        dfr = np.maximum(np.maximum(si - i1, 0), np.maximum(sj - j1, 0))       # cuánto por delante
+        dlado = np.maximum(np.maximum(i0 - si, 0), np.maximum(j0 - sj, 0))     # cuánto se aparta hacia los lados
+        dd = np.maximum(dfr, dlado)
+        # Miguel (14-12): la primera casilla, como mucho a la altura del pueblo, y luego sube de escalón en escalón
+        tope = lt + np.maximum(0, dfr - 1) + 3 * dlado + np.maximum(0, dd - 2 * K) ** 2 // 4
+        m = delante & ~(occ[a0:a1, b0:b1] > 0)
+        sub = L[a0:a1, b0:b1]
+        sub[m] = np.minimum(sub[m], tope[m])
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
     # una carretera recta puede cruzar un río por un puente; si gira encima del agua, no
     puente_ok = river & np.isin(conn_c, [3, 12])

@@ -358,13 +358,16 @@ export function MapaVivo({
       const pl = zl >= 1 ? placed.find((p) => (sel.t === "item" ? p.item?.key : p.lm?.key) === key) : undefined;
       if (pl) return { x: pl.cx, y: pl.cy - 96 * pl.sc, h: kHito };
       if (sel.t === "landmark") return { x: sel.l.x, y: sel.l.y, h: 10 };
+      // zoom intermedio: el cuadradito (Miguel, 16-12: al pulsarlo sale su información)
+      const q = zl === 1 ? cuadritos.find((c) => c.i.key === key) : undefined;
+      if (q) return { x: q.x, y: q.y, h: 10 };
       const ce = zl === 2 ? celdas.find((c) => c.item.key === key) : undefined;
       if (ce) return { x: ce.cx, y: ce.my + 8, h: 25 };
       return { x: sel.item.x, y: sel.item.y, h: kCartel + (grupoOf(sel.item) === "noticias" ? 21 : 0) };
     }
     if (sel.t === "avatar") return { x: sel.a.x, y: sel.a.y, h: 30 };
     return { x: sel.p.x, y: sel.p.y, h: 12 };
-  }, [sel, s, zl, placed, celdas]);
+  }, [sel, s, zl, placed, celdas, cuadritos]);
   const mobile = size.w < 640;
   // la ruta del Estraperlo: el globo va encima de quien encabeza la fila y se mueve con ella (lo mueve Vida)
   const globoRuta = useRef<HTMLDivElement>(null);
@@ -574,9 +577,9 @@ export function MapaVivo({
           if (focusGroup !== null && g !== focusGroup) return null;
           return (
             <span key={`q:${i.key}`} className="absolute" style={{ left: x, top: y, zIndex: 15 }}>
-              <button type="button" data-nodrag aria-label={t("smallPoint", { kind: kinds[i.kind]?.name ?? "" })}
+              <button type="button" data-nodrag aria-label={`${kinds[i.kind]?.name ?? ""}: ${i.title}`}
                 title={kinds[i.kind]?.name}
-                onClick={() => { setSel(null); const z = Z2 * 1.15; setView(clamp({ s: z, x: size.w / 2 - x * z, y: size.h / 2 - y * z })); }}
+                onClick={() => setSel({ t: "item", item: i })}
                 className="absolute block p-[3px]" style={{ left: 0, top: 0, transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>
                 <span className="block h-[9px] w-[9px] transition-transform hover:scale-125"
                   style={{ background: GRUPO_COLOR[g], boxShadow: `0 0 0 1.5px ${INK}, 0 0 0 3px rgb(250 244 228 / 0.85)` }} />
