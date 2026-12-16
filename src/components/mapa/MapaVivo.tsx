@@ -230,6 +230,18 @@ export function MapaVivo({
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
+  // Miguel (16-12): la ficha de la comarca se cierra al tocar en cualquier otro sitio (mapa, botones o paneles)
+  useEffect(() => {
+    if (!comarcaSel) return;
+    const cierra = (e: PointerEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("[data-ficha-comarca]") || el.closest("[data-nombre-comarca]")) return;
+      setComarcaSel(null);
+    };
+    document.addEventListener("pointerdown", cierra, true);
+    return () => document.removeEventListener("pointerdown", cierra, true);
+  }, [comarcaSel]);
+
   // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
   void avatars;
 
@@ -450,7 +462,7 @@ export function MapaVivo({
         const abajo = sy + 22 + H < size.h - 90;
         const top = abajo ? sy + 22 : Math.max(8, sy - 22 - H);
         return (
-          <span data-nodrag className="mapa-ui px-panel absolute z-[85] block p-3 text-left" style={{ left, top, width: W }}>
+          <span data-nodrag data-ficha-comarca className="mapa-ui px-panel absolute z-[85] block p-3 text-left" style={{ left, top, width: W }}>
             <span className="px-font block text-[18px] leading-none">{c.name}</span>
             <span className="mt-1 block text-[12px] font-bold opacity-70">{t("comarcaMunis", { n: c.municipios })}</span>
             <span className="mt-2 block text-[13px] leading-snug">{c.resumen}</span>
@@ -481,7 +493,7 @@ export function MapaVivo({
         {zl === 0 ? comarcas.map((c) => (
           <span key={c.id} className="absolute" style={{ left: c.x, top: c.y, zIndex: comarcaSel === c.id ? 60 : 20 }}>
             <span className="absolute block" style={{ transform: `scale(${1 / s})`, transformOrigin: "0 0" }}>
-              <button type="button" data-nodrag onClick={() => setComarcaSel((cur) => (cur === c.id ? null : c.id))}
+              <button type="button" data-nodrag data-nombre-comarca onClick={() => setComarcaSel((cur) => (cur === c.id ? null : c.id))}
                 aria-expanded={comarcaSel === c.id}
                 className="px-font block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] hover:text-[#8c4c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]">
                 {c.name}
