@@ -4,10 +4,12 @@ import type { Company, Machine, Project } from "../types";
 // Todos empiezan por «Ejemplo» para que se distingan de los reales.
 
 export const demoMachines: Omit<Machine, "id">[] = [
-  { name: "Volteadora de compost 1", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 0 },
-  { name: "Volteadora de compost 2", description: "Para voltear y airear las pilas de compost.", municipality_id: null, available: true, position: 1 },
-  { name: "Sembradora", description: "Para sembrar cubiertas vegetales y cereal.", municipality_id: null, available: true, position: 2 },
-  { name: "Esparcidora", description: "Para esparcir compost y estiércol por la finca.", municipality_id: null, available: true, position: 3 },
+  { name: "Esparcidor de estiércol con sónar de gran capacidad", description: "Esparce estiércol y compost; el sónar ajusta la dosis. Gran capacidad.", municipality_id: null, available: true, position: 0 },
+  { name: "Pala autocargable – Rejón", description: "Pala que se carga sola, con rejón para mover pacas y fardos.", municipality_id: null, available: true, position: 1 },
+  { name: "Pala autocargable – Disco esparcidor", description: "Pala que se carga sola, con disco para esparcir compost y enmiendas.", municipality_id: null, available: true, position: 2 },
+  { name: "Trituradora", description: "Tritura restos de poda y de cubierta vegetal para devolverlos al suelo.", municipality_id: null, available: true, position: 3 },
+  { name: "Desbrozadora 2100", description: "Desbrozadora de 2,10 m de ancho para cubiertas y lindes.", municipality_id: null, available: true, position: 4 },
+  { name: "Desbrozadora 2300", description: "Desbrozadora de 2,30 m de ancho para cubiertas y lindes.", municipality_id: null, available: true, position: 5 },
 ];
 
 type DemoProject = Omit<Project, "id" | "created_at" | "photos"> & { daysAgo: number };

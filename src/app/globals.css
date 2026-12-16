@@ -280,19 +280,45 @@ body {
   animation: barra-carga 0.9s ease-in-out infinite;
 }
 
-/* Carteles de las salidas del territorio (Miguel, 16-12): etiqueta de carretera en pixel, encima del relieve blanco.
-   Medidas que usa scripts/art/mapa_voxel.py para colocarlos (CARTEL_PX_LETRA, CARTEL_ALTO). */
+/* Carteles de las salidas del territorio (Miguel, 16-12): pequeños y discretos, poco contraste y sin marco fuerte. */
 .mapa-ui .cartel-salida {
-  font-size: 12px;
-  line-height: 14px;
-  font-weight: 700;
-  padding: 3px 7px;
-  color: #8c2c22;
-  background: #faf4e4;
-  box-shadow: 0 -2px 0 0 #8c2c22, 0 2px 0 0 #8c2c22, -2px 0 0 0 #8c2c22, 2px 0 0 0 #8c2c22, 2px 4px 0 0 rgb(60 42 32 / 0.25);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 600;
+  padding: 1px 4px;
+  color: #7a6450;
+  background: rgb(250 244 228 / 0.85);
+  box-shadow: 0 0 0 1px rgb(122 100 80 / 0.35);
 }
 .mapa-ui .cartel-salida.autovia {
-  color: #faf4e4;
-  background: #2f5c9c;
-  box-shadow: 0 -2px 0 0 #faf4e4, 0 2px 0 0 #faf4e4, -2px 0 0 0 #faf4e4, 2px 0 0 0 #faf4e4, 2px 4px 0 0 rgb(60 42 32 / 0.25);
+  color: #4a6a94;
+  box-shadow: 0 0 0 1px rgb(74 106 148 / 0.4);
+}
+
+/* Resaltado de lo elegido en el mapa (Miguel, 16-12): se ve a cualquier zoom, por encima de todo */
+.mapa-ui .resalte-hito {
+  width: 0; height: 0;
+}
+.mapa-ui .resalte-hito::before {
+  content: "";
+  position: absolute;
+  left: -14px; top: -14px; width: 28px; height: 28px;
+  border-radius: 9999px;
+  border: 3px solid #fff3b0;
+  box-shadow: 0 0 0 2px rgb(92 60 44 / 0.8), 0 0 14px 6px rgb(255 236 150 / 0.85);
+  animation: resalte-latido 1.4s ease-in-out infinite;
+}
+@keyframes resalte-latido {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.75; }
+}
+/* el trazado entero de una línea de tren o vía verde elegida: un brillo suave que late */
+.mapa-ui .resalte-linea { animation: resalte-linea 1.8s ease-in-out infinite; }
+@keyframes resalte-linea {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-ui .resalte-hito::before { animation: none; }
+  .mapa-ui .resalte-linea { animation: none; }
 }

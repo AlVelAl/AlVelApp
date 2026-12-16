@@ -36,7 +36,7 @@ TILE = 512
 OV = 16
 MARGEN_KM = 14.0              # borde blanco/mar alrededor (para poder alejar más)
 PLANO_JSON = os.path.join(HERE, "..", "..", "data", "mapa", "plano_carreteras.json")
-PROL = 4                      # casillas que la vía sigue fuera del territorio, desvaneciéndose
+PROL = 1                      # (Miguel, 16-12: la vía acaba en el borde) solo para saber dónde va el cartel
 MOLINOS_JSON = os.path.join(HERE, "..", "..", "data", "mapa", "molinos.json")
 
 OUT, AGUA, ROCA, NIEVE, BOSQUE, MATORRAL, CARCAVA, ARIDO, CULTIVO, DEHESA, PUEBLO, RIBERA, POLIGONO, RIO, CARRETERA, RAMBLA = range(16)
@@ -532,7 +532,7 @@ def main(src, out_dir, proj_path):
     salidas = {txt: (int(a_), int(b_)) for txt, (a_, b_) in plano["salidas"].items()}
     log("carreteras del plano", len(plano_bits), "casillas,", int(rotonda.sum()), "rotondas,", len(salidas), "salidas")
     # Salidas del territorio: la vía sigue recta hacia fuera (por el lado más corto, mejor sin girar) hasta salir del
-    # territorio; fuera, PROL casillas más que se van desvaneciendo sobre el relieve blanco, y al final, su cartel.
+    # territorio; ahí acaba (Miguel, 16-12: nada de vías por fuera) y, pegado al final, su cartel.
     D4 = {1: (-1, 0), 2: (1, 0), 4: (0, -1), 8: (0, 1)}
     OPP4 = {1: 2, 2: 1, 4: 8, 8: 4}
     prolongas = []           # (texto, clase, bit hacia fuera, casillas de fuera)
@@ -700,6 +700,51 @@ def main(src, out_dir, proj_path):
         sub = L[a0:a1, b0:b1]
         sub[m] = np.minimum(sub[m], tope[m])
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
+    # Miguel (16-12, v3): el Segura cruza la pieza de Calasparra a lo largo de su fila de delante (i = i0+na-1): entra por
+    # la esquina de abajo y sale por la de la derecha. Fuera del bloque, el río del mapa llega a esas dos esquinas y
+    # sigue hasta su cauce; ningún otro tramo de río toca el bloque.
+    for art, i0, j0, na, nb, lbl in objs:
+        if art != "calasparra":
+            continue
+        fi = i0 + na - 1
+        bloque = np.zeros((NI, NJ), bool); bloque[i0:i0 + na, j0:j0 + nb] = True
+        cerca = ndimage.binary_dilation(bloque, iterations=2)
+        river &= ~cerca; conn_r[cerca] = 0
+        lejos = ndimage.binary_dilation(bloque, iterations=10) & ~cerca & river
+        # que solo cuenten los cauces largos (el Segura), no un hilo suelto
+        lab_, nl_ = ndimage.label(river, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]])
+        tam_ = np.bincount(lab_.ravel())
+        lejos &= tam_[lab_] >= 15
+        borde1 = ndimage.binary_dilation(bloque, iterations=1)
+        usado = np.zeros((NI, NJ), bool)
+        from collections import deque
+        for (ei, ej), bt in (((fi, j0 + nb), 4), ((fi, j0 - 1), 8)):
+            # el río pegado a la esquina, mirando al bloque, a la altura del pueblo (sin escalón con el agua de la pieza)
+            conn_r[ei, ej] |= bt; river[ei, ej] = True; L[ei, ej] = L[i0, j0]
+            # el camino más corto, por fuera del bloque, hasta el cauce que queda más allá
+            prev_ = {(ei, ej): None}; dq_ = deque([(ei, ej)]); fin_ = None
+            while dq_:
+                c_ = dq_.popleft()
+                if lejos[c_] and not usado[c_]:
+                    fin_ = c_; break
+                for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    n_ = (c_[0] + di, c_[1] + dj)
+                    if n_ in prev_ or not (0 <= n_[0] < NI and 0 <= n_[1] < NJ) or occ[n_] or (borde1[n_] and n_ != (ei, ej)):
+                        continue
+                    prev_[n_] = c_; dq_.append(n_)
+            if fin_ is None:
+                log("calasparra: sin cauce para la esquina", (ei, ej)); continue
+            # si un cauce le sirve a una esquina, no le sirve a la otra
+            usado |= (lab_ == lab_[fin_]) & lejos if (lab_ == lab_[fin_]).sum() < 40 else np.zeros_like(usado)
+            ruta_ = [fin_]
+            while prev_[ruta_[-1]] is not None:
+                ruta_.append(prev_[ruta_[-1]])
+            for a_, b_ in zip(ruta_[:-1], ruta_[1:]):
+                d_ = (b_[0] - a_[0], b_[1] - a_[1])
+                bt_ = {(-1, 0): 1, (1, 0): 2, (0, -1): 4, (0, 1): 8}[d_]
+                conn_r[a_] |= bt_; conn_r[b_] |= {1: 2, 2: 1, 4: 8, 8: 4}[bt_]
+                river[a_] = river[b_] = True
+            log("calasparra: río a la esquina", (ei, ej), "con", len(ruta_) - 1, "casillas desde", fin_)
     # rotondas y clase de cada tramo, tal cual vienen en el plano (ya no se «ordena» la red: ni se quitan ramales ni se
     # funden paralelas, porque el plano ya está limpio)
     # Ninguna vía acaba en una casilla sin pueblo, rotonda, cruce o salida. Donde el plano termina a una o dos casillas de
@@ -752,6 +797,124 @@ def main(src, out_dir, proj_path):
     glorieta = rotonda & (conn_c > 0)
     road_local = road_cls == 1
 
+    # --- tren y vías verdes (Miguel, 16-12, v4): data/mapa/plano_tren.json, en la misma rejilla que el plano de
+    # carreteras. Tienen preferencia sobre los cultivos, pero no sobre pueblos ni carreteras (con ellas solo se cruzan,
+    # en perpendicular, donde el plano lo dice). Si una casilla cae en un pueblo, el trazado se desvía lo mínimo.
+    from collections import deque
+    TREN = json.load(open(os.path.join(HERE, "..", "..", "data", "mapa", "plano_tren.json")))["lineas"]
+    tren_m = np.zeros((NI, NJ), bool)
+    tren_pz = {}                  # casilla → pieza (vía, cruce o estación antigua)
+    tren_anim = {}                # casilla → baldosa animada (estación en servicio)
+    tren_out = {}
+    D4B = {(-1, 0): 1, (1, 0): 2, (0, -1): 4, (0, 1): 8}
+    for clave_l, lin in TREN.items():
+        cls_l = lin["clase"]
+        cel = [(int(c[0]), int(c[1])) for c in lin["celdas"]]
+        cruce = {(int(c[0]), int(c[1])): (c[4], c[5]) for c in lin["celdas"] if len(c) >= 6}
+        def malo(c_):
+            return bool(occ[c_] or lake[c_] or (conn_c[c_] and c_ not in cruce) or tren_m[c_])
+        # tramos que chocan → rodeo por las casillas libres más cercanas
+        k_ = 0; nuevo = []
+        while k_ < len(cel):
+            if not malo(cel[k_]):
+                nuevo.append(cel[k_]); k_ += 1; continue
+            a_ = k_
+            while k_ < len(cel) and malo(cel[k_]):
+                k_ += 1
+            ini = nuevo[-1] if nuevo else None
+            fin = cel[k_] if k_ < len(cel) else None
+            if ini is None or fin is None:
+                log("tren:", clave_l, "tramo del borde que choca, se quita", cel[a_:k_][:3]); continue
+            # el rodeo puede cruzar una carretera recta, en perpendicular (salta su casilla y sigue recto)
+            prev_ = {ini: None}; dq_ = deque([ini]); salto_ = {}
+            while dq_:
+                c_ = dq_.popleft()
+                if c_ == fin:
+                    break
+                for d_ in D4B:
+                    n_ = (c_[0] + d_[0], c_[1] + d_[1])
+                    if n_ in prev_ or not (0 <= n_[0] < NI and 0 <= n_[1] < NJ) or abs(n_[0] - ini[0]) + abs(n_[1] - ini[1]) > 60:
+                        continue
+                    if n_ != fin and conn_c[n_] and not occ[n_] and not tren_m[n_] and not glorieta[n_]:
+                        perp_ = 12 if d_[0] else 3          # la carretera, de lado a lado de la vía
+                        n2_ = (n_[0] + d_[0], n_[1] + d_[1])
+                        if conn_c[n_] == perp_ and 0 <= n2_[0] < NI and 0 <= n2_[1] < NJ and n2_ not in prev_ \
+                                and (n2_ == fin or not (malo(n2_) or conn_c[n2_])):
+                            prev_[n_] = c_; prev_[n2_] = n_; salto_[n_] = True; dq_.append(n2_)
+                        continue
+                    if n_ != fin and malo(n_):
+                        continue
+                    prev_[n_] = c_; dq_.append(n_)
+            if fin not in prev_:
+                log("tren:", clave_l, "sin rodeo entre", ini, fin); continue
+            r_ = [fin]
+            while prev_[r_[-1]] is not None:
+                r_.append(prev_[r_[-1]])
+            r_ = r_[::-1][1:-1]
+            for c_ in r_:
+                if c_ in salto_:
+                    rk_ = int(road_cls[c_])
+                    tipo_ = ("viaducto_sobre_autovia" if rk_ == 3 else "paso_a_nivel") if cls_l == "via_tren" else "paso_via_verde"
+                    cruce[c_] = (tipo_, "carretera_local" if road_local[c_] else ("autovia" if rk_ == 3 else "carretera"))
+            log("tren:", clave_l, "rodeo de", k_ - a_, "casillas por", len(r_), "junto a", cel[a_])
+            nuevo += r_
+        # sin lazos: si el rodeo vuelve a pisar una casilla de la línea, se corta el trozo de en medio
+        cel, visto_ = [], {}
+        for c_ in nuevo:
+            if c_ in visto_:
+                for q_ in cel[visto_[c_] + 1:]:
+                    visto_.pop(q_, None)
+                cel = cel[:visto_[c_] + 1]
+                continue
+            visto_[c_] = len(cel); cel.append(c_)
+        bits = {}
+        for a_, b_ in zip(cel[:-1], cel[1:]):
+            d_ = (b_[0] - a_[0], b_[1] - a_[1])
+            if d_ not in D4B:
+                log("tren:", clave_l, "salto entre", a_, b_); continue
+            bits[a_] = bits.get(a_, 0) | D4B[d_]
+            bits[b_] = bits.get(b_, 0) | {1: 2, 2: 1, 4: 8, 8: 4}[D4B[d_]]
+        # los extremos de la línea en servicio salen por el borde: la vía sigue recta hacia fuera
+        for c_ in (cel[0], cel[-1]):
+            b_ = bits.get(c_, 0)
+            if cls_l == "via_tren" and b_ in (1, 2, 4, 8):
+                bits[c_] = b_ | {1: 2, 2: 1, 4: 8, 8: 4}[b_]
+        for c_ in cel:
+            if not inside[c_]:
+                continue
+            tren_m[c_] = True
+            _, sides = mask_of(bits.get(c_, 0))
+            if c_ in cruce:
+                tipo, rc_ = cruce[c_]
+                ori = "NE-SO" if bits[c_] in (3,) else "SE-NO"      # orientación de la carretera (la vía la cruza)
+                if tipo == "viaducto_sobre_autovia":
+                    tren_pz[c_] = f"tren/viaducto_sobre_autovia_{ori}"
+                else:
+                    tren_pz[c_] = f"tren/{tipo}_{'carretera_local' if rc_ == 'carretera_local' else 'carretera'}_{ori}"
+            else:
+                tren_pz[c_] = f"tren/{cls_l}_{sides}"
+        # estaciones: en la casilla recta más cercana de la línea
+        est = []
+        for e_ in lin["estaciones"]:
+            c0 = (int(e_["celda"][0]), int(e_["celda"][1]))
+            rect = [c_ for c_ in cel if bits.get(c_) in (3, 12) and c_ not in cruce and inside[c_]
+                    and not any(c_ == (x_[0], x_[1]) for x_ in est)]
+            c_ = min(rect, key=lambda q: abs(q[0] - c0[0]) + abs(q[1] - c0[1]))
+            if c_ != c0:
+                log("tren: estación", e_["nombre"], "movida de", c0, "a", c_)
+            ori = "NE-SO" if bits[c_] == 12 else "SE-NO"
+            if cls_l == "via_tren":
+                tren_anim[c_] = f"estacion_guadix_{ori}"
+            else:
+                tren_pz[c_] = f"tren/antigua_estacion_{ori}"
+            est.append([c_[0], c_[1], e_["nombre"], cel.index(c_)])
+        for c_, pz_ in list(tren_pz.items()):
+            if not os.path.exists(os.path.join(PZ, pz_ + ".png")):
+                log("tren: falta la pieza", pz_, "en", c_)
+        tren_out[clave_l] = {"nombre": lin["nombre"], "clase": cls_l, "celdas": [[int(a_), int(b_)] for a_, b_ in cel],
+                             "estaciones": est}
+        log("tren:", clave_l, len(cel), "casillas,", len(est), "estaciones,", len(cruce), "cruces")
+
     # --- naves, almazaras, cortijos y casas cueva
     def scatter(names, cond, every, seed, gap=1):
         cand = np.argwhere(cond)
@@ -764,6 +927,7 @@ def main(src, out_dir, proj_path):
             na, nb = math.ceil(A_ - 0.05), math.ceil(B_ - 0.05)
             i0, j0 = i - na // 2, j - nb // 2
             if fits(i0, j0, na, nb, gap) and not river[i0 - 1:i0 + na + 1, j0 - 1:j0 + nb + 1].any() \
+                    and not tren_m[i0 - 1:i0 + na + 1, j0 - 1:j0 + nb + 1].any() \
                     and (conn_c[i0:i0 + na, j0:j0 + nb] == 0).all() and np.ptp(L[i0:i0 + na, j0:j0 + nb]) <= 1:
                 occ[i0:i0 + na, j0:j0 + nb] = len(objs) + 1
                 objs.append((art, i0, j0, na, nb, None))
@@ -785,7 +949,7 @@ def main(src, out_dir, proj_path):
     conn_t = np.zeros((NI, NJ), np.uint8)
     from collections import deque
     # (16-12) los caminos de los cortijos no cruzan carreteras ni les añaden ramales: el plano manda
-    free = inside & ~lake & ~river & (occ == 0) & ~town_mask & (conn_c == 0)
+    free = inside & ~lake & ~river & (occ == 0) & ~town_mask & (conn_c == 0) & ~tren_m
     goal = ((conn_c > 0) & (road_cls < 3)) | (ndimage.binary_dilation(town_mask, iterations=1) & ~town_mask)
     n_cam = 0
     for k_, (art, i0, j0, na, nb, lbl) in enumerate(objs, 1):
@@ -851,6 +1015,8 @@ def main(src, out_dir, proj_path):
                 names[i, j] = "~mar" if sea[i, j] else "~blanco"
             elif lake[i, j] and not conn_c[i, j]:
                 names[i, j] = pick(["agua_1", "agua_2"], i, j)
+            elif tren_m[i, j]:
+                names[i, j] = "~tren"
             elif river[i, j] or conn_c[i, j] or conn_t[i, j]:
                 names[i, j] = "~conn"
             elif rambla[i, j]:
@@ -880,7 +1046,7 @@ def main(src, out_dir, proj_path):
             names[i, j] = pick(["prado_1", "prado_2", "prado_florido_1", "rastrojo_1", "tierra_1"], i, j, 98)
 
     # --- cárcavas del geoparque: ver más abajo (versión 3, barrancos excavados en el propio terreno)
-    busy = (~inside) | lake | river | (conn_c > 0) | (conn_t > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
+    busy = (~inside) | lake | river | tren_m | (conn_c > 0) | (conn_t > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
     busy_g = (~inside) | lake | river | (conn_c > 0) | (occ > 0) | ndimage.binary_dilation(town_mask, iterations=2)
     # lados de una casilla: NO = i-1, SE = i+1, NE = j-1, SO = j+1 (máscara de Miguel NE=1 SE=2 SO=4 NO=8)
     LADO = {"NE": (0, -1), "SE": (1, 0), "SO": (0, 1), "NO": (-1, 0)}
@@ -1189,60 +1355,110 @@ def main(src, out_dir, proj_path):
     # animadas de 2 x 2 casillas (vida/proyectos/hitos/<nombre>_tira.png). El mapa les deja sus 4 casillas llanas y sin
     # nada encima (ni árboles, ni cultivos, ni carreteras) y la app pinta encima la tira. Si el punto cae en una carretera
     # o en un pueblo, el bloque se aparta a la casilla libre más cercana (la carretera del plano no se toca).
-    DATA_ = os.path.join(HERE, "..", "..", "data", "mapa")
-    dest_ = json.load(open(os.path.join(DATA_, "proyectos_destacados.json")))
-    demo_ = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "mapa", "demo-puntos.json")))
-    especiales = []          # (nombre del dibujo, lat, lon)
-    for cat_, sp_ in dest_["sprites_por_categoria"].items():
-        if "/hitos/" not in sp_["sprite"]:
+    # Los puntos del mapa tal como los ve la app (scripts/art/mapa_puntos.mts, con los datos de ejemplo). Todo lo que
+    # lleva dibujo se hornea en el mapa (Miguel, 16-12): los dibujos de proyectos en su bloque llano de 2 x 2 (3 x 3 los
+    # muy anchos, como AlVelAl 8000), y los puntos de la leyenda (fincas, empresas…) en su casilla con su baldosa.
+    # La app reconoce cada punto por su clave (tipo@x,y) y solo pinta encima lo que se mueve.
+    PUNTOS_JSON = os.environ.get("MAPA_PUNTOS", "/tmp/mapa_puntos.json")
+    if not os.environ.get("MAPA_PUNTOS"):
+        import subprocess
+        subprocess.run(["npx", "tsx", "--conditions", "react-server", os.path.join(HERE, "mapa_puntos.mts"), PUNTOS_JSON],
+                       check=True, cwd=os.path.join(HERE, "..", ".."),
+                       env={k_: v_ for k_, v_ in os.environ.items() if "SUPABASE" not in k_})
+    PUNTOS = json.load(open(PUNTOS_JSON))
+    ANIMS_ = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", "vida", "animaciones.json")))
+
+    def clave_punto(p_):
+        return p_["clave"]          # tipo@lat,lng (no cambia aunque cambie el relieve del mapa)
+
+    RT0 = int(L.max()) * LP + 260         # el mismo RT que el lienzo (ver más abajo)
+
+    def casilla_xy(x_, y_):
+        """Casilla de un punto en píxeles del mapa (como casillaDe de la app)."""
+        lv_ = 0
+        for _ in range(6):
+            a_ = x_ / 80; b_ = (y_ - RT0 + lv_ * LP) / 40
+            i_ = int(round((a_ + b_) / 2)); j_ = int(round((b_ - a_) / 2 + OJ))
+            if not (0 <= i_ < NI and 0 <= j_ < NJ):
+                return i_, j_
+            lv_ = int(L[i_, j_])
+        return i_, j_
+
+    def tira_de(src_):
+        """(fotogramas, ancho, alto, ms) de un dibujo de proyecto (tira o dibujo quieto)."""
+        k_ = src_.replace("vida/", "", 1).replace("_tira.png", "").replace(".png", "")
+        fp_ = os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", src_)
+        im_ = Image.open(fp_).convert("RGBA")
+        a_ = ANIMS_.get(k_)
+        if a_ and im_.width >= a_["frame_w"] * a_["frames"]:
+            fw_, fh_ = a_["frame_w"], a_["frame_h"]
+            return [im_.crop((n_ * fw_, 0, (n_ + 1) * fw_, fh_)) for n_ in range(a_["frames"])], fw_, fh_, a_["ms_por_frame"]
+        return [im_], im_.width, im_.height, 0
+
+    LEYENDA_ANIMADA = {   # como en Vida.tsx
+        "finca": "leyenda_finca_agricola", "finca_ganadera": "leyenda_finca_agricola_ganadera",
+        "finca_apicola": "leyenda_finca_agricola_apicola", "finca_turistica": "leyenda_finca_agricola_turistica",
+        "finca_educacion": "leyenda_finca_agricola_educacion", "finca_bodega": "leyenda_finca_agricola_bodega",
+        "certificacion": "leyenda_certificacion_regenerativa", "restauracion": "leyenda_restauracion_zona_natural",
+        "empresa": "leyenda_empresa_asociada",
+    }
+    fijos_pts, celdas_pts = [], []
+    for p_ in PUNTOS:
+        if p_["kind"] == "estraperlo":
             continue
-        nom_ = sp_["sprite"].rsplit("/", 1)[1].replace("_tira.png", "")
-        fij_ = [f_ for f_ in dest_["fijos"] if f_["categoria"] == cat_]
-        pts_ = [(f_["lat"], f_["lon"]) for f_ in fij_] or [(p_["lat"], p_["lng"]) for p_ in demo_ if p_["kind"] == cat_]
-        if len(pts_) != 1:
-            log("AVISO: el hito especial", nom_, "tiene", len(pts_), "puntos en los datos; se usa el primero")
-        if pts_:
-            especiales.append((nom_, *pts_[0]))
-    for e_ in json.load(open(os.path.join(DATA_, "empresas.json")))["empresas"]:
-        if "/hitos/" in (e_.get("sprite") or "") and e_.get("lat") is not None:
-            especiales.append((e_["sprite"].rsplit("/", 1)[1].replace("_tira.png", ""), e_["lat"], e_["lon"]))
+        esp_ = "/hitos/" in (p_.get("sprite") or "")
+        if p_["kind"] in LEYENDA_ANIMADA and not esp_:
+            celdas_pts.append(p_)
+        elif p_.get("sprite"):
+            fijos_pts.append(p_)
     esp_mask = np.zeros((NI, NJ), bool)
-    for nom_, la_, lo_ in especiales:
-        hc = tile_of(la_, lo_)
-        ci_, cj_ = int(hc[0]), int(hc[1])
+    fijos_out = {}           # clave -> [i0, j0, escalón, lado del bloque]
+    fijo_objs = []           # (clave, i0, j0, n, fotogramas, ms)
+    for p_ in fijos_pts:
+        frs_, fw_, fh_, ms_ = tira_de(p_["sprite"])
+        nb_ = 3 if fw_ * 2 > 320 else 2
+        ci_, cj_ = casilla_xy(p_["x"], p_["y"])
         best_ = None
         for di in range(-6 * K, 6 * K + 1):
             for dj in range(-6 * K, 6 * K + 1):
                 i0, j0 = ci_ + di, cj_ + dj
-                if not (1 <= i0 < NI - 5 and 1 <= j0 < NJ - 5):
+                if not (1 <= i0 < NI - 6 and 1 <= j0 < NJ - 6):
                     continue
-                blk = (slice(i0, i0 + 2), slice(j0, j0 + 2))
+                blk = (slice(i0, i0 + nb_), slice(j0, j0 + nb_))
                 if not inside[blk].all() or busy[blk].any() or geo[blk].any() or np.ptp(L[blk]) > 1 \
-                        or reserva[i0 - 1:i0 + 3, j0 - 1:j0 + 3].any() or esp_mask[i0 - 1:i0 + 3, j0 - 1:j0 + 3].any():
+                        or reserva[i0 - 1:i0 + nb_ + 1, j0 - 1:j0 + nb_ + 1].any() \
+                        or esp_mask[i0 - 1:i0 + nb_ + 1, j0 - 1:j0 + nb_ + 1].any():
                     continue
-                # el punto, en la casilla de arriba del bloque si se puede
                 dd = di * di + dj * dj
                 if best_ is None or dd < best_[0]:
                     best_ = (dd, i0, j0)
         if not best_:
-            log("hito especial sin sitio:", nom_)
+            log("dibujo sin sitio:", p_["key"], p_["title"])
             continue
         _, i0, j0 = best_
-        blk = (slice(i0, i0 + 2), slice(j0, j0 + 2))
+        blk = (slice(i0, i0 + nb_), slice(j0, j0 + nb_))
         L[blk] = int(np.max(L[blk]))
         esp_mask[blk] = True
         conn_t[blk] = 0
-        for a_ in range(-1, 4):
-            for b_ in range(-1, 4):
+        for a_ in range(-1, nb_ + 2):
+            for b_ in range(-1, nb_ + 2):
                 ia, jb = i0 + a_, j0 + b_
-                if 0 <= a_ < 2 and 0 <= b_ < 2:
+                if 0 <= a_ < nb_ and 0 <= b_ < nb_:
                     names[ia, jb] = pick(["prado_1", "prado_2"], ia, jb)
                 elif a_ >= 0 and b_ >= 0 and isinstance(names[ia, jb], str) and names[ia, jb].startswith(ALTOS):
                     # delante, nada alto que lo tape
                     names[ia, jb] = pick(["prado_1", "prado_2", "rastrojo_1", "tierra_1"], ia, jb, 96)
-        bloques[nom_] = [int(i0), int(j0), int(L[i0, j0])]
-        log("hito especial", nom_, "en", (i0, j0), "a", round(math.sqrt(best_[0]) / K, 2), "km de su punto")
+        ck_ = clave_punto(p_)
+        fijos_out[ck_] = [int(i0), int(j0), int(L[i0, j0]), nb_]
+        fijo_objs.append((ck_, int(i0), int(j0), nb_, frs_, ms_))
+        log("dibujo", p_["key"], p_["title"], "en", (i0, j0), "a", round(math.sqrt(best_[0]) / K, 2), "km de su punto")
     geo_y_hitos |= esp_mask
+    for ck_, i0, j0, nb_, frs_, ms_ in fijo_objs:
+        # el fotograma 0, a ×2, horneado como un objeto más sobre su bloque (la app solo pinta lo que se mueve)
+        nm_ = "fijo:" + ck_
+        _cache[nm_] = frs_[0].resize((frs_[0].width * 2, frs_[0].height * 2), Image.NEAREST)
+        objs.append((nm_, i0, j0, nb_, nb_, None))
+        occ[i0:i0 + nb_, j0:j0 + nb_] = len(objs)
 
     # --- molinos eólicos (Miguel, 16-12): 10 aerogeneradores en los Llanos de La Calahorra, al norte (arriba en pantalla)
     # de la A-92, en las casillas de data/mapa/molinos.json. Si una choca con algo, pasa a la casilla libre más cercana
@@ -1356,7 +1572,42 @@ def main(src, out_dir, proj_path):
     ANIM_INFO = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites", "animadas", "animadas.json")))
     near_t = ndimage.binary_dilation(town_mask, iterations=4 * K) & ~ndimage.binary_dilation(town_mask, iterations=1)
     anim = []
-    for i, j in np.argwhere(inside & ~busy & ~geo_y_hitos):
+    # primero, los puntos de la leyenda: cada uno en su casilla, o en la libre más cercana (como colocaCeldas de la app)
+    usada = np.zeros((NI, NJ), bool)
+    celdas_out = {}          # clave -> [i, j]
+    libre_celda = inside & ~busy & ~geo_y_hitos
+    for p_ in celdas_pts:
+        ci_, cj_ = casilla_xy(p_["x"], p_["y"])
+        best_ = None
+        for r_ in range(0, 4 * K + 1):
+            bd_ = None
+            for di in range(-r_, r_ + 1):
+                for dj in range(-r_, r_ + 1):
+                    if max(abs(di), abs(dj)) != r_:
+                        continue
+                    i, j = ci_ + di, cj_ + dj
+                    if not (0 <= i < NI and 0 <= j < NJ) or not libre_celda[i, j] or usada[i, j]:
+                        continue
+                    nm = names[i, j]
+                    if not isinstance(nm, str) or nm.startswith(("cuevas/", "carcavas/", "rambla", "nieve")):
+                        continue
+                    if bd_ is None or di * di + dj * dj < bd_[0]:
+                        bd_ = (di * di + dj * dj, i, j)
+            if bd_:
+                best_ = bd_
+                break
+        if not best_:
+            log("punto de la leyenda sin casilla:", p_["key"], p_["title"])
+            continue
+        _, i, j = best_
+        usada[i, j] = True
+        if isinstance(names[i, j], str) and names[i, j].startswith(ALTOS):
+            names[i, j] = pick(["prado_1", "prado_2"], i, j, 97)
+        anim.append((LEYENDA_ANIMADA[p_["kind"]], int(i), int(j)))
+        celdas_out[clave_punto(p_)] = [int(i), int(j)]
+    log("puntos de la leyenda en su casilla:", len(celdas_out), "de", len(celdas_pts))
+    color_tractor = {}
+    for i, j in np.argwhere(inside & ~busy & ~geo_y_hitos & ~usada):
         nm = names[i, j]
         if not isinstance(nm, str):
             continue
@@ -1376,8 +1627,23 @@ def main(src, out_dir, proj_path):
         if k_ is None:
             continue
         pr = {"redil_ovejas": 0.03, "barbecho_tractor": 1 / 12}.get(k_, 1 / 40)
-        if hsh(i, j, 71) >= pr:
+        h_ = hsh(i, j, 71)
+        # Miguel (16-12, v4): en 1 de cada ~30 casillas de olivo adulto o de almendro con fruto, un tractor de colores
+        # pasando entre los árboles (fuera de la temporada de vareo)
+        if k_ in ("almendro_vareo", "olivo_vareo_y_recogida") and pr <= h_ < pr + 1 / 30:
+            k_ = "almendral_tractor" if k_ == "almendro_vareo" else "olivar_tractor"
+        elif h_ >= pr:
             continue
+        if k_.endswith("_tractor"):
+            # el color, por el sitio de la casilla, sin repetir el de un tractor vecino
+            cols_ = ["rojo", "verde", "azul", "naranja", "amarillo"]
+            c0_ = int(hsh(i, j, 73) * 5)
+            for d_ in range(5):
+                c_ = cols_[(c0_ + d_) % 5]
+                if not any(color_tractor.get((i + a_, j + b_)) == c_ for a_ in range(-3, 4) for b_ in range(-3, 4)):
+                    break
+            color_tractor[(i, j)] = c_
+            k_ = f"{k_}_{c_}"
         anim.append((k_, int(i), int(j)))
     # cabra montés: una por casilla, en unas pocas casillas de roca de La Sagra, María, Las Estancias y Castril, separadas
     SIERRAS_CABRA = [(37.955, -2.565, 5), (37.69, -2.18, 6), (37.47, -2.20, 7), (37.88, -2.80, 6)]
@@ -1404,11 +1670,33 @@ def main(src, out_dir, proj_path):
     anim += cabras
     log("cabras", len(cabras))
     log("baldosas animadas", len(anim))
+    # Las casillas animadas llevan horneado el fotograma 0 de su tira (con su suelo, sus lados y su escalón), salvo las
+    # de temporada (vareo), que llevan la baldosa quieta de su cultivo: fuera de temporada no se anima nada.
+    TEMPORADA = {"almendro_vareo": [7, 8], "olivo_vareo_y_recogida": [10, 11, 0]}      # meses (enero = 0), como en la app
+    # los tractores entre árboles, el resto del año (en el vareo manda el vareo)
+    for c_ in ("rojo", "verde", "azul", "naranja", "amarillo"):
+        TEMPORADA[f"almendral_tractor_{c_}"] = [m_ for m_ in range(12) if m_ not in (7, 8)]
+        TEMPORADA[f"olivar_tractor_{c_}"] = [m_ for m_ in range(12) if m_ not in (10, 11, 0)]
+    anim += [(k_, int(i), int(j)) for (i, j), k_ in tren_anim.items()]
+    anim_cel = {(i, j): k_ for k_, i, j in anim}
+    mol_cel = {(i, j): (v_, d_) for v_, i, j, d_ in molinos}
+    _tiras = {}
 
-    for txt, rk_, o_, fuera_ in prolongas:
-        for n_, c_ in enumerate(fuera_, 1):
-            if not inside[c_] and not sea[c_]:
-                names[c_] = ("~prol", int(o_ | OPP4[o_]), rk_, n_)
+    def tira_fotos(path, fw, fh, n):
+        if path not in _tiras:
+            im_ = Image.open(path).convert("RGBA")
+            _tiras[path] = [im_.crop((a_ * fw, 0, (a_ + 1) * fw, fh)) for a_ in range(n)]
+        return _tiras[path]
+    SPR_DIR = os.path.join(HERE, "..", "..", "public", "art", "mapa", "sprites")
+
+    def fotos_animada(k_):
+        a_ = ANIM_INFO[k_]
+        return tira_fotos(os.path.join(SPR_DIR, "animadas", k_ + "_tira.png"), a_["frame_w"], a_["frame_h"], a_["frames"])
+
+    def fotos_molino(v_):
+        a_ = MOL["sprites"][v_]
+        return tira_fotos(os.path.join(SPR_DIR, a_["archivo"]), a_["frame_w"], a_["frame_h"], a_["frames"])
+
 
     # --- piezas ya preparadas
     gen = {}
@@ -1418,6 +1706,12 @@ def main(src, out_dir, proj_path):
         return "estepa" if seco else "prado"
 
     def get_tile(i, j):
+        if (i, j) in anim_cel and anim_cel[(i, j)] not in TEMPORADA:
+            return fotos_animada(anim_cel[(i, j)])[0]
+        if (i, j) in mol_cel:
+            return fotos_molino(mol_cel[(i, j)][0])[0]
+        if (i, j) in tren_pz:
+            return piece(tren_pz[(i, j)])
         nm = names[i, j]
         if isinstance(nm, tuple) and nm[0] == "~prol":
             k = nm
@@ -1524,6 +1818,7 @@ def main(src, out_dir, proj_path):
             cp_ = os.path.join(HERE, "..", "..", "data", "mapa", "colocados.json")
             col_ = json.load(open(cp_)); col_["carteles"] = cart_
             json.dump(col_, open(cp_, "w"), separators=(",", ":"))
+        json.dump({f"{i_},{j_}": k_ for (i_, j_), k_ in anim_cel.items()}, open("/tmp/anim_cel.json", "w"))
         np.savez_compressed("/tmp/extra.npz", esp=esp_mask, mol=mol_mask, occ=occ, names=np.array([str(n_) for n_ in names.ravel()]).reshape(NI, NJ))
         return
 
@@ -1572,6 +1867,7 @@ def main(src, out_dir, proj_path):
         return m
     # primero, la lista de dibujos en orden; luego se pintan por franjas (el mapa entero no cabe en memoria)
     ops = []
+    op_de = {}               # ("t", i, j) casilla / ("o", k) objeto -> su dibujo en ops
     for kk, _, typ, a_, b_ in items:
         if typ == 0:
             i, j = a_, b_
@@ -1583,13 +1879,20 @@ def main(src, out_dir, proj_path):
                 ops.append((sb, x - 80, y, kk))
             t = gen.setdefault(("g", 0), piece("prado_1")) if occ[i, j] else get_tile(i, j)
             x, y = top_xy(i, j, lv)
-            ops.append((t, x - 80, y - (t.height - (TH_ + SIDE)), kk))
+            op_de[("t", i, j)] = len(ops)
+            ops.append((t, x - t.width // 2, y - (t.height - (TH_ + SIDE)), kk))
         else:
             art, i0, j0, na, nb, _ = objs[-a_ - 1]
             lv = int(L[i0, j0])
             ci, cj = i0 + na / 2, j0 + nb / 2
             cx = (ci - (cj - OJ)) * 80; cy = (ci + (cj - OJ)) * 40 + RT - lv * LP
-            if art.startswith("hito:"):
+            op_de[("o", -a_)] = len(ops)
+            if art.startswith("fijo:"):
+                # dibujo de proyecto a ×2: centrado en el bloque y pegado a su borde de abajo (con el canto)
+                sp = piece(art)
+                tx_, ty_ = top_xy(i0, j0, lv)
+                sx = tx_ - sp.width / 2; sy = ty_ + na * 80 + SIDE - sp.height
+            elif art.startswith("hito:"):
                 # dibujo de hito: su rombo de 2 x 2 casillas (320 x 160) con 24 px de canto, centrado en el bloque
                 sp = piece(art)
                 sx = cx - sp.width / 2; sy = cy - (sp.height - TH_ - 80)
@@ -1650,9 +1953,10 @@ def main(src, out_dir, proj_path):
                 name_ = f"{c}_{y0 // TILE + r}"
                 Image.fromarray(t, "RGBA").save(os.path.join(tdir, f"{name_}.webp"), "WEBP", lossless=True, method=4)
                 tiles.append(name_)
-                dz = depth[r * TILE + 2:(r + 1) * TILE:4, c * TILE + 2:(c + 1) * TILE:4]
+                # profundidad de cada 2 x 2 píxeles (Miguel, 16-12: tapado fino de lo que se mueve)
+                dz = depth[r * TILE + 1:(r + 1) * TILE:2, c * TILE + 1:(c + 1) * TILE:2]
                 if dz.any():
-                    zz = np.zeros((TILE // 4, TILE // 4, 3), np.uint8)
+                    zz = np.zeros((TILE // 2, TILE // 2, 3), np.uint8)
                     zz[:dz.shape[0], :dz.shape[1], 0] = dz >> 8
                     zz[:dz.shape[0], :dz.shape[1], 1] = dz & 255
                     Image.fromarray(zz, "RGB").save(os.path.join(zdir, f"{name_}.webp"), "WEBP", lossless=True, quality=100, method=4)
@@ -1660,6 +1964,8 @@ def main(src, out_dir, proj_path):
         log("franja", y0, "de", H, "trozos", len(tiles))
     over.save(os.path.join(out_dir, "mapa.webp"), "WEBP", quality=88, method=6)
     log("trozos", len(tiles))
+    hornea_animados(ops, op_de, anim_cel, mol_cel, fijo_objs, objs, TEMPORADA, fotos_animada, fotos_molino, ANIM_INFO, MOL,
+                    top_xy, L, out_dir)
     # --- lo que hay en cada casilla, para la vida del mapa (public/art/mapa/suelo.png):
     # R = tipo, G = escalón, B = salidas de carretera (bits bajos) y de camino (bits altos)
     FLAT = ("prado_1", "prado_2", "prado_florido", "tierra_1", "tierra_2", "tierra_roja", "rastrojo_1", "rastrojo_2",
@@ -1676,6 +1982,8 @@ def main(src, out_dir, proj_path):
                 t_ = 9
             elif conn_c[i, j]:
                 t_ = 13 if glorieta[i, j] else (2 if road_cls[i, j] == 3 else (4 if road_local[i, j] else 3))
+            elif tren_m[i, j]:
+                t_ = 15
             elif conn_t[i, j]:
                 t_ = 5
             elif lake[i, j] or river[i, j]:
@@ -1700,39 +2008,16 @@ def main(src, out_dir, proj_path):
     sg = np.zeros((NI, NJ, 4), np.uint8)
     sg[..., 0] = typ; sg[..., 1] = np.clip(L, 0, 255); sg[..., 2] = (conn_c & 15) | ((conn_t & 15) << 4); sg[..., 3] = 255
     Image.fromarray(sg, "RGBA").save(os.path.join(out_dir, "suelo.png"), optimize=True)
-    # baldosas animadas y hitos ya colocados, en píxeles del mapa
-    an_out = []
-    for k_, i, j in anim:
-        x_, y_ = top_xy(i, j, int(L[i, j]))
-        fh = ANIM_INFO[k_]["frame_h"]
-        an_out.append([k_, int(x_ - 80), int(y_ - (fh - (TH_ + SIDE))), int(round(float(key[i, j]) * 4)) + 8])
-    # pueblos con gente paseando (la app pinta encima, de cerca, el trozo que cambia): [pieza, x, y, profundidad]
-    PA = json.load(open(os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados", "pueblos_animados.json")))
-    pueblos_out = []
-    for k, (art, i0, j0, na, nb, _) in enumerate(objs, 1):
-        if art not in PA:
-            continue
-        A_, B_, yt = slab(art)
-        lv = int(L[i0, j0])
-        ci, cj = i0 + na / 2, j0 + nb / 2
-        cx = (ci - (cj - OJ)) * 80; cy = (ci + (cj - OJ)) * 40 + RT - lv * LP
-        sx = cx - (80 * B_ + (A_ - B_) * 40); sy = cy - (yt + (A_ + B_) * 20)
-        pueblos_out.append([art, int(round(sx)), int(round(sy)), int(round(obj_key[k] * 4)) + 8])
-    # molinos: [variante, x, y, profundidad, desfase]; la tira (×2) trae su baldosa, pegada al borde de abajo
-    MOLS = MOL["sprites"]
-    molinos_out = []
-    for var_, i, j, des_ in molinos:
-        x_, y_ = top_xy(i, j, int(L[i, j]))
-        fw_, fh_ = MOLS[var_]["frame_w"], MOLS[var_]["frame_h"]
-        molinos_out.append([var_, int(x_ - fw_ // 2), int(y_ - (fh_ - (TH_ + SIDE))), int(round(float(key[i, j]) * 4)) + 8, des_])
     carteles = carteles_salida(prolongas, inside, L, top_xy, W, H, NI, NJ)
     hz = {}
     for id_, (ci, cj, lv_) in hitos_px.items():
         x_, y_ = top_xy(ci, cj, lv_)
         hz[id_] = [int(x_), int(y_)]
-    json.dump({"_nota": "Lo escribe scripts/art/mapa_voxel.py. animadas: [tipo, x, y, profundidad]; hitos: centro en píxeles del mapa; bloques: [i, j, escalón] de la casilla de arriba de los hitos de 2 x 2 (hitos del territorio por id; hitos especiales por el nombre de su dibujo); molinos: [variante, x, y, profundidad, desfase]; carteles: [texto, x, y, clase] (centro del cartel de cada salida).",
-               "animadas": an_out, "hitos": hz, "bloques": bloques, "pueblos": pueblos_out, "molinos": molinos_out,
-               "carteles": carteles},
+    json.dump({"_nota": "Lo escribe scripts/art/mapa_voxel.py. hitos: centro en píxeles del mapa; bloques: [i, j, escalón] de la casilla de arriba de los hitos del territorio de 2 x 2 (por id); fijos: [i, j, escalón, lado] del bloque de cada dibujo de proyecto horneado, por la clave del punto (tipo@lat,lng); celdas: [i, j] de la casilla de cada punto de la leyenda horneado; carteles: [texto, x, y, clase] (centro del cartel de cada salida); tren: casillas en orden [i, j] de cada línea y sus estaciones [i, j, nombre, posición en la lista, x, y del centro de la casilla]. Lo que se mueve está en animados.json.",
+               "hitos": hz, "bloques": bloques, "fijos": fijos_out, "celdas": celdas_out, "carteles": carteles,
+               "tren": {k_: {**l_, "puntos": puntos_linea(l_["celdas"], L, top_xy), "estaciones": [e_ + [int(top_xy(e_[0], e_[1], int(L[e_[0], e_[1]]))[0]),
+                                                         int(top_xy(e_[0], e_[1], int(L[e_[0], e_[1]]))[1]) + 40]
+                                                  for e_ in l_["estaciones"]]} for k_, l_ in tren_out.items()}},
               open(os.path.join(HERE, "..", "..", "data", "mapa", "colocados.json"), "w"), separators=(",", ":"))
     comarca_borders(inside, L, tile_of, top_xy, NI, NJ, RT)
     road_paths(conn_c, road_cls, L, top_xy, NI, NJ)
@@ -1742,6 +2027,27 @@ def main(src, out_dir, proj_path):
     zone[nat] = 1
     zone[np.isin(tcls, [CULTIVO, DEHESA]) & ~river & ~lake & ~rambla] = 2
     zone[((occ > 0) & ~hito_occ) | (tcls == POLIGONO)] = 3
+    # Miguel (16-12): el sombreado tiene que caer sobre las baldosas que de verdad son de esa zona. El tipo de suelo
+    # (tcls) no basta: en las parcelas de cultivo hay espartales y matorral, y en el monte, parcelas de tierra. Así que
+    # manda la baldosa que se ve; solo las que pueden ser de las dos (tierra, prado, caminos, vías) siguen al suelo.
+    Z_NAT = ("espartal", "encina", "matorral", "coscoja", "suelo_de_pinar", "pino", "retama", "pedregal", "enebro",
+             "aromaticas", "romero", "tomillo", "rambla", "nieve", "sabina", "estepa", "roca", "agua", "chopo", "nogal",
+             "carcavas/", "deforestacion/ladera", "deforestacion/tocones", "deforestacion/pinar", "deforestacion/arbol")
+    Z_AGR = ("barbecho", "rastrojo", "almendro", "olivo", "vinedo", "cebada", "trigo", "centeno", "avena", "cereal",
+             "siega", "deforestacion/almendral")
+    for i, j in np.argwhere(inside & (zone != 3)):
+        nm = names[i, j]
+        if not isinstance(nm, str):
+            continue
+        if nm.startswith(Z_NAT) or (nm == "~conn" and river[i, j] and not conn_c[i, j]):
+            zone[i, j] = 1
+        elif nm.startswith(Z_AGR):
+            zone[i, j] = 2
+        elif nm.startswith("cuevas/"):
+            zone[i, j] = 3
+    for (i, j), k_ in anim_cel.items():          # las baldosas animadas: la faena del campo es agrícola; la cabra, natural
+        if zone[i, j] != 3:
+            zone[i, j] = 1 if k_.startswith("cabra") else (2 if k_.startswith(("cereal", "barbecho", "almendr", "olivo", "olivar", "redil")) else zone[i, j])
     zone[~inside] = 0
     ZC = {1: (46, 125, 50, 255), 2: (217, 164, 65, 255), 3: (154, 65, 36, 255)}
     for zid, zname in ((1, "natural"), (2, "combinada"), (3, "economica")):
@@ -1793,50 +2099,111 @@ CARTEL_PX_LETRA = 7.6         # ancho medio de una letra a 12 px (Pixelify Sans)
 CARTEL_ALTO = 26
 
 
-def carteles_salida(prolongas, inside, L, top_xy, W, H, NI, NJ):
-    """[texto, x, y, clase] del cartel de cada salida: al final de la vía que sale, siempre fuera del territorio
-    (sobre el relieve blanco). Si pisa el territorio u otro cartel, se aleja hacia fuera o se aparta de lado."""
-    G = 80
-    ocu = np.zeros((H // G + 2, W // G + 2), bool)
-    for i, j in np.argwhere(inside):
+def puntos_linea(celdas, L, top_xy):
+    """Centros de las casillas de una línea donde gira (y sus dos puntas), en píxeles del mapa: para resaltar su trazado."""
+    out = []
+    for n, (i, j) in enumerate(celdas):
+        if 0 < n < len(celdas) - 1:
+            a, b = tuple(celdas[n - 1]), tuple(celdas[n + 1])
+            if (b[0] - i, b[1] - j) == (i - a[0], j - a[1]) and L[a] == L[i, j] == L[b]:
+                continue
         x, y = top_xy(i, j, int(L[i, j]))
-        ocu[max(0, int(y // G)):int((y + 160) // G) + 1, max(0, int((x - 80) // G)):int((x + 80) // G) + 1] = True
-    ocu = ndimage.binary_dilation(ocu, iterations=1)       # un poco de aire alrededor del territorio
+        out.append([int(x), int(y) + 40])
+    return out
+
+
+def hornea_animados(ops, op_de, anim_cel, mol_cel, fijo_objs, objs, TEMPORADA, fotos_animada, fotos_molino, ANIM_INFO,
+                    MOL, top_xy, L, out_dir):
+    """Lo que la app pinta encima de lo horneado: solo lo que cambia de cada cosa animada (ver mapa_animados.py)."""
+    from mapa_animados import Animados, Atlas
+    t0 = time.time()
+    AN = Animados(ops, log)
+    AT = Atlas(out_dir, log)
+    LENTO = 1.5              # las baldosas animadas, algo más lentas que su tira (Miguel)
+
+    def meses(k_):
+        return sum(1 << m_ for m_ in TEMPORADA.get(k_, []))
+
+    def mete(n, frs, ms, des, mm, zmin, zona=None):
+        r_ = AN.elemento(n, frs, zona)
+        if r_:
+            x_, y_, out = r_
+            AT.mete(x_, y_, out, ms, des, mm, zmin, n)
+    for (i, j), k_ in anim_cel.items():
+        n = op_de.get(("t", i, j))
+        if n is None:
+            continue
+        fr_ = fotos_animada(k_)
+        x_, y_ = top_xy(i, j, int(L[i, j]))
+        pos = [(f_, x_ - f_.width // 2, y_ - (f_.height - (TH_ + SIDE))) for f_ in fr_]
+        mete(n, pos, ANIM_INFO[k_]["ms_por_frame"] * LENTO, int(hsh(i, j, 555) * len(fr_)), meses(k_), 0.2)
+    log("animados: baldosas", round(time.time() - t0), "s")
+    for (i, j), (v_, d_) in mol_cel.items():
+        n = op_de.get(("t", i, j))
+        if n is None:
+            continue
+        fr_ = fotos_molino(v_)
+        x_, y_ = top_xy(i, j, int(L[i, j]))
+        pos = [(f_, x_ - f_.width // 2, y_ - (f_.height - (TH_ + SIDE))) for f_ in fr_]
+        mete(n, pos, MOL["sprites"][v_]["ms_por_frame"], d_, 0, 0.03)
+    k_de = {o_[0]: k for k, o_ in enumerate(objs, 1)}
+    for ck_, i0, j0, nb_, frs_, ms_ in fijo_objs:
+        n = op_de.get(("o", k_de.get("fijo:" + ck_)))
+        if n is None or len(frs_) < 2:
+            continue
+        _, x_, y_ = ops[n][0], ops[n][1], ops[n][2]
+        pos = [(f_.resize((f_.width * 2, f_.height * 2), Image.NEAREST), x_, y_) for f_ in frs_]
+        mete(n, pos, ms_, 0, 0, 0.03)
+    log("animados: molinos y dibujos", round(time.time() - t0), "s")
+    PAD = os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados")
+    PA = json.load(open(os.path.join(PAD, "pueblos_animados.json")))
+    for k, o_ in enumerate(objs, 1):
+        art = o_[0]
+        if art not in PA or ("o", k) not in op_de:
+            continue
+        n = op_de[("o", k)]
+        base, sx, sy = ops[n][0], ops[n][1], ops[n][2]
+        pa = PA[art]
+        tira = np.asarray(Image.open(os.path.join(PAD, art + "_tira.png")).convert("RGBA"))
+        llena = np.asarray(piece(art))
+        b_ = np.asarray(base)
+        x2, y2, w2, h2 = pa["x"] * 2, pa["y"] * 2, pa["w"] * 2, pa["h"] * 2
+        ref = llena[y2:y2 + h2, x2:x2 + w2]
+        pos = []
+        for f in range(pa["frames"]):
+            up = tira[:, f * pa["w"]:(f + 1) * pa["w"]].repeat(2, 0).repeat(2, 1)[:ref.shape[0], :ref.shape[1]]
+            m_ = (up != ref).any(-1)
+            nuevo = b_.copy()
+            zona_ = nuevo[y2:y2 + h2, x2:x2 + w2]
+            zona_[m_] = up[m_]
+            pos.append((Image.fromarray(nuevo, "RGBA"), sx, sy))
+        mete(n, pos, pa["ms_por_frame"], int(hsh(sx, sy, 556) * pa["frames"]), 0, 0.2,
+             zona=(sx + x2 - 2, sy + y2 - 2, sx + x2 + w2 + 2, sy + y2 + h2 + 2))
+    log("animados: pueblos", round(time.time() - t0), "s")
+    AT.guarda(os.path.join(HERE, "..", "..", "data", "mapa", "animados.json"))
+
+
+def carteles_salida(prolongas, inside, L, top_xy, W, H, NI, NJ):
+    """[texto, x, y, clase, ux, uy] del cartel de cada salida (Miguel, 16-12): pegado al final de la vía, justo fuera
+    del borde del territorio. (x, y) es el punto donde acaba la vía (el lado de su última casilla) y (ux, uy), ×100,
+    hacia dónde sale: la app pone el cartel a continuación, por fuera."""
     VEC = {1: (-2, -1), 2: (2, 1), 4: (2, -1), 8: (-2, 1)}
     CLS = {3: "autovia", 2: "carretera", 1: "carretera_local"}
-    puestos = []
+    D4 = {1: (-1, 0), 2: (1, 0), 4: (0, -1), 8: (0, 1)}
     out = []
     for txt, rk_, o_, fuera_ in prolongas:
         if not fuera_:
             continue
-        i, j = fuera_[-1]
-        px, py = top_xy(i, j, int(L[i, j])); py += 40
-        hw = (len(txt) * CARTEL_PX_LETRA + 24) / CARTEL_Z1 / 2; hh = CARTEL_ALTO / CARTEL_Z1 / 2
-        ux, uy = VEC[o_]; n_ = math.hypot(ux, uy); ux, uy = ux / n_, uy / n_
-        vx, vy = -uy, ux
-        t0 = abs(ux) * hw + abs(uy) * hh
-
-        def choca(cx, cy):
-            if cx - hw < 0 or cx + hw > W or cy - hh < 0 or cy + hh > H:
-                return True
-            if ocu[int((cy - hh) // G):int((cy + hh) // G) + 1, int((cx - hw) // G):int((cx + hw) // G) + 1].any():
-                return True
-            return any(abs(cx - x2) < hw + w2 + 300 and abs(cy - y2) < hh + h2 + 300 for x2, y2, w2, h2 in puestos)
-        sitio = None
-        for t in range(0, 12000, 80):
-            for lado in (0, 1, -1, 2, -2, 3, -3, 4, -4):
-                cx, cy = px + ux * (t0 + t) + vx * lado * 500, py + uy * (t0 + t) + vy * lado * 500
-                if not choca(cx, cy):
-                    sitio = (cx, cy)
-                    break
-            if sitio:
-                break
-        if not sitio:
-            log("cartel sin sitio:", txt)
-            continue
-        puestos.append((sitio[0], sitio[1], hw, hh))
-        out.append([txt, int(sitio[0]), int(sitio[1]), CLS[rk_]])
-        log("cartel", txt, "a", int(math.hypot(sitio[0] - px, sitio[1] - py)), "px del final de la vía")
+        fi, fj = fuera_[0]
+        di, dj = D4[o_]
+        i, j = fi - di, fj - dj
+        lv = int(L[i, j])
+        ax, ay = top_xy(i, j, lv)
+        bx, by = top_xy(fi, fj, lv)
+        px, py = (ax + bx) / 2, (ay + by) / 2 + 40
+        ux, uy = VEC[o_]; n_ = math.hypot(ux, uy)
+        out.append([txt, int(px), int(py), CLS[rk_], int(round(100 * ux / n_)), int(round(100 * uy / n_))])
+        log("cartel", txt, "en", (int(px), int(py)))
     return out
 
 

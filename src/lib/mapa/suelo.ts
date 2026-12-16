@@ -67,8 +67,8 @@ export function casillaDe(S: Suelo, x: number, y: number) {
 /** Profundidad de dibujo de una casilla (la misma escala que los trozos z/). */
 export const prof = (i: number, j: number) => Math.round((i + j) * 4) + 8;
 
-// --- profundidad por píxel (trozos de 128×128, un valor por cada 4×4 píxeles)
-const Z = new Map<string, Uint16Array | null | "cargando">();
+// --- profundidad por píxel (trozos de 256×256, un valor por cada 2×2 píxeles; los antiguos, 128×128 por 4×4)
+const Z = new Map<string, { d: Uint16Array; w: number; paso: number } | null | "cargando">();
 const HAY = new Set(P.tiles.list.split(","));
 export function profundidadEn(x: number, y: number): number {
   const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
@@ -86,7 +86,7 @@ export function profundidadEn(x: number, y: number): number {
       const d = g.getImageData(0, 0, im.width, im.height).data;
       const out = new Uint16Array(im.width * im.height);
       for (let n = 0; n < out.length; n++) out[n] = (d[n * 4] << 8) | d[n * 4 + 1];
-      Z.set(k, out);
+      Z.set(k, { d: out, w: im.width, paso: TILE / im.width });
     };
     im.onerror = () => Z.set(k, null);
     im.src = conV(`/art/mapa/z/${k}.webp`);
@@ -94,8 +94,8 @@ export function profundidadEn(x: number, y: number): number {
   }
   if (z === "cargando") return -1;
   if (!z) return 0;
-  const px = Math.floor((x - c * TILE) / 4), py = Math.floor((y - r * TILE) / 4);
-  return z[py * (TILE / 4) + px] ?? 0;
+  const px = Math.floor((x - c * TILE) / z.paso), py = Math.floor((y - r * TILE) / z.paso);
+  return z.d[py * z.w + px] ?? 0;
 }
 
 /** Casilla llana y libre más cercana (para poner encima un dibujo con forma de baldosa).

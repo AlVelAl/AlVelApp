@@ -7,8 +7,8 @@ import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES, conV } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA } from "./Vida";
-import { cargarSuelo, type Suelo } from "@/lib/mapa/suelo";
+import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA, type TecnicoVida } from "./Vida";
+import { cargarSuelo, cima, idx, prof, type Suelo } from "@/lib/mapa/suelo";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
   CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, retornosData, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
@@ -71,8 +71,28 @@ const ZONE_COLOR: Record<Zone, string> = { natural: "#6c9c44", combinada: "#d49a
 const MAX_S = 1.5;
 /** Carteles de las salidas: a su tamaño (12 px) justo al aparecer (Z1), crecen con el zoom y como mucho llegan a ×2,5.
  *  scripts/art/mapa_voxel.py (CARTEL_*) usa estas medidas para que no pisen el territorio. */
-const CARTEL_MAX = 2.5;
-const CARTELES = ((COLOCADOS as unknown as { carteles?: [string, number, number, string][] }).carteles ?? []);
+const CARTEL_MAX = 1.6;
+/** Dibujos y baldosas de la leyenda ya horneados en el mapa, por la clave del punto (tipo@lat,lng): mapa_voxel.py. */
+const FIJOS_H = (COLOCADOS as unknown as { fijos?: Record<string, [number, number, number, number]> }).fijos ?? {};
+const CELDAS_H = (COLOCADOS as unknown as { celdas?: Record<string, [number, number]> }).celdas ?? {};
+/** El tren y las vías verdes (Miguel, 16-12, v4): trazado de cada línea y sus estaciones, como las dejó mapa_voxel.py. */
+type LineaTrenH = { celdas: [number, number][]; puntos: [number, number][]; estaciones: [number, number, string, number, number, number][] };
+const TREN_L = (COLOCADOS as unknown as { tren?: Record<string, LineaTrenH> }).tren ?? {};
+/** Cada hito de línea lleva su cartel en una estación. */
+const TREN_HITO: Record<string, [string, string]> = {
+  "tren-ferrocarril": ["ferrocarril", "Guadix"],
+  "tren-via_verde_almanzora": ["via_verde_almanzora", "Baza"],
+  "tren-via_verde_noroeste": ["via_verde_noroeste", "Caravaca"],
+};
+const estacionDe = (key: string) => {
+  const h = TREN_HITO[key];
+  const e = h ? TREN_L[h[0]]?.estaciones.find((x) => x[2].includes(h[1])) : undefined;
+  return e ? { x: e[4], y: e[5] } : null;
+};
+/** Lo que se mueve por el mapa con su icono encima (no tiene sitio fijo). */
+const MOVILES = new Set(["estraperlo", "tecnico_natural", "tecnico_agricola"]);
+const clavePunto = (i: { clave: string }) => i.clave;
+const CARTELES = ((COLOCADOS as unknown as { carteles?: [string, number, number, string, number?, number?][] }).carteles ?? []);
 /** Nombre del dibujo si es un hito especial (escena animada de 2 × 2): «vida/proyectos/hitos/manifiesto_tira.png» → «manifiesto». */
 function hitoEspecial(src: string | null | undefined) {
   const m = src?.match(/vida\/proyectos\/hitos\/(.+)_tira\.png$/);
@@ -92,7 +112,7 @@ function grupoOf(i: MapItem): Grupo {
 }
 
 export function MapaVivo({
-  width, height, items, kinds, avatars, towns, parks, places, comarcas, borders, landmarks, routes, title, credits, fontClass,
+  width, height, items: itemsTodos, kinds, avatars, towns, parks, places, comarcas, borders, landmarks, routes, title, credits, fontClass,
 }: {
   landmarks: MapLandmark[];
   routes: MapRoute[];
@@ -110,6 +130,13 @@ export function MapaVivo({
   towns: MapTown[];
   places: MapPlace[];
 }) {
+  // (Miguel, 16-12) de la ruta del Estraperlo solo queda la fila que anda: un solo punto, sin carteles ni dibujos
+  const items = useMemo(() => {
+    let hay = false;
+    return itemsTodos.filter((i) => i.kind !== "estraperlo" || (!hay && (hay = true)))
+      // el cartel de cada línea de tren, en su estación
+      .map((i) => { const e = i.kind === "tren" ? estacionDe(i.key) : null; return e ? { ...i, ...e } : i; });
+  }, [itemsTodos]);
   const t = useTranslations("mapa");
   const lang: Lang = useLocale() === "en" ? "en" : "es";
   const RETORNOS_DATA = useMemo(() => retornosData(lang), [lang]);
@@ -277,11 +304,20 @@ export function MapaVivo({
       list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
     // los hitos especiales (escenas animadas de 2 × 2) traen su bloque del mapa, que ya les ha dejado sitio (Miguel, 16-12)
-    for (const i of items) if (i.sprite && i.kind !== "estraperlo" && (!LEYENDA_ANIMADA[i.kind] || hitoEspecial(i.sprite))) {
-      const esp = hitoEspecial(i.sprite);
-      list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i, bloque: esp ? bloques[esp] : undefined });
+    // (Miguel, 16-12) todos los dibujos van horneados en el mapa, en su bloque; aquí solo se sabe dónde están
+    const horneados: (P & { fx: number; fy: number; d: number; cx: number; cy: number; sc: number; horneado: boolean })[] = [];
+    for (const i of items) if (i.sprite && !MOVILES.has(i.kind) && (!LEYENDA_ANIMADA[i.kind] || hitoEspecial(i.sprite))) {
+      const label = `${kinds[i.kind]?.name}: ${i.title}`;
+      const h = FIJOS_H[clavePunto(i)];
+      if (h) {
+        const [bi, bj, lv, n] = h, top = cima(bi, bj, lv);
+        horneados.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label, item: i, ref: i,
+          fx: top.x - 160, fy: top.y + n * 80 + 24, d: prof(bi + n - 1, bj + n - 1), cx: top.x, cy: top.y + n * 40, sc: 2, horneado: true });
+        continue;
+      }
+      list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label, item: i, ref: i });
     }
-    const out = colocaFijos(suelo, list);
+    const out: (ReturnType<typeof colocaFijos<P>>[number] & { horneado?: boolean })[] = [...horneados, ...colocaFijos(suelo, list)];
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
     const lc = landmarks.find((l) => l.key === "carcavas-del-geoparque");
@@ -297,13 +333,13 @@ export function MapaVivo({
   const marks = useMemo<Mark[]>(() => {
     // Miguel (12-12): de lejos del todo, las comarcas y las noticias; un poco más cerca, además los hitos
     // (van aparte, en su casilla); y más cerca aún, las fincas y todo lo demás
-    if (zl < 2) return visible.filter((i) => grupoOf(i) === "noticias" && i.kind !== "estraperlo").map((i) => ({ t: "one" as const, i }));
+    if (zl < 2) return visible.filter((i) => grupoOf(i) === "noticias" && !MOVILES.has(i.kind)).map((i) => ({ t: "one" as const, i }));
     // Más cerca: los que se agrupan (fincas, empresas…) se juntan si están a menos de 40 px en pantalla
     const cell = CLUSTER_PX / sq;
     const grid = new Map<string, Pin[]>();
     const out: Mark[] = [];
     for (const i of visible) {
-      if (i.kind === "estraperlo") continue;      // la ruta va andando por el mapa, con un solo icono
+      if (MOVILES.has(i.kind)) continue;      // la ruta y los técnicos van por el mapa, con su icono
       if (LEYENDA_ANIMADA[i.kind]) continue;      // de cerca, cada uno en su casilla con su baldosa animada
       const agrupa = CATEGORIA[i.kind]?.agrupa ?? false;
       if (!agrupa || i.sprite || i.until) { out.push({ t: "one", i }); continue; }
@@ -328,24 +364,49 @@ export function MapaVivo({
   /** El grupo que se resalta: el retorno elegido, o las noticias si su panel está abierto. */
   const focusGroup: Grupo | null = panel === "noticias" ? "noticias" : ret;
   const fijos = useMemo(() => placed.filter((p) => p.src).map((p) => ({
-    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc, horneado: !!(p.lm && p.bloque),
+    key: p.key, src: p.src, x: p.fx, y: p.fy, d: p.d, sc: p.sc, horneado: !!(p.lm && p.bloque) || !!(p as { horneado?: boolean }).horneado,
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
   // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
-  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, items.filter((i) => LEYENDA_ANIMADA[i.kind] && !hitoEspecial(i.sprite))
-    .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, items]);
+  const celdas = useMemo(() => {
+    if (!suelo) return [];
+    const ley = items.filter((i) => LEYENDA_ANIMADA[i.kind] && !hitoEspecial(i.sprite));
+    // los horneados en el mapa ya tienen su casilla; los demás (puntos nuevos), en la libre más cercana
+    const hechas = ley.filter((i) => CELDAS_H[clavePunto(i)]).map((i) => {
+      const [ci, cj] = CELDAS_H[clavePunto(i)], top = cima(ci, cj, suelo.lev[idx(ci, cj)]);
+      return { key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i, mx: top.x - 80, my: top.y, d: prof(ci, cj), cx: top.x, cy: top.y + 40, horneada: true };
+    });
+    const resto = colocaCeldas(suelo, ley.filter((i) => !CELDAS_H[clavePunto(i)])
+      .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i })));
+    return [...hechas, ...resto.map((c) => ({ ...c, horneada: false }))];
+  }, [suelo, items]);
   // Miguel (15-12): en el zoom intermedio, lo que de cerca sale con su cartel (fincas, empresas, cursos, puntos de
   // la leyenda…) se ve ya como un cuadradito del color de su retorno; al acercarse sale entero
   const cuadritos = useMemo(() => {
     const enCelda = new Map(celdas.map((c) => [c.item.key, c]));
     return visible
-      .filter((i) => grupoOf(i) !== "noticias" && i.kind !== "estraperlo" && !placedKeys.has(i.key))
+      .filter((i) => grupoOf(i) !== "noticias" && !MOVILES.has(i.kind) && !placedKeys.has(i.key))
       .map((i) => { const c = enCelda.get(i.key); return { i, x: c ? c.cx : i.x, y: c ? c.cy : i.y }; });
   }, [visible, celdas, placedKeys]);
-  const celdasVida = useMemo(() => celdas.map((c) => ({ ...c, dim: focusGroup !== null && grupoOf(c.item) !== focusGroup })), [celdas, focusGroup]);
+  const celdasVida = useMemo(() => celdas.filter((c) => !c.horneada), [celdas]);
   const estraperlo = useMemo(() => ["Chirivel", "Oria", "Cúllar"].map((n) => towns.find((t) => t.name === n))
     .filter((t): t is MapTown => !!t).map((t) => [t.x, t.y] as [number, number]), [towns]);
   const estraperloItem = useMemo(() => items.find((i) => i.kind === "estraperlo") ?? null, [items]);
+  // Los técnicos (Miguel, 16-12): el de zonas naturales va a zonas naturales, al geoparque y a fincas con zonas de
+  // regeneración; el agrícola, a fincas, almazaras, cooperativas y centros de procesamiento
+  const tecIconoN = useRef<HTMLButtonElement>(null), tecIconoA = useRef<HTMLButtonElement>(null);
+  const tecPosN = useRef<{ x: number; y: number } | null>(null), tecPosA = useRef<{ x: number; y: number } | null>(null);
+  const tecItems = useMemo(() => items.filter((i) => i.kind === "tecnico_natural" || i.kind === "tecnico_agricola"), [items]);
+  const tecnicos = useMemo((): TecnicoVida[] => {
+    const xy = (l: { x: number; y: number }[]) => l.map((p) => [p.x, p.y] as [number, number]);
+    const nat = [...items.filter((i) => i.kind === "restauracion"), ...parks, ...landmarks.filter((l) => l.key === "carcavas-del-geoparque")];
+    const agr = items.filter((i) => i.kind.startsWith("finca") || ["habitat", "procesamiento", "empresa"].includes(i.kind));
+    return [
+      { id: "tecnico_natural", veh: "todoterreno_tecnico_campo", destinos: xy(nat), icono: tecIconoN, pos: tecPosN },
+      { id: "tecnico_agricola", veh: "furgoneta_tecnico_agricola", destinos: xy(agr), icono: tecIconoA, pos: tecPosA },
+    ];
+  }, [items, parks, landmarks]);
+  const tecPos = (k: string) => (k === "tecnico_natural" ? tecPosN : k === "tecnico_agricola" ? tecPosA : null);
   const pickRet = (r: RetornoId) => {
     if (ret === r && panel === "retorno") { setRet(null); setPanel(null); return; } // segundo toque: se apaga
     setRet(r);
@@ -354,7 +415,16 @@ export function MapaVivo({
     setSel(null);
   };
   const allRet = () => { setRet(null); setPanel(null); setSolo(null); };
-  const eligeSolo = (k: string) => setSolo((cur) => (cur === k ? null : k));   // segundo toque: vuelven todos
+  const eligeSolo = (k: string) => {
+    // los técnicos: la cámara sigue a su vehículo y sale su ficha
+    const tec = tecItems.find((i) => i.kind === k);
+    if (tec && solo !== k) {
+      setSel({ t: "item", item: tec });
+      setView((v) => clamp({ ...v, s: Math.max(v.s, mobile ? 0.15 : 0.12) }));
+      setSigue(true);
+    }
+    setSolo((cur) => (cur === k ? null : k));   // segundo toque: vuelven todos
+  };
 
   const s = view.s;
   const showLabels = s >= fit * 1.25;
@@ -366,6 +436,10 @@ export function MapaVivo({
     if (!sel) return null;
     const kHito = (s >= 0.12 ? 2 : 1.5) * 30;
     const kCartel = (s >= 0.12 ? 2 : 1) * 25;
+    if (sel.t === "item" && tecPos(sel.item.kind)?.current) {
+      const p = tecPos(sel.item.kind)!.current!;
+      return { x: p.x, y: p.y - 50, h: 34 };
+    }
     if (sel.t === "landmark" || sel.t === "item") {
       const key = sel.t === "item" ? sel.item.key : sel.l.key;
       const pl = zl >= 1 ? placed.find((p) => (sel.t === "item" ? p.item?.key : p.lm?.key) === key) : undefined;
@@ -380,31 +454,60 @@ export function MapaVivo({
     }
     if (sel.t === "avatar") return { x: sel.a.x, y: sel.a.y, h: 30 };
     return { x: sel.p.x, y: sel.p.y, h: 12 };
-  }, [sel, s, zl, placed, celdas, cuadritos]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, s, zl, placed, celdas, cuadritos, view.x, view.y]);
   const mobile = size.w < 640;
+  const resaltados = useMemo(() => {
+    const lista = solo ? visible : sel?.t === "item" ? [sel.item] : [];
+    return lista.filter((i) => i.kind !== "estraperlo").map((i) => {
+      const pl = placed.find((p) => p.item?.key === i.key);
+      const ce = pl ? undefined : celdas.find((c) => c.item.key === i.key);
+      return { k: i.key, x: pl ? pl.cx : ce ? ce.cx : i.x, y: pl ? pl.cy : ce ? ce.cy : i.y };
+    });
+  }, [solo, visible, sel, placed, celdas]);
   // la ruta del Estraperlo: el globo va encima de quien encabeza la fila y se mueve con ella (lo mueve Vida)
   const globoRuta = useRef<HTMLDivElement>(null);
   const lider = useRef<{ x: number; y: number } | null>(null);
   const esRuta = sel?.t === "item" && sel.item.kind === "estraperlo";
+  const selTec = sel?.t === "item" ? tecPos(sel.item.kind) : null;
   // «Acercar» en la ruta: la cámara sigue a la fila hasta que se arrastra el mapa
   const [sigue, setSigue] = useState(false);
   useEffect(() => {
     if (!sigue) return;
     let raf = 0;
     const paso = () => {
-      const l = lider.current;
+      const l = selTec ? selTec.current : lider.current;
       if (l) setView((v) => clamp({ s: v.s, x: size.w / 2 - l.x * v.s, y: (mobile ? size.h * 0.32 : size.h * 0.62) - l.y * v.s }));
       raf = requestAnimationFrame(paso);
     };
     raf = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(raf);
-  }, [sigue, clamp, size, mobile]);
-  useEffect(() => { if (!esRuta) setSigue(false); }, [esRuta]);
+  }, [sigue, clamp, size, mobile, selTec]);
+  useEffect(() => { if (!esRuta && !selTec) setSigue(false); }, [esRuta, selTec]);
   const focus = (x: number, y: number) => {
     setView((v) => {
       const s2 = Math.max(v.s, mobile ? 0.15 : 0.12);
       return clamp({ s: s2, x: size.w / 2 - x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.58) - y * s2 });
     });
+  };
+
+  /** Dónde se ve un punto en el mapa: su bloque o su casilla si va horneado; si no, su sitio. */
+  const posDe = (i: Pin) => {
+    const pl = placed.find((p) => p.item?.key === i.key);
+    if (pl) return { x: pl.cx, y: pl.cy };
+    const ce = celdas.find((c) => c.item.key === i.key);
+    if (ce) return { x: ce.cx, y: ce.cy };
+    return { x: i.x, y: i.y };
+  };
+  /** (Miguel, 16-12) doble clic en una fila de «En el mapa»: la cámara va al hito, centrado y de cerca, y abre su ficha. */
+  const irAHito = (kind: string) => {
+    const it = items.find((i) => i.kind === kind);
+    if (!it) return;
+    setSolo(kind);
+    setSel({ t: "item", item: it });
+    const p = posDe(it), s2 = 0.6;
+    setView(clamp({ s: s2, x: size.w / 2 - p.x * s2, y: (mobile ? size.h * 0.4 : size.h * 0.55) - p.y * s2 }));
+    if (mobile) setPanel(null);
   };
 
   // Desde la ficha de una empresa 4R («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
@@ -453,7 +556,24 @@ export function MapaVivo({
         ))}
       </div>
       {/* Vida: coches, gente, animales, dibujos de proyectos y baldosas animadas, pegados al suelo */}
-      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} celdas={celdasVida} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} globoRuta={globoRuta} lider={lider} />
+      <Vida view={viewRef} size={size} fijos={fijos} rutas={routes} zl={zl} celdas={celdasVida} estraperlo={estraperlo} iconoRuta={iconoEstraperlo} globoRuta={globoRuta} lider={lider} tecnicos={tecnicos} />
+      {/* Los técnicos: su icono va encima de su vehículo (lo mueve Vida); al pulsarlo, su ficha y la cámara lo sigue */}
+      {tecItems.map((ti) => {
+        const ref = ti.kind === "tecnico_natural" ? tecIconoN : tecIconoA;
+        return (
+          <button key={ti.key} ref={ref} type="button" data-nodrag aria-label={ti.title}
+            onClick={() => { setSel({ t: "item", item: ti }); setSigue(true); }}
+            className="hito-icono absolute left-0 top-0 z-[35] hidden"
+            style={{ visibility: (focusGroup !== null && grupoOf(ti) !== focusGroup) || (solo && solo !== ti.kind) ? "hidden" : undefined }}>
+            <span className="relative flex h-[26px] w-[26px] items-center justify-center"
+              style={{ left: -13, top: -26, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(ti)]}, 0 0 0 4px ${INK}`,
+                clipPath: "polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px)" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cartelSinPoste(ti.kind)} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[19px] w-[19px]" />
+            </span>
+          </button>
+        );
+      })}
       {/* El único icono de la ruta del Estraperlo: va encima de quien encabeza la fila (lo mueve Vida) */}
       {estraperloItem ? (
         <button ref={iconoEstraperlo} type="button" data-nodrag aria-label={`${kinds.estraperlo?.name ?? ""}: ${estraperloItem.title}`}
@@ -526,17 +646,41 @@ export function MapaVivo({
           </span>
         )) : null}
 
-        {/* Carteles de las salidas del territorio (Miguel, 16-12): fuera del territorio, sobre el relieve blanco, al final
-            de cada vía que sale. Crecen con el zoom (hasta un tope) y no se pueden pulsar; de lejos del todo, no salen */}
-        {zl >= 1 ? CARTELES.map(([txt, x, y, cls]) => (
+        {/* Carteles de las salidas del territorio (Miguel, 16-12): pequeños y discretos, pegados al final de cada vía que
+            sale, justo fuera del borde. No se pueden pulsar; de lejos del todo, no salen */}
+        {zl >= 1 ? CARTELES.map(([txt, x, y, cls, ux = 0, uy = 0]) => (
           <span key={txt} className="pointer-events-none absolute" aria-hidden
-            style={{ left: x, top: y, opacity: Math.min(1, (s - Z1) / (Z1 * 0.25)), zIndex: 8 }}>
+            style={{ left: x, top: y, opacity: Math.min(1, (s - Z1) / (Z1 * 0.25)), zIndex: 8,
+              transform: `scale(${Math.min(1 / Z1, CARTEL_MAX / s)})`, transformOrigin: "0 0" }}>
             <span className={`cartel-salida px-font block whitespace-nowrap ${cls === "autovia" ? "autovia" : ""}`}
-              style={{ transform: `translate(-50%, -50%) scale(${Math.min(1 / Z1, CARTEL_MAX / s)})`, transformOrigin: "center" }}>{txt}</span>
+              style={{ transform: `translate(calc(-50% + ${ux * 0.56}%), calc(-50% + ${uy * 0.9}%))` }}>{txt}</span>
           </span>
         )) : null}
 
         {/* Pueblos y lugares (desde Z1) */}
+        {/* (Miguel, 16-12) lo elegido (una categoría de «En el mapa» o un punto) se resalta a cualquier zoom, también de
+            lejos del todo: un halo que nunca se oculta, por encima de los demás iconos */}
+        {/* una línea de tren o vía verde elegida: se resalta todo su trazado y sus estaciones, a cualquier zoom */}
+        {resaltados.some((r) => TREN_HITO[r.k]) ? (
+          <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1} aria-hidden style={{ zIndex: 39 }}>
+            {resaltados.filter((r) => TREN_HITO[r.k]).map((r) => {
+              const l = TREN_L[TREN_HITO[r.k][0]];
+              if (!l) return null;
+              const pts = l.puntos.map(([x, y]) => `${x},${y}`).join(" ");
+              return (
+                <g key={r.k} className="resalte-linea">
+                  <polyline points={pts} fill="none" stroke="#fff4b0" strokeOpacity={0.55} strokeWidth={Math.max(14, 10 / s)} strokeLinejoin="round" strokeLinecap="round" />
+                  <polyline points={pts} fill="none" stroke="#f0a020" strokeWidth={Math.max(5, 4 / s)} strokeLinejoin="round" strokeLinecap="round" />
+                  {l.estaciones.map((e) => <circle key={e[2]} cx={e[4]} cy={e[5]} r={Math.max(16, 9 / s)} fill="#fff4b0" fillOpacity={0.7} stroke="#f0a020" strokeWidth={Math.max(3, 2.5 / s)} />)}
+                </g>
+              );
+            })}
+          </svg>
+        ) : null}
+        {resaltados.map((r) => (
+          <span key={r.k} className="resalte-hito pointer-events-none absolute" aria-hidden
+            style={{ left: r.x, top: r.y, zIndex: 40, transform: `scale(${1 / s})` }} />
+        ))}
         {zl >= 1 ? towns.filter((tw) => tw.size >= (zl === 2 ? 1 : 2)).map((tw) => (
           // los nombres, siempre por encima de iconos y carteles; los pueblos principales, en una placa
           <span key={tw.name} className="pointer-events-none absolute" style={{ left: tw.x, top: tw.y + 3, zIndex: tw.size >= 2 ? 9001 : 9000 }}>
@@ -828,11 +972,16 @@ export function MapaVivo({
                   const on = !solo || elegida;
                   return (
                     <li key={c.id}>
-                      <button type="button" onClick={() => eligeSolo(c.id)} aria-pressed={elegida}
+                      <button type="button" onClick={() => eligeSolo(c.id)} onDoubleClick={() => irAHito(c.id)} aria-pressed={elegida}
                         className="flex w-full items-center gap-2 px-1 py-1 text-left hover:bg-[rgb(92_60_44/0.06)]"
                         style={elegida ? { background: GRUPO_COLOR[retData.id], color: "#faf4e4", boxShadow: `0 0 0 2px ${INK}` } : undefined}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={cartelSinPoste(c.id)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px] shrink-0" style={{ opacity: on ? 1 : 0.4 }} />
+                        {c.id === "tren" ? (
+                          // el tren y la vía verde, cada uno con su icono
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={cartelSinPoste("via_verde")} alt="" width={19} height={19} className="px-img pixelated -ml-1 h-[19px] w-[19px] shrink-0" style={{ opacity: on ? 1 : 0.4 }} />
+                        ) : null}
                         <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{lang === "en" ? kinds[c.id]?.name ?? c.nombre : c.nombre}</span>
                         <span className="px-font text-[15px] leading-none">{kindCount[c.id] ?? 0}</span>
                       </button>
@@ -887,7 +1036,7 @@ export function MapaVivo({
             {sel.t === "item" ? (
               <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
                 onFocus={() => {
-                  if (esRuta) {
+                  if (esRuta || selTec) {
                     setView((v) => clamp({ ...v, s: Math.max(v.s, mobile ? 0.15 : 0.12) }));
                     setSigue(true);
                   } else focus(selPos?.x ?? sel.item.x, selPos?.y ?? sel.item.y);
@@ -1110,13 +1259,13 @@ function ItemCard({ item, info, photoOk, setPhotoOk, onFocus }: {
       <div className="flex flex-col gap-1.5 p-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cartelSinPoste(item.kind)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
+          <img src={cartelSinPoste(item.cartel ?? item.kind)} alt="" width={19} height={19} className="px-img pixelated h-[19px] w-[19px]" />
           <span className="px-1.5 text-[12px] font-bold leading-5 text-[#faf4e4]" style={{ background: color }}>{info?.name}</span>
           <span className="text-[12px] font-bold" style={{ color }}>{g === "noticias" ? t("news") : t("retorno", { r: t(`layer.${g}`) })}</span>
         </div>
         <p className="font-bold leading-snug">{item.title}</p>
         {item.place ? <p className="text-[13px] opacity-75">{item.place}{item.verify ? ` · ${t("verify")}` : ""}</p> : null}
-        <p className="text-[14px] leading-snug">{item.summary || info?.about}</p>
+        <p className="max-h-[34vh] overflow-y-auto whitespace-pre-line text-[14px] leading-snug">{item.summary || info?.about}</p>
         <div className="mt-1 flex items-center gap-2">
           {item.href.startsWith("http") ? (
             <a href={item.href} target="_blank" rel="noreferrer" className="px-btn flex h-9 flex-1 items-center justify-center px-3 font-bold text-[#faf4e4]" style={{ background: color }}>{t("more")}</a>

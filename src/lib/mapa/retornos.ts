@@ -95,7 +95,10 @@ export function hitoCorto(v: number, unidad?: string): string {
 
 const SP = "/art/mapa/sprites";
 /** Cartel con poste de una categoría (las que no están en la lista, como «noticia», usan el de evento). */
-export const cartel = (kind: string) => `${SP}/interfaz/carteles/${CATEGORIA[kind]?.cartel ?? "evento"}.png`;
-export const cartelSinPoste = (kind: string) => `${SP}/interfaz/carteles_sin_poste/${CATEGORIA[kind]?.cartel ?? "evento"}.png`;
+/** Carteles que no son de una categoría propia (la vía verde comparte categoría con el tren, pero lleva su bici). */
+const CARTELES_SUELTOS = new Set(["via_verde"]);
+const nombreCartel = (kind: string) => CATEGORIA[kind]?.cartel ?? (CARTELES_SUELTOS.has(kind) ? kind : "evento");
+export const cartel = (kind: string) => `${SP}/interfaz/carteles/${nombreCartel(kind)}.png`;
+export const cartelSinPoste = (kind: string) => `${SP}/interfaz/carteles_sin_poste/${nombreCartel(kind)}.png`;
 export const medallon = (r: RetornoId) => `${SP}/interfaz/retornos/${r}.png`;
 export const burbuja = (g: Grupo) => `${SP}/interfaz/burbujas/${g === "noticias" ? "noticia" : g}.png`;

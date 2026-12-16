@@ -396,6 +396,150 @@
 "modelo": "todoterreno",
 "color": "gris",
 "direccion": "NE"
+},
+"furgoneta_blanco_SE": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "blanco",
+"direccion": "SE"
+},
+"furgoneta_blanco_SO": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "blanco",
+"direccion": "SO"
+},
+"furgoneta_blanco_NO": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "blanco",
+"direccion": "NO"
+},
+"furgoneta_blanco_NE": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "blanco",
+"direccion": "NE"
+},
+"furgoneta_gris_SE": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "gris",
+"direccion": "SE"
+},
+"furgoneta_gris_SO": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "gris",
+"direccion": "SO"
+},
+"furgoneta_gris_NO": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "gris",
+"direccion": "NO"
+},
+"furgoneta_gris_NE": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "gris",
+"direccion": "NE"
+},
+"furgoneta_azul_SE": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "azul",
+"direccion": "SE"
+},
+"furgoneta_azul_SO": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "azul",
+"direccion": "SO"
+},
+"furgoneta_azul_NO": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "azul",
+"direccion": "NO"
+},
+"furgoneta_azul_NE": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "azul",
+"direccion": "NE"
+},
+"furgoneta_rojo_SE": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "rojo",
+"direccion": "SE"
+},
+"furgoneta_rojo_SO": {
+"frame_w": 28,
+"frame_h": 25,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "rojo",
+"direccion": "SO"
+},
+"furgoneta_rojo_NO": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "rojo",
+"direccion": "NO"
+},
+"furgoneta_rojo_NE": {
+"frame_w": 28,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "furgoneta",
+"color": "rojo",
+"direccion": "NE"
 }
 }
 }

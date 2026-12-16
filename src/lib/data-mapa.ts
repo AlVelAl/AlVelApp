@@ -25,6 +25,8 @@ export type MapItem = {
   summary: string | null;
   x: number;
   y: number;
+  /** Clave con la que el mapa horneado reconoce el punto (tipo@lat,lng): ver scripts/art/mapa_puntos.mts. */
+  clave: string;
   /** Página de «Saber más». */
   href: string;
   photo: string | null;
@@ -147,6 +149,27 @@ function place(id: string, name: string, avatar: string | null, muni: string | n
   return { id, name, avatar, x, y, place: m.name };
 }
 
+const TREN_HITOS = [
+  {
+    key: "tren-ferrocarril", cartel: "tren", lat: 37.3, lng: -3.13,
+    title: "Línea de tren Linares-Baeza – Almería",
+    subtitulo: "La única línea de tren en servicio en el territorio",
+    texto: "La línea de tren que une Linares-Baeza con Almería cruza el territorio por la comarca de Guadix. En Guadix enlaza, a pocos kilómetros, con la línea de Granada, y desde allí sigue por el llano del Marquesado, pasando por La Calahorra y Huéneja, camino de Almería. La gestiona Adif y por ella circulan trenes de Renfe. Es la única línea de tren que sigue funcionando en estas comarcas.",
+  },
+  {
+    key: "tren-via_verde_almanzora", cartel: "via_verde", lat: 37.49, lng: -2.77,
+    title: "Vía Verde Baza – Valle del Almanzora",
+    subtitulo: "Una antigua vía de tren que hoy es vía verde, y que muchos quieren que vuelva a ser tren",
+    texto: "Por aquí pasaba el ferrocarril que unía Guadix y Baza con el valle del Almanzora y Lorca: el enlace directo entre Andalucía oriental y el Levante. Lo cerraron a finales de 1984, tras casi noventa años de servicio, y desmantelaron las vías. Hoy parte de su trazado es la Vía Verde del Ferrocarril Guadix-Almendricos, un camino para andar y pedalear entre Baza y el Almanzora.\n\nLa reivindicación: los pueblos y colectivos de la comarca (Amigos del Ferrocarril Comarca de Baza, Comarca de Guadix por el Tren y otros) piden que vuelva el tren. Cada 31 de diciembre se concentran en la antigua estación de Baza para recordarlo. En 2021 el Gobierno encargó el estudio informativo de la línea Guadix-Baza-Almanzora-Lorca, y en 2024 alcaldes de las comarcas de Guadix, Baza y Huéscar se reunieron en Baza para seguir reclamándola.",
+  },
+  {
+    key: "tren-via_verde_noroeste", cartel: "via_verde", lat: 38.106, lng: -1.86,
+    title: "Vía Verde del Noroeste",
+    subtitulo: "El antiguo tren de Murcia a Caravaca, hoy camino de peregrinos",
+    texto: "La Vía Verde del Noroeste recorre el trazado del antiguo ferrocarril Murcia–Caravaca de la Cruz. Se construyó entre 1925 y 1931, empezó a funcionar en 1933 y cerró en 1971, cuando la carretera le ganó la partida. Hoy es un camino natural de unos 78 km, que en el territorio pasa por Bullas, Cehegín y Caravaca, y que también sirve de camino de peregrinación a Caravaca. Termina en la antigua estación de Caravaca, convertida en albergue.",
+  },
+];
+
 function item(
   key: string, kind: MapKindId, title: string, summary: string | null, lat: number, lng: number,
   href: string, opts: { photo?: string | null; place?: string | null; date?: string | null; fresh?: boolean; until?: string | null; retorno?: Retorno | null; sprite?: string | null; cartel?: string | null; verify?: boolean } = {},
@@ -157,6 +180,7 @@ function item(
   const { x, y } = project(lat, lng);
   return {
     key, kind, retorno: opts.retorno !== undefined ? opts.retorno : k.retorno, title, summary, x, y, href,
+    clave: `${kind}@${lat.toFixed(5)},${lng.toFixed(5)}`,
     photo: own ?? ph?.src ?? null,
     photoPage: own ? null : ph?.page ?? null,
     photoCaption: own ? null : ph?.caption ?? null,
@@ -229,6 +253,16 @@ export async function getMapItems(): Promise<MapItem[]> {
     all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, href, {
       photo: d.foto, place: m?.name ?? null, sprite: d.sprite, cartel: d.cartel ?? null, verify: d.verificar_ubicacion,
     }));
+  }
+  // Los dos técnicos de AlVelAl (Miguel, 16-12): van en su vehículo de un sitio a otro (los mueve Vida); salen de Vélez-Rubio
+  all.push(item("tec-natural", "tecnico_natural", "Técnico de zonas naturales de AlVelAl", "Seguro que va a un monitoreo…",
+    37.648, -2.072, "/alvelal", { place: "AlVelAl" }));
+  all.push(item("tec-agricola", "tecnico_agricola", "Técnico agrícola de AlVelAl", "Seguro que va a un asesoramiento…",
+    37.648, -2.072, "/servicios/asesoramiento", { place: "AlVelAl" }));
+  // El tren y las vías verdes (Miguel, 16-12, v4): un hito por línea, con su cartel en una estación (la app lo pone
+  // en la casilla de esa estación, ver colocados.json «tren»). El subtítulo va en «place».
+  for (const t of TREN_HITOS) {
+    all.push(item(t.key, "tren", t.title, t.texto, t.lat, t.lng, "/mapa", { place: t.subtitulo, cartel: t.cartel }));
   }
   // Dibujo por categoría (p. ej. replantación solo en 5 puntos; el resto, con cartel)
   const used: Record<string, number> = {};
