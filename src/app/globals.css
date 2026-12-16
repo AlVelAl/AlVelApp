@@ -279,3 +279,20 @@ body {
 .barra-carga {
   animation: barra-carga 0.9s ease-in-out infinite;
 }
+
+/* Carteles de las salidas del territorio (Miguel, 16-12): etiqueta de carretera en pixel, encima del relieve blanco.
+   Medidas que usa scripts/art/mapa_voxel.py para colocarlos (CARTEL_PX_LETRA, CARTEL_ALTO). */
+.mapa-ui .cartel-salida {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 700;
+  padding: 3px 7px;
+  color: #8c2c22;
+  background: #faf4e4;
+  box-shadow: 0 -2px 0 0 #8c2c22, 0 2px 0 0 #8c2c22, -2px 0 0 0 #8c2c22, 2px 0 0 0 #8c2c22, 2px 4px 0 0 rgb(60 42 32 / 0.25);
+}
+.mapa-ui .cartel-salida.autovia {
+  color: #faf4e4;
+  background: #2f5c9c;
+  box-shadow: 0 -2px 0 0 #faf4e4, 0 2px 0 0 #faf4e4, -2px 0 0 0 #faf4e4, 2px 0 0 0 #faf4e4, 2px 4px 0 0 rgb(60 42 32 / 0.25);
+}

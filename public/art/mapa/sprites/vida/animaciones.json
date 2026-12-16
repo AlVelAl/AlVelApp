@@ -705,7 +705,84 @@
   "archivo": "vida/proyectos/alvelal_8000_indalo_lavandas_tira.png",
   "frame_w": 240,
   "frame_h": 132,
-  "frames": 6,
-  "ms_por_frame": 180
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/almendrehesa_zujar": {
+  "archivo": "vida/proyectos/hitos/almendrehesa_zujar_tira.png",
+  "frame_w": 160,
+  "frame_h": 126,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/habitat_almazara": {
+  "archivo": "vida/proyectos/hitos/habitat_almazara_tira.png",
+  "frame_w": 160,
+  "frame_h": 160,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/centro_de_procesamiento": {
+  "archivo": "vida/proyectos/hitos/centro_de_procesamiento_tira.png",
+  "frame_w": 160,
+  "frame_h": 114,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/centro_interpretacion_chirivel": {
+  "archivo": "vida/proyectos/hitos/centro_interpretacion_chirivel_tira.png",
+  "frame_w": 160,
+  "frame_h": 120,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/banco_de_maquinaria": {
+  "archivo": "vida/proyectos/hitos/banco_de_maquinaria_tira.png",
+  "frame_w": 160,
+  "frame_h": 128,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/festival_regeneracion": {
+  "archivo": "vida/proyectos/hitos/festival_regeneracion_tira.png",
+  "frame_w": 160,
+  "frame_h": 122,
+  "frames": 16,
+  "ms_por_frame": 100
+ },
+ "proyectos/hitos/paisajes_sonoros": {
+  "archivo": "vida/proyectos/hitos/paisajes_sonoros_tira.png",
+  "frame_w": 160,
+  "frame_h": 105,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/cursos_y_talleres": {
+  "archivo": "vida/proyectos/hitos/cursos_y_talleres_tira.png",
+  "frame_w": 160,
+  "frame_h": 108,
+  "frames": 16,
+  "ms_por_frame": 120
+ },
+ "proyectos/hitos/alianza_educacion": {
+  "archivo": "vida/proyectos/hitos/alianza_educacion_tira.png",
+  "frame_w": 160,
+  "frame_h": 118,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/manifiesto": {
+  "archivo": "vida/proyectos/hitos/manifiesto_tira.png",
+  "frame_w": 160,
+  "frame_h": 118,
+  "frames": 16,
+  "ms_por_frame": 120
+ },
+ "proyectos/hitos/esencias_del_paisaje_chirivel": {
+  "archivo": "vida/proyectos/hitos/esencias_del_paisaje_chirivel_tira.png",
+  "frame_w": 160,
+  "frame_h": 121,
+  "frames": 16,
+  "ms_por_frame": 110
  }
 }

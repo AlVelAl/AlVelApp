@@ -1,5 +1,5 @@
 {
- "_nota": "Proyectos de AlVelAl con dibujo. 'fijos' son puntos propios (sustituyen a los de su categoría). 'sprites_por_categoria' da dibujo a los puntos de esa categoría (máximo 'max' con dibujo; el resto, cartel).",
+ "_nota": "Proyectos de AlVelAl con dibujo. 'fijos' son puntos propios (sustituyen a los de su categoría). 'sprites_por_categoria' da dibujo a los puntos de esa categoría (máximo 'max' con dibujo; el resto, cartel). Los que llevan vida/proyectos/hitos/ son hitos especiales (escenas animadas de 2 × 2 casillas, sprites v2): mapa_voxel.py les deja su bloque libre en el mapa.",
  "fijos": [
   {
    "id": "centro-interpretacion",
@@ -9,7 +9,7 @@
    "lat": 37.5935,
    "lon": -2.2655,
    "municipio": "chirivel",
-   "sprite": "vida/proyectos/centro_interpretacion_chirivel.png",
+   "sprite": "vida/proyectos/hitos/centro_interpretacion_chirivel_tira.png",
    "descripcion": "Centro para conocer de cerca la agricultura regenerativa y el trabajo de AlVelAl, en la Avenida de Andalucía de Chirivel.",
    "enlace": null,
    "foto": null,
@@ -28,40 +28,53 @@
    "sprite": "vida/proyectos/festival_orgullo_rural_tira.png"
   },
   "regeneracion": {
-   "sprite": "vida/proyectos/festival_regeneracion_tira.png"
+   "sprite": "vida/proyectos/hitos/festival_regeneracion_tira.png",
+   "max": 1
   },
   "cortijos_film": {
    "sprite": "vida/proyectos/festival_cortijos_film_tira.png"
   },
   "paisajes_sonoros": {
-   "sprite": "vida/proyectos/festival_paisajes_sonoros_tira.png"
+   "sprite": "vida/proyectos/hitos/paisajes_sonoros_tira.png",
+   "max": 1
   },
   "coloquios": {
    "sprite": "vida/proyectos/coloquios_tira.png"
   },
   "maquinaria": {
-   "sprite": "vida/proyectos/banco_de_maquinaria_tira.png"
+   "sprite": "vida/proyectos/hitos/banco_de_maquinaria_tira.png",
+   "max": 1
   },
   "almendrehesa": {
-   "sprite": "vida/proyectos/almendrehesa_tira.png"
+   "sprite": "vida/proyectos/hitos/almendrehesa_zujar_tira.png",
+   "max": 1
   },
   "habitat": {
-   "sprite": "vida/proyectos/habitat_almazara.png"
+   "sprite": "vida/proyectos/hitos/habitat_almazara_tira.png",
+   "max": 1
   },
   "procesamiento": {
-   "sprite": "vida/proyectos/centro_procesamiento.png"
+   "sprite": "vida/proyectos/hitos/centro_de_procesamiento_tira.png",
+   "max": 1
   },
   "certificacion": {
    "sprite": "vida/proyectos/certificacion_regenerativa_tira.png"
   },
   "alianza_educacion": {
-   "sprite": "vida/proyectos/alianza_educacion_tira.png"
+   "sprite": "vida/proyectos/hitos/alianza_educacion_tira.png",
+   "max": 1
   },
   "manifiesto": {
-   "sprite": "vida/proyectos/manifiesto_tira.png"
+   "sprite": "vida/proyectos/hitos/manifiesto_tira.png",
+   "max": 1
   },
   "cursos": {
-   "sprite": "vida/proyectos/cursos_y_talleres_tira.png"
+   "sprite": "vida/proyectos/hitos/cursos_y_talleres_tira.png",
+   "max": 1
+  },
+  "centro_interpretacion": {
+   "sprite": "vida/proyectos/hitos/centro_interpretacion_chirivel_tira.png",
+   "max": 1
   }
  }
 }

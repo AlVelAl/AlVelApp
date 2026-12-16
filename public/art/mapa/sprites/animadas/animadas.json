@@ -2,104 +2,104 @@
  "cereal_segador": {
   "frame_w": 160,
   "frame_h": 120,
-  "frames": 12,
-  "ms_por_frame": 220
+  "frames": 24,
+  "ms_por_frame": 110
  },
  "barbecho_cavando": {
   "frame_w": 160,
   "frame_h": 112,
-  "frames": 8,
-  "ms_por_frame": 240
+  "frames": 16,
+  "ms_por_frame": 120
  },
  "almendro_vareo": {
   "frame_w": 160,
   "frame_h": 156,
-  "frames": 4,
-  "ms_por_frame": 260
+  "frames": 8,
+  "ms_por_frame": 130
  },
  "olivo_vareo_y_recogida": {
   "frame_w": 160,
   "frame_h": 148,
-  "frames": 4,
-  "ms_por_frame": 260
+  "frames": 8,
+  "ms_por_frame": 130
  },
  "redil_ovejas": {
   "frame_w": 160,
   "frame_h": 124,
-  "frames": 4,
-  "ms_por_frame": 420
+  "frames": 8,
+  "ms_por_frame": 210
  },
  "leyenda_finca_agricola": {
   "frame_w": 160,
   "frame_h": 120,
-  "frames": 4,
-  "ms_por_frame": 260
+  "frames": 8,
+  "ms_por_frame": 130
  },
  "leyenda_finca_agricola_ganadera": {
   "frame_w": 160,
   "frame_h": 110,
-  "frames": 4,
-  "ms_por_frame": 420
+  "frames": 8,
+  "ms_por_frame": 210
  },
  "leyenda_finca_agricola_apicola": {
   "frame_w": 160,
   "frame_h": 120,
-  "frames": 6,
-  "ms_por_frame": 160
+  "frames": 12,
+  "ms_por_frame": 80
  },
  "leyenda_finca_agricola_turistica": {
   "frame_w": 160,
   "frame_h": 146,
-  "frames": 6,
-  "ms_por_frame": 260
+  "frames": 12,
+  "ms_por_frame": 130
  },
  "leyenda_finca_agricola_educacion": {
   "frame_w": 160,
   "frame_h": 104,
-  "frames": 4,
-  "ms_por_frame": 300
+  "frames": 8,
+  "ms_por_frame": 150
  },
  "leyenda_finca_agricola_bodega": {
   "frame_w": 160,
   "frame_h": 114,
-  "frames": 6,
-  "ms_por_frame": 260
+  "frames": 12,
+  "ms_por_frame": 130
  },
  "leyenda_certificacion_regenerativa": {
   "frame_w": 160,
   "frame_h": 128,
-  "frames": 4,
-  "ms_por_frame": 380
+  "frames": 8,
+  "ms_por_frame": 190
  },
  "leyenda_restauracion_zona_natural": {
   "frame_w": 160,
   "frame_h": 104,
-  "frames": 4,
-  "ms_por_frame": 280
+  "frames": 8,
+  "ms_por_frame": 140
  },
  "leyenda_empresa_asociada": {
   "frame_w": 160,
   "frame_h": 128,
-  "frames": 6,
-  "ms_por_frame": 260
+  "frames": 12,
+  "ms_por_frame": 130
  },
  "cabra_montes_1": {
   "frame_w": 160,
   "frame_h": 104,
-  "frames": 24,
-  "ms_por_frame": 300
+  "frames": 48,
+  "ms_por_frame": 150
  },
  "cabra_montes_2": {
   "frame_w": 160,
   "frame_h": 112,
-  "frames": 24,
-  "ms_por_frame": 300
+  "frames": 48,
+  "ms_por_frame": 150
  },
  "cabra_montes_3": {
   "frame_w": 160,
   "frame_h": 104,
-  "frames": 24,
-  "ms_por_frame": 300
+  "frames": 48,
+  "ms_por_frame": 150
  },
  "barbecho_tractor": {
   "frame_w": 160,

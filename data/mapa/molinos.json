@@ -1,0 +1,85 @@
+{
+ "_nota": "Molinos eólicos en los Llanos de La Calahorra, margen superior (norte en pantalla) de la A-92 Guadix–Almería. Celdas [i, j] de la rejilla de proyeccion.json; un molino por celda, máximo 10. Lo lee scripts/art/mapa_voxel.py (si una casilla choca con carretera, hito o pueblo, el molino pasa a la casilla libre más cercana del mismo lado de la autovía) y escribe su sitio en colocados.json (molinos). Tiras a ×2 en public/art/mapa/sprites/molinos/.",
+ "celdas": [
+  [
+   501,
+   794
+  ],
+  [
+   497,
+   790
+  ],
+  [
+   508,
+   794
+  ],
+  [
+   504,
+   790
+  ],
+  [
+   516,
+   792
+  ],
+  [
+   522,
+   791
+  ],
+  [
+   518,
+   787
+  ],
+  [
+   527,
+   789
+  ],
+  [
+   523,
+   785
+  ],
+  [
+   534,
+   789
+  ]
+ ],
+ "reparto": [
+  "molino_eolico_1",
+  "molino_eolico_2",
+  "molino_eolico_1",
+  "molino_eolico_2",
+  "molino_eolico_1",
+  "molino_eolico_2",
+  "molino_eolico_1",
+  "molino_eolico_2",
+  "molino_eolico_1",
+  "molino_eolico_2"
+ ],
+ "desfase_fotogramas": [
+  0,
+  5,
+  10,
+  3,
+  8,
+  1,
+  6,
+  11,
+  4,
+  9
+ ],
+ "sprites": {
+  "molino_eolico_1": {
+   "archivo": "molinos/molino_eolico_1_tira_x2.png",
+   "frame_w": 184,
+   "frame_h": 372,
+   "frames": 12,
+   "ms_por_frame": 80
+  },
+  "molino_eolico_2": {
+   "archivo": "molinos/molino_eolico_2_tira_x2.png",
+   "frame_w": 184,
+   "frame_h": 356,
+   "frames": 12,
+   "ms_por_frame": 80
+  }
+ }
+}

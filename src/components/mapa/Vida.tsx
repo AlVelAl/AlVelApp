@@ -4,13 +4,17 @@ import { ANIMS, SP } from "./sprites";
 import ANIMADAS from "../../../public/art/mapa/sprites/animadas/animadas.json";
 import COLOCADOS from "@data/mapa/colocados.json";
 import PUEBLOS_ANIMADOS from "../../../public/art/mapa/pueblos_animados/pueblos_animados.json";
+import COCHES from "../../../public/art/mapa/sprites/coches/coches.json";
+import MOLINOS from "@data/mapa/molinos.json";
 import {
   T, NI, NJ, cargarSuelo, casillaDe, bloqueLibre, centro, cima, dentro, idx, prof, profundidadEn, type Suelo,
 } from "@/lib/mapa/suelo";
 
 /**
  * La vida del mapa, pintada en un lienzo encima del terreno:
- * - coches y camiones por la red de carreteras (nacen y mueren en los pueblos y en el borde),
+ * - coches por la red de carreteras del plano (más por la autovía, muy pocos por los caminos; salen del territorio
+ *   por una salida y vuelven a entrar por otra),
+ * - molinos eólicos en los Llanos de La Calahorra, con el rotor girando,
  * - tractores en los campos, gente paseando cerca de los pueblos, cabras montesas en la sierra,
  * - las filas de la ruta del Estraperlo, las baldosas animadas del campo y los dibujos de los proyectos,
  * - nubes (alejado) y bandadas de pájaros, atadas al terreno.
@@ -24,6 +28,8 @@ export type RutaVida = { id: string; sprite: string; spriteLeft: string; speed: 
 type View = { s: number; x: number; y: number };
 type Ent = {
   k: "veh" | "per" | "cab" | "trac" | "quieto";
+  /** coches: clase de vía en la que nace (T.AUTOVIA, T.CARRETERA, T.LOCAL) y su dibujo (modelo_color) */
+  cls?: number; coche?: string;
   src: string; srcL: string; sc: number;
   x: number; y: number; left: boolean; up: boolean; d: number;
   // casilla y movimiento
@@ -65,11 +71,30 @@ export const enTemporada = (k: string, mes = new Date().getMonth()) => !TEMPORAD
 const MAX_CACHE = 900;
 const PISABLE = new Set<number>([T.LLANO, T.CULTIVO, T.CAMINO, T.LOCAL]);
 
-const VEHICULOS = [
-  ["animados/coche_rojo", 1], ["animados/coche_azul", 1], ["animados/furgoneta", 0.95], ["animados/camion_cooperativa", 0.8],
-] as const;
+// --- tráfico (Miguel, 16-12): coches de sprites v2 (turismo y todoterreno, 4 direcciones, 2 fotogramas de ruedas)
+type CocheSp = { frame_w: number; frame_h: number; frames: number; ms_por_frame: number; modelo: string; color: string; direccion: string };
+const COCHES_SP = (COCHES as unknown as { coches: Record<string, CocheSp> }).coches;
+const MODELOS = [...new Set(Object.values(COCHES_SP).map((c) => `${c.modelo}_${c.color}`))];
+/** Dirección del dibujo según el lado por el que sale: SE = i+, SO = j+, NO = i−, NE = j−. */
+const DIR_BIT: Record<number, string> = { 1: "NO", 2: "SE", 4: "NE", 8: "SO" };
+/** Por cada clase de vía: casillas de vía por coche (la jerarquía se tiene que notar), velocidad relativa,
+ *  parte de todoterrenos y lo que se aparta del centro hacia su carril derecho (píxeles del mapa; 0 = centrado). */
+const TRAFICO: Record<number, { casillas: number; vel: number; todoterreno: number; carril: number }> = {
+  [T.AUTOVIA]: { casillas: 25, vel: 1.25, todoterreno: 0.12, carril: 13 },
+  [T.CARRETERA]: { casillas: 120, vel: 1, todoterreno: 0.3, carril: 8 },
+  [T.LOCAL]: { casillas: 400, vel: 0.55, todoterreno: 0.85, carril: 0 },
+};
+/** En un cruce o rotonda, probabilidad de seguir por la misma clase de vía. */
+const SEGUIR_CLASE = 0.8;
+/** En móvil (pantalla táctil o pocos núcleos), menos coches en la misma proporción. */
+const FACTOR_MOVIL = 0.6;
+const MOL = MOLINOS as unknown as { sprites: Record<string, { archivo: string; frame_w: number; frame_h: number; frames: number; ms_por_frame: number }> };
 const ANIM_TILES = ANIMADAS as Record<string, { frame_w: number; frame_h: number; frames: number; ms_por_frame: number }>;
-const COL = COLOCADOS as unknown as { animadas: [string, number, number, number][]; pueblos?: [string, number, number, number][] };
+const COL = COLOCADOS as unknown as {
+  animadas: [string, number, number, number][]; pueblos?: [string, number, number, number][];
+  /** [variante, x, y, profundidad, desfase de fotogramas] */
+  molinos?: [string, number, number, number, number][];
+};
 const PUEBLOS_ANIM = PUEBLOS_ANIMADOS as Record<string, { x: number; y: number; w: number; h: number; frames: number; ms_por_frame: number }>;
 
 function rng(seed: number) {
@@ -148,6 +173,8 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     let S: Suelo | null = null;
     const ents: Ent[] = [];
     let portals: [number, number, number][] = [];
+    /** Bocas de las salidas del territorio (la vía apunta fuera): por aquí se va y se vuelve a entrar. */
+    let salidas: [number, number, number][] = [];
     let raf = 0, last = performance.now(), stop = false;
     const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const R = rng(7);
@@ -168,20 +195,29 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     };
     const elige = (e: Ent) => {
       const b = bitsDe(e.i, e.j);
-      const opts: number[] = [];
+      const opts: number[] = [], misma: number[] = [];
       for (const bit of [1, 2, 4, 8]) {
         if (!(b & bit) || bit === e.from) continue;
         const [di, dj] = STEP[bit];
         const ni = e.i + di, nj = e.j + dj;
-        // los coches casi nunca se meten por los caminos de tierra
-        if (dentro(ni, nj) && S!.typ[idx(ni, nj)] === T.CAMINO && S!.typ[idx(e.i, e.j)] !== T.CAMINO && R() < 0.9) continue;
+        // los caminos de los cortijos no son para los coches
+        if (dentro(ni, nj) && S!.typ[idx(ni, nj)] === T.CAMINO) continue;
         opts.push(bit);
+        if (dentro(ni, nj) && S!.typ[idx(ni, nj)] === e.cls) misma.push(bit);
       }
-      e.to = opts.length ? opts[Math.floor(R() * opts.length)] : e.from;   // sin salida: media vuelta
+      // en los cruces, casi siempre por la misma clase de vía (así se mantiene la jerarquía del tráfico)
+      const de = misma.length && misma.length < opts.length && R() < SEGUIR_CLASE ? misma : opts;
+      e.to = de.length ? de[Math.floor(R() * de.length)] : e.from;   // sin salida: media vuelta
     };
-    const nace = (e: Ent) => {
-      if (!portals.length) return;
-      const [i, j, bit] = portals[Math.floor(R() * portals.length)];
+    /** Vuelve a entrar por otra boca: por otra salida del territorio si venía de una, o por el final de una vía en un
+     *  pueblo; mejor de su misma clase de vía. */
+    const nace = (e: Ent, deSalida = false, ii = -1, jj = -1) => {
+      const lista = deSalida && salidas.length > 1 ? salidas : portals;
+      const otras = lista.filter(([i, j]) => i !== ii || j !== jj);
+      const suyas = otras.filter(([i, j]) => S!.typ[idx(i, j)] === e.cls);
+      const de = suyas.length ? suyas : otras.length ? otras : lista;
+      if (!de.length) return;
+      const [i, j, bit] = de[Math.floor(R() * de.length)];
       e.i = i; e.j = j; e.from = bit; e.t = 0;
       elige(e);
     };
@@ -217,6 +253,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         if ((t === T.CULTIVO || t === T.LLANO) && !cercaPueblo[k]) campo.push(k);
       }
       portals = portals.filter(([i, j]) => ROAD.has(s0.typ[idx(i, j)]));
+      salidas = portals.filter(([i, j, bit]) => { const [di, dj] = STEP[bit]; return !dentro(i + di, j + dj) || s0.typ[idx(i + di, j + dj)] === T.FUERA; });
       const base = (k: Ent["k"], src: string, sc = ESC): Ent => ({
         k, src, srcL: `${src}_hacia_izquierda`, sc, x: 0, y: 0, left: false, up: false, d: 0, i: 0, j: 0, from: 0, to: 0, t: 0, speed: 1,
         hx: 0, hy: 0, tx: 0, ty: 0, wait: 0, home: [0, 0], axis: 0, ph: R() * 10, fase: 0,
@@ -224,17 +261,25 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       const pick = <X,>(a: X[]) => a[Math.floor(R() * a.length)];
       // Miguel (14-12): casi todo lo que se mueve va ya dentro de su casilla (baldosas animadas). Por las carreteras
       // principales solo quedan unos pocos vehículos (uno o dos a la vista de cerca); nada de gente, tractores ni cabras sueltas.
-      const principales = roadTiles.filter((k) => s0.typ[k] === T.AUTOVIA || s0.typ[k] === T.CARRETERA);
-      const nV = Math.max(12, Math.round(principales.length / 140));
-      for (let n = 0; n < nV && principales.length; n++) {
-        const [src, f] = VEHICULOS[Math.floor(R() * VEHICULOS.length)];
-        const e = base("veh", src); e.speed = f;
-        const k = pick(principales);
-        e.i = Math.floor(k / NJ); e.j = k % NJ;
-        const b = bitsDe(e.i, e.j);
-        const bs = [1, 2, 4, 8].filter((x) => b & x);
-        e.from = bs.length ? pick(bs) : 1; e.t = R(); elige(e);
-        ents.push(e);
+      // Miguel (16-12): coches según la clase de vía. Cada uno nace en una casilla de su clase, con su modelo y color
+      // al azar (en los caminos, sobre todo todoterrenos) y algo más deprisa por la autovía.
+      const movil = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 8) <= 4;
+      for (const [clsTxt, tr] of Object.entries(TRAFICO)) {
+        const cls = Number(clsTxt);
+        const suyas = roadTiles.filter((k) => s0.typ[k] === cls);
+        const n = Math.round((suyas.length / tr.casillas) * (movil ? FACTOR_MOVIL : 1));
+        for (let q = 0; q < n && suyas.length; q++) {
+          const todo = R() < tr.todoterreno;
+          const ops = MODELOS.filter((m) => m.startsWith(todo ? "todoterreno" : "turismo"));
+          const e = base("veh", ""); e.cls = cls; e.coche = pick(ops.length ? ops : MODELOS);
+          e.speed = tr.vel * (0.9 + R() * 0.2);
+          const k = pick(suyas);
+          e.i = Math.floor(k / NJ); e.j = k % NJ;
+          const b = bitsDe(e.i, e.j);
+          const bs = [1, 2, 4, 8].filter((x) => b & x);
+          e.from = bs.length ? pick(bs) : 1; e.t = R(); elige(e);
+          ents.push(e);
+        }
       }
       // buitres planeando sobre las sierras (de vez en cuando)
       for (let n = 0; n < 8 && monte.length; n++) {
@@ -252,7 +297,11 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         e.t -= 1;
         const [di, dj] = STEP[e.to];
         const ni = e.i + di, nj = e.j + dj;
-        if (!esVia(ni, nj)) { nace(e); return; }             // llega a un pueblo o al borde: desaparece
+        if (!esVia(ni, nj) || S!.typ[idx(ni, nj)] === T.CAMINO) {
+          // llega al final de la vía: si sale del territorio, vuelve a entrar por otra salida; en un pueblo, por otra boca
+          const sale = !dentro(ni, nj) || S!.typ[idx(ni, nj)] === T.FUERA;
+          nace(e, sale, e.i, e.j); return;
+        }
         e.i = ni; e.j = nj; e.from = OPP[e.to];
         elige(e);
       }
@@ -261,9 +310,11 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       const b = lado(e.i, e.j, e.to);
       let x0, y0, x1, y1, f;
       if (e.t < 0.5) { x0 = a.x; y0 = a.y; x1 = c.x; y1 = c.y; f = e.t * 2; } else { x0 = c.x; y0 = c.y; x1 = b.x; y1 = b.y; f = e.t * 2 - 1; }
+      // hacia dónde mira el coche: el lado por el que entró (al revés) en la primera mitad; el de salida en la segunda
+      e.axis = e.t < 0.5 && e.from ? OPP[e.from] : e.to;
       const dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1;
-      // por su carril (a la derecha)
-      const lane = t === T.CAMINO ? 0 : 9;
+      // por su carril (a la derecha); en los caminos, por el centro
+      const lane = t === T.ROTONDA ? 6 : TRAFICO[t]?.carril ?? 0;
       e.x = x0 + dx * f - (dy / n) * lane; e.y = y0 + dy * f + (dx / n) * lane;
       // cuatro vistas: bajando a la derecha o a la izquierda, y subiendo (de espaldas) a un lado u otro
       if (Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5) { e.left = dx < 0; e.up = dy < 0; }
@@ -453,9 +504,14 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       return { fi: a.fi + (b.fi - a.fi) * f, fj: a.fj + (b.fj - a.fj) * f, di: b.fi - a.fi, dj: b.fj - a.fj };
     };
 
+    // sin gastar nada mientras el mapa no se ve (otra pestaña, o fuera de la pantalla)
+    let enPantalla = true;
+    const io = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver((es) => { enPantalla = es.some((x) => x.isIntersecting); }) : null;
+    io?.observe(canvas);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (stop || document.hidden) { last = now; return; }
+      if (stop || document.hidden || !enPantalla) { last = now; return; }
       const dt = Math.min(0.1, (now - last) / 1000);
       if (now - last < 33) return;      // ~30 imágenes por segundo
       last = now;
@@ -505,7 +561,9 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
           // los hitos del territorio ya van pintados en el mapa. Las baldosas nunca cambian al filtrar (Miguel, 14-12):
           // solo los carteles aparecen o desaparecen
           if (f.horneado) continue;
-          draws.push({ d: f.d, y: f.y, f: () => pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc) });
+          // las tiras (hitos especiales de 2 × 2, AlVelAl 8000…) con una sola máscara por dibujo, como las baldosas animadas
+          if (tira && tapa) draws.push({ d: f.d, y: f.y, f: () => pintaBaldosa(ctx, `f${f.key}`, im, fr, fw, fh, mx, my, f.d, sc) });
+          else draws.push({ d: f.d, y: f.y, f: () => pintaFijo(f.key, im, fr, fw, fh, mx, my, f.d, tapa, sc) });
         }
       }
       // Las baldosas animadas van en su propio lienzo, debajo, y solo se repinta cuando cambia algún fotograma o la vista
@@ -533,6 +591,16 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         const fr = fotogramaCasilla(now, pa.ms_por_frame, pa.frames, sx, sy, quieto);
         firma += `${art}${sx}:${fr};`; bdraws.push({ d, y: my + pa.h * 2, f: () => pintaBaldosa(bctx, `p${art}${sx}`, im, fr, pa.w, pa.h, mx, my, d, 2) });
       }
+      // molinos eólicos (Miguel, 16-12): desde el zoom intermedio, cada uno con su desfase para que no giren a la vez.
+      // Van con el resto de baldosas, por profundidad: lo que tienen delante los tapa y ellos tapan lo de detrás.
+      if (zlNow >= 1) for (const [k, mx, my, d, des] of COL.molinos ?? []) {
+        const a = MOL.sprites[k];
+        if (!a || !seVe(mx, my + a.frame_h)) continue;
+        const im = img(SP + a.archivo);
+        if (!im) continue;
+        const fr = quieto ? des % a.frames : (Math.floor(now / a.ms_por_frame) + des) % a.frames;
+        firma += `m${mx}:${fr};`; bdraws.push({ d, y: my + a.frame_h, f: () => pintaBaldosa(bctx, `m${mx}_${my}`, im, fr, a.frame_w, a.frame_h, mx, my, d) });
+      }
       {
         if (zlNow >= 2) for (const c of celdasRef.current ?? []) {
           if (!seVe(c.mx, c.my)) continue;
@@ -559,6 +627,17 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         if (S) {
           for (const e of ents) {
             if (!seVe(e.x, e.y)) continue;
+            if (e.k === "veh" && e.coche) {
+              const key = `${e.coche}_${DIR_BIT[e.axis] ?? "SE"}`;
+              const a = COCHES_SP[key], im = img(`${SP}coches/${key}_tira.png`);
+              if (!a || !im) continue;
+              const fr = Math.floor((now + e.ph * 1000) / a.ms_por_frame) % a.frames;
+              const w = a.frame_w * ESC, h = a.frame_h * ESC;
+              // ancla: el centro de la base del dibujo
+              const mx = Math.round(e.x - w / 2), my = Math.round(e.y - h + 4);
+              draws.push({ d: e.d, y: e.y, f: () => pintaTapado(ctx, im, fr * a.frame_w, 0, a.frame_w, a.frame_h, mx, my, ESC, e.d, tapa) });
+              continue;
+            }
             const comiendo = e.k === "cab" && e.fase > 0;
             const src = vista(comiendo ? "animados/cabra_montes_pastando" : e.src, e.left, e.up);
             const a = ANIMS[src];
@@ -675,7 +754,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
 
     cargarSuelo().then((s0) => { if (stop) return; S = s0; crea(); }).catch(() => {});
     raf = requestAnimationFrame(frame);
-    return () => { stop = true; cancelAnimationFrame(raf); };
+    return () => { stop = true; cancelAnimationFrame(raf); io?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h]);
 

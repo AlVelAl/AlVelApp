@@ -1,0 +1,401 @@
+{
+"_nota": "Direcciones de la rejilla: SE=+x (i+), SO=+y (j+), NO=-x, NE=-y. 2 fotogramas de ruedas; ancla: centro de la base. Tiras en public/art/mapa/sprites/coches/<clave>_tira.png (paquete sprites v2).",
+"coches": {
+"turismo_rojo_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "rojo",
+"direccion": "SE"
+},
+"turismo_rojo_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "rojo",
+"direccion": "SO"
+},
+"turismo_rojo_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "rojo",
+"direccion": "NO"
+},
+"turismo_rojo_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "rojo",
+"direccion": "NE"
+},
+"turismo_azul_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "azul",
+"direccion": "SE"
+},
+"turismo_azul_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "azul",
+"direccion": "SO"
+},
+"turismo_azul_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "azul",
+"direccion": "NO"
+},
+"turismo_azul_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "azul",
+"direccion": "NE"
+},
+"turismo_blanco_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "blanco",
+"direccion": "SE"
+},
+"turismo_blanco_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "blanco",
+"direccion": "SO"
+},
+"turismo_blanco_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "blanco",
+"direccion": "NO"
+},
+"turismo_blanco_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "blanco",
+"direccion": "NE"
+},
+"turismo_verde_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "verde",
+"direccion": "SE"
+},
+"turismo_verde_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "verde",
+"direccion": "SO"
+},
+"turismo_verde_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "verde",
+"direccion": "NO"
+},
+"turismo_verde_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "verde",
+"direccion": "NE"
+},
+"turismo_amarillo_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "amarillo",
+"direccion": "SE"
+},
+"turismo_amarillo_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "amarillo",
+"direccion": "SO"
+},
+"turismo_amarillo_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "amarillo",
+"direccion": "NO"
+},
+"turismo_amarillo_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "amarillo",
+"direccion": "NE"
+},
+"turismo_gris_SE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "gris",
+"direccion": "SE"
+},
+"turismo_gris_SO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "gris",
+"direccion": "SO"
+},
+"turismo_gris_NO": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "gris",
+"direccion": "NO"
+},
+"turismo_gris_NE": {
+"frame_w": 26,
+"frame_h": 20,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "turismo",
+"color": "gris",
+"direccion": "NE"
+},
+"todoterreno_rojo_SE": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "rojo",
+"direccion": "SE"
+},
+"todoterreno_rojo_SO": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "rojo",
+"direccion": "SO"
+},
+"todoterreno_rojo_NO": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "rojo",
+"direccion": "NO"
+},
+"todoterreno_rojo_NE": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "rojo",
+"direccion": "NE"
+},
+"todoterreno_azul_SE": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "azul",
+"direccion": "SE"
+},
+"todoterreno_azul_SO": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "azul",
+"direccion": "SO"
+},
+"todoterreno_azul_NO": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "azul",
+"direccion": "NO"
+},
+"todoterreno_azul_NE": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "azul",
+"direccion": "NE"
+},
+"todoterreno_blanco_SE": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "blanco",
+"direccion": "SE"
+},
+"todoterreno_blanco_SO": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "blanco",
+"direccion": "SO"
+},
+"todoterreno_blanco_NO": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "blanco",
+"direccion": "NO"
+},
+"todoterreno_blanco_NE": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "blanco",
+"direccion": "NE"
+},
+"todoterreno_verde_SE": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "verde",
+"direccion": "SE"
+},
+"todoterreno_verde_SO": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "verde",
+"direccion": "SO"
+},
+"todoterreno_verde_NO": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "verde",
+"direccion": "NO"
+},
+"todoterreno_verde_NE": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "verde",
+"direccion": "NE"
+},
+"todoterreno_gris_SE": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "gris",
+"direccion": "SE"
+},
+"todoterreno_gris_SO": {
+"frame_w": 26,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "gris",
+"direccion": "SO"
+},
+"todoterreno_gris_NO": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "gris",
+"direccion": "NO"
+},
+"todoterreno_gris_NE": {
+"frame_w": 26,
+"frame_h": 23,
+"frames": 2,
+"ms_por_frame": 120,
+"modelo": "todoterreno",
+"color": "gris",
+"direccion": "NE"
+}
+}
+}

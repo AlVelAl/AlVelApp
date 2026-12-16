@@ -69,6 +69,15 @@ type Selected =
 const ZONES: Zone[] = ["natural", "combinada", "economica"];
 const ZONE_COLOR: Record<Zone, string> = { natural: "#6c9c44", combinada: "#d49a3c", economica: "#9A4124" };
 const MAX_S = 1.5;
+/** Carteles de las salidas: a su tamaño (12 px) justo al aparecer (Z1), crecen con el zoom y como mucho llegan a ×2,5.
+ *  scripts/art/mapa_voxel.py (CARTEL_*) usa estas medidas para que no pisen el territorio. */
+const CARTEL_MAX = 2.5;
+const CARTELES = ((COLOCADOS as unknown as { carteles?: [string, number, number, string][] }).carteles ?? []);
+/** Nombre del dibujo si es un hito especial (escena animada de 2 × 2): «vida/proyectos/hitos/manifiesto_tira.png» → «manifiesto». */
+function hitoEspecial(src: string | null | undefined) {
+  const m = src?.match(/vida\/proyectos\/hitos\/(.+)_tira\.png$/);
+  return m ? m[1] : null;
+}
 /** A partir de este zoom se cargan los trozos del mapa a tamaño real. */
 const TILE_S = 0.075;
 const INK = "#5c3c2c";
@@ -267,7 +276,11 @@ export function MapaVivo({
       if (l.key === "pico-de-la-sagra" || l.key === "carcavas-del-geoparque") continue;
       list.push({ key: `l:${l.key}`, x: l.x, y: l.y, src: l.sprite, label: l.name, lm: l, ref: l, bloque: bloques[l.key] });
     }
-    for (const i of items) if (i.sprite && i.kind !== "estraperlo" && !LEYENDA_ANIMADA[i.kind]) list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i });
+    // los hitos especiales (escenas animadas de 2 × 2) traen su bloque del mapa, que ya les ha dejado sitio (Miguel, 16-12)
+    for (const i of items) if (i.sprite && i.kind !== "estraperlo" && (!LEYENDA_ANIMADA[i.kind] || hitoEspecial(i.sprite))) {
+      const esp = hitoEspecial(i.sprite);
+      list.push({ key: `i:${i.key}`, x: i.x, y: i.y, src: i.sprite, label: `${kinds[i.kind]?.name}: ${i.title}`, item: i, ref: i, bloque: esp ? bloques[esp] : undefined });
+    }
     const out = colocaFijos(suelo, list);
     // el hito de las cárcavas ya va pintado en el mapa (3 × 3 casillas)
     const hz = (COLOCADOS as unknown as { hitos: Record<string, [number, number]> }).hitos;
@@ -319,7 +332,7 @@ export function MapaVivo({
     dim: p.item ? focusGroup !== null && grupoOf(p.item) !== focusGroup : focusGroup !== null,
   })), [placed, focusGroup]);
   // Miguel (14-12): de cerca, cada punto de la leyenda se ve en su casilla con su baldosa animada y un cartel pequeño
-  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, items.filter((i) => LEYENDA_ANIMADA[i.kind])
+  const celdas = useMemo(() => (suelo ? colocaCeldas(suelo, items.filter((i) => LEYENDA_ANIMADA[i.kind] && !hitoEspecial(i.sprite))
     .map((i) => ({ key: i.key, x: i.x, y: i.y, k: LEYENDA_ANIMADA[i.kind], item: i }))) : []), [suelo, items]);
   // Miguel (15-12): en el zoom intermedio, lo que de cerca sale con su cartel (fincas, empresas, cursos, puntos de
   // la leyenda…) se ve ya como un cuadradito del color de su retorno; al acercarse sale entero
@@ -513,6 +526,16 @@ export function MapaVivo({
           </span>
         )) : null}
 
+        {/* Carteles de las salidas del territorio (Miguel, 16-12): fuera del territorio, sobre el relieve blanco, al final
+            de cada vía que sale. Crecen con el zoom (hasta un tope) y no se pueden pulsar; de lejos del todo, no salen */}
+        {zl >= 1 ? CARTELES.map(([txt, x, y, cls]) => (
+          <span key={txt} className="pointer-events-none absolute" aria-hidden
+            style={{ left: x, top: y, opacity: Math.min(1, (s - Z1) / (Z1 * 0.25)), zIndex: 8 }}>
+            <span className={`cartel-salida px-font block whitespace-nowrap ${cls === "autovia" ? "autovia" : ""}`}
+              style={{ transform: `translate(-50%, -50%) scale(${Math.min(1 / Z1, CARTEL_MAX / s)})`, transformOrigin: "center" }}>{txt}</span>
+          </span>
+        )) : null}
+
         {/* Pueblos y lugares (desde Z1) */}
         {zl >= 1 ? towns.filter((tw) => tw.size >= (zl === 2 ? 1 : 2)).map((tw) => (
           // los nombres, siempre por encima de iconos y carteles; los pueblos principales, en una placa
@@ -548,8 +571,11 @@ export function MapaVivo({
           const pick = () => (p.item ? setSel({ t: "item", item: p.item }) : p.lm ? setSel({ t: "landmark", l: p.lm }) : undefined);
           return (
             <span key={p.key} className="absolute" style={{ left: p.cx, top: p.cy, zIndex: active ? 50 : 30, }}>
+              {/* zona activa: el rombo de sus 2 × 2 casillas (Miguel, 16-12) */}
               <button type="button" data-nodrag aria-label={p.label} onClick={pick}
-                className="absolute block" style={{ left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
+                className="absolute block" style={p.sc === 2
+                  ? { left: -160, top: -80, width: 320, height: 160, clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" }
+                  : { left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
                 className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s}) translate(-50%, -100%)`, transformOrigin: "0 0" }}>
                 {/* centrado justo encima de su dibujo (Miguel, 15-12) */}

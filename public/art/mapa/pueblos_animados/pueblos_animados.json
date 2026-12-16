@@ -1,354 +1,354 @@
 {
  "albanchez": {
   "x": 111,
-  "y": 111,
+  "y": 110,
   "w": 220,
-  "h": 176,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 177,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "albox": {
-  "x": 83,
+  "x": 81,
   "y": 297,
-  "w": 266,
+  "w": 268,
   "h": 44,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "archivel": {
   "x": 87,
-  "y": 41,
-  "w": 190,
-  "h": 160,
-  "frames": 16,
-  "ms_por_frame": 220
+  "y": 40,
+  "w": 192,
+  "h": 161,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "barranda": {
   "x": 7,
   "y": 58,
   "w": 274,
   "h": 136,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "baza": {
-  "x": 29,
+  "x": 27,
   "y": 169,
-  "w": 499,
+  "w": 501,
   "h": 102,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "benalua": {
-  "x": 121,
+  "x": 119,
   "y": 132,
-  "w": 196,
+  "w": 198,
   "h": 88,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "benamaurel": {
   "x": 145,
   "y": 91,
-  "w": 148,
+  "w": 150,
   "h": 154,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "bullas": {
   "x": 59,
   "y": 96,
   "w": 198,
   "h": 119,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "calasparra": {
   "x": 63,
   "y": 158,
-  "w": 234,
+  "w": 236,
   "h": 80,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "caniles": {
-  "x": -2,
+  "x": -4,
   "y": 123,
-  "w": 271,
+  "w": 273,
   "h": 87,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "cantoria": {
   "x": -2,
-  "y": 145,
+  "y": 144,
   "w": 283,
-  "h": 97,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 98,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "caravaca": {
   "x": 117,
   "y": 234,
   "w": 196,
   "h": 102,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "castillejar": {
   "x": 91,
-  "y": 24,
-  "w": 192,
-  "h": 181,
-  "frames": 16,
-  "ms_por_frame": 220
+  "y": 23,
+  "w": 194,
+  "h": 182,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "castril": {
   "x": 163,
   "y": 227,
   "w": 231,
   "h": 74,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "cehegin": {
   "x": 153,
-  "y": 127,
+  "y": 126,
   "w": 254,
-  "h": 179,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 180,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "chirivel": {
   "x": 117,
   "y": 107,
   "w": 234,
   "h": 139,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "cortes_de_baza": {
   "x": 5,
   "y": 32,
   "w": 232,
   "h": 168,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "cortijada": {
   "x": 99,
   "y": 26,
   "w": 244,
   "h": 126,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "cullar": {
   "x": 79,
   "y": 56,
   "w": 150,
   "h": 142,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "fines": {
   "x": 131,
   "y": 88,
   "w": 118,
   "h": 125,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "fonelas": {
   "x": 19,
   "y": 43,
   "w": 250,
   "h": 135,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "freila": {
   "x": 61,
   "y": 65,
   "w": 140,
   "h": 96,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "galera": {
   "x": 147,
   "y": 50,
   "w": 108,
   "h": 203,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "gor": {
   "x": 163,
   "y": 67,
   "w": 174,
   "h": 170,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "guadix": {
   "x": 7,
   "y": 62,
   "w": 294,
   "h": 243,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "huescar": {
   "x": 115,
   "y": 191,
   "w": 324,
   "h": 56,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "jerez_del_marquesado": {
   "x": 7,
   "y": 201,
   "w": 192,
   "h": 118,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "la_calahorra": {
   "x": 101,
   "y": 143,
   "w": 170,
   "h": 120,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "macael": {
-  "x": 163,
-  "y": 149,
-  "w": 156,
-  "h": 115,
-  "frames": 16,
-  "ms_por_frame": 220
+  "x": 161,
+  "y": 148,
+  "w": 158,
+  "h": 116,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "maria": {
   "x": 31,
-  "y": 143,
+  "y": 142,
   "w": 306,
-  "h": 116,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 117,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "moratalla": {
   "x": 257,
   "y": 109,
   "w": 170,
   "h": 254,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "olula_del_rio": {
   "x": 159,
   "y": 100,
   "w": 200,
   "h": 134,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "orce": {
-  "x": 131,
-  "y": 97,
-  "w": 390,
-  "h": 170,
-  "frames": 16,
-  "ms_por_frame": 220
+  "x": 129,
+  "y": 96,
+  "w": 392,
+  "h": 171,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "oria": {
   "x": 77,
-  "y": 59,
+  "y": 58,
   "w": 250,
-  "h": 183,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 184,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "puebla_de_don_fadrique": {
   "x": 313,
-  "y": 210,
+  "y": 209,
   "w": 28,
-  "h": 25,
-  "frames": 16,
-  "ms_por_frame": 220
+  "h": 26,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "pueblo_pequeno_iglesia": {
   "x": 3,
   "y": 58,
   "w": 226,
   "h": 119,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "pueblo_pequeno_torre": {
-  "x": 11,
-  "y": 65,
-  "w": 200,
-  "h": 177,
-  "frames": 16,
-  "ms_por_frame": 220
+  "x": 9,
+  "y": 64,
+  "w": 202,
+  "h": 178,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "purchena": {
   "x": 115,
   "y": 136,
   "w": 140,
   "h": 148,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "purullena": {
   "x": 7,
   "y": 75,
   "w": 284,
   "h": 130,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "seron": {
-  "x": 157,
-  "y": 98,
-  "w": 234,
-  "h": 183,
-  "frames": 16,
-  "ms_por_frame": 220
+  "x": 155,
+  "y": 97,
+  "w": 237,
+  "h": 184,
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "tijola": {
   "x": 145,
   "y": 65,
   "w": 222,
   "h": 199,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "velez_blanco": {
   "x": 143,
   "y": 214,
   "w": 244,
   "h": 98,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "velez_rubio": {
   "x": 259,
   "y": 235,
   "w": 279,
   "h": 134,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  },
  "zujar": {
   "x": 7,
   "y": 200,
   "w": 276,
   "h": 88,
-  "frames": 16,
-  "ms_por_frame": 220
+  "frames": 32,
+  "ms_por_frame": 110
  }
 }
