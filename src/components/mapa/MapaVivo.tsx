@@ -230,6 +230,18 @@ export function MapaVivo({
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
+  // Miguel (16-12): la ficha de la comarca se cierra al tocar en cualquier otro sitio (mapa, botones o paneles)
+  useEffect(() => {
+    if (!comarcaSel) return;
+    const cierra = (e: PointerEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("[data-ficha-comarca]") || el.closest("[data-nombre-comarca]")) return;
+      setComarcaSel(null);
+    };
+    document.addEventListener("pointerdown", cierra, true);
+    return () => document.removeEventListener("pointerdown", cierra, true);
+  }, [comarcaSel]);
+
   // De momento el mapa va sin animales ni personas: llegan en la fase de «vida».
   void avatars;
 
@@ -346,13 +358,16 @@ export function MapaVivo({
       const pl = zl >= 1 ? placed.find((p) => (sel.t === "item" ? p.item?.key : p.lm?.key) === key) : undefined;
       if (pl) return { x: pl.cx, y: pl.cy - 96 * pl.sc, h: kHito };
       if (sel.t === "landmark") return { x: sel.l.x, y: sel.l.y, h: 10 };
+      // zoom intermedio: el cuadradito (Miguel, 16-12: al pulsarlo sale su información)
+      const q = zl === 1 ? cuadritos.find((c) => c.i.key === key) : undefined;
+      if (q) return { x: q.x, y: q.y, h: 10 };
       const ce = zl === 2 ? celdas.find((c) => c.item.key === key) : undefined;
       if (ce) return { x: ce.cx, y: ce.my + 8, h: 25 };
       return { x: sel.item.x, y: sel.item.y, h: kCartel + (grupoOf(sel.item) === "noticias" ? 21 : 0) };
     }
     if (sel.t === "avatar") return { x: sel.a.x, y: sel.a.y, h: 30 };
     return { x: sel.p.x, y: sel.p.y, h: 12 };
-  }, [sel, s, zl, placed, celdas]);
+  }, [sel, s, zl, placed, celdas, cuadritos]);
   const mobile = size.w < 640;
   // la ruta del Estraperlo: el globo va encima de quien encabeza la fila y se mueve con ella (lo mueve Vida)
   const globoRuta = useRef<HTMLDivElement>(null);
@@ -450,7 +465,7 @@ export function MapaVivo({
         const abajo = sy + 22 + H < size.h - 90;
         const top = abajo ? sy + 22 : Math.max(8, sy - 22 - H);
         return (
-          <span data-nodrag className="mapa-ui px-panel absolute z-[85] block p-3 text-left" style={{ left, top, width: W }}>
+          <span data-nodrag data-ficha-comarca className="mapa-ui px-panel absolute z-[85] block p-3 text-left" style={{ left, top, width: W }}>
             <span className="px-font block text-[18px] leading-none">{c.name}</span>
             <span className="mt-1 block text-[12px] font-bold opacity-70">{t("comarcaMunis", { n: c.municipios })}</span>
             <span className="mt-2 block text-[13px] leading-snug">{c.resumen}</span>
@@ -481,7 +496,7 @@ export function MapaVivo({
         {zl === 0 ? comarcas.map((c) => (
           <span key={c.id} className="absolute" style={{ left: c.x, top: c.y, zIndex: comarcaSel === c.id ? 60 : 20 }}>
             <span className="absolute block" style={{ transform: `scale(${1 / s})`, transformOrigin: "0 0" }}>
-              <button type="button" data-nodrag onClick={() => setComarcaSel((cur) => (cur === c.id ? null : c.id))}
+              <button type="button" data-nodrag data-nombre-comarca onClick={() => setComarcaSel((cur) => (cur === c.id ? null : c.id))}
                 aria-expanded={comarcaSel === c.id}
                 className="px-font block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px] font-semibold leading-none text-[#5c3c2c] hover:text-[#8c4c2c] [text-shadow:2px_0_0_#faf4e4,-2px_0_0_#faf4e4,0_2px_0_#faf4e4,0_-2px_0_#faf4e4,2px_2px_0_#faf4e4,-2px_-2px_0_#faf4e4,2px_-2px_0_#faf4e4,-2px_2px_0_#faf4e4]">
                 {c.name}
@@ -562,9 +577,9 @@ export function MapaVivo({
           if (focusGroup !== null && g !== focusGroup) return null;
           return (
             <span key={`q:${i.key}`} className="absolute" style={{ left: x, top: y, zIndex: 15 }}>
-              <button type="button" data-nodrag aria-label={t("smallPoint", { kind: kinds[i.kind]?.name ?? "" })}
+              <button type="button" data-nodrag aria-label={`${kinds[i.kind]?.name ?? ""}: ${i.title}`}
                 title={kinds[i.kind]?.name}
-                onClick={() => { setSel(null); const z = Z2 * 1.15; setView(clamp({ s: z, x: size.w / 2 - x * z, y: size.h / 2 - y * z })); }}
+                onClick={() => setSel({ t: "item", item: i })}
                 className="absolute block p-[3px]" style={{ left: 0, top: 0, transform: `scale(${1 / s}) translate(-50%, -50%)`, transformOrigin: "0 0" }}>
                 <span className="block h-[9px] w-[9px] transition-transform hover:scale-125"
                   style={{ background: GRUPO_COLOR[g], boxShadow: `0 0 0 1.5px ${INK}, 0 0 0 3px rgb(250 244 228 / 0.85)` }} />
