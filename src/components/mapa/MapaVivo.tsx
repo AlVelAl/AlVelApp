@@ -140,9 +140,9 @@ export function MapaVivo({
     (v: { s: number; x: number; y: number }, w = size.w, h = size.h, f = fit) => clampTo(v, w, h, f),
     [size.w, size.h, fit],
   );
-  // Solo en desarrollo: ir a un punto del mapa desde las pruebas (window.__mapaIr(x, y, s))
+  // Solo en desarrollo (o con ?pruebas en la dirección): ir a un punto del mapa desde las pruebas (window.__mapaIr(x, y, s))
   useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
+    if (process.env.NODE_ENV === "production" && !window.location.search.includes("pruebas")) return;
     (window as unknown as { __mapaIr: (x: number, y: number, s: number) => void }).__mapaIr = (x, y, s2) =>
       setView(clamp({ s: s2, x: size.w / 2 - x * s2, y: size.h / 2 - y * s2 }));
   }, [clamp, size]);

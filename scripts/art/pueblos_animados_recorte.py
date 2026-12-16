@@ -3,6 +3,7 @@ así que de cada tira solo se guarda el trozo que cambia entre fotogramas (la ge
 También pone al día las piezas del mapa (scripts/art/piezas/<pueblo>.png = pueblos/x1 a ×2).
 Uso: python3 scripts/art/pueblos_animados_recorte.py <carpeta AlVelAl_sprites>
      python3 scripts/art/pueblos_animados_recorte.py <carpeta AlVelAl_sprites_v2> --v2
+Los pueblos que no vienen en el paquete no se tocan (el v3 del 16-12 solo trae Calasparra).
 Con --v2 (paquete v2, 16-12: el doble de fotogramas a la mitad de ms) el pueblo quieto se saca de la pieza del mapa
 (scripts/art/piezas/<pueblo>.png, que es pueblos/x1 a ×2) y las piezas no se tocan."""
 import json, os, sys
@@ -16,7 +17,8 @@ OUT = os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados"
 PZ = os.path.join(HERE, "piezas")
 os.makedirs(OUT, exist_ok=True)
 info = json.load(open(os.path.join(SRC, "pueblos_animados", "pueblos_animados.json")))
-res = {}
+# los pueblos que no vienen en el paquete se quedan como estaban (v3 solo trae Calasparra)
+res = json.load(open(os.path.join(OUT, "pueblos_animados.json"))) if os.path.exists(os.path.join(OUT, "pueblos_animados.json")) else {}
 for k, v in sorted(info.items()):
     fw, fh, n = v["frame_w"], v["frame_h"], v["frames"]
     tira = np.asarray(Image.open(os.path.join(SRC, "pueblos_animados", f"{k}_tira.png")).convert("RGBA"))

@@ -515,6 +515,8 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       const dt = Math.min(0.1, (now - last) / 1000);
       if (now - last < 33) return;      // ~30 imágenes por segundo
       last = now;
+      const t0Medida = performance.now();
+      queueMicrotask(() => { const w = window as unknown as { __vidaMs?: number; __vidaN?: number }; w.__vidaMs = (w.__vidaMs ?? 0) + performance.now() - t0Medida; w.__vidaN = (w.__vidaN ?? 0) + 1; });
       const v = view.current;
       const dpr = window.devicePixelRatio || 1;
       const W = size.w, H = size.h;
@@ -614,6 +616,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       }
       if (firma !== ultimaFirma) {
         ultimaFirma = firma;
+        (window as unknown as { __repintes?: number }).__repintes = ((window as unknown as { __repintes?: number }).__repintes ?? 0) + 1;
         const bc = cvB.current!;
         if (bc.width !== canvas.width || bc.height !== canvas.height) { bc.width = canvas.width; bc.height = canvas.height; }
         bctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -1,0 +1,85 @@
+{
+ "nota": "Direcciones como en coches.json: SE=+x (i+), SO=+y (j+), NO=-x, NE=-y. Ancla: centro de la base. 4 fotogramas: ruedas y luces que parpadean.",
+ "vehiculos": {
+  "todoterreno_tecnico_campo_SE": {
+   "archivo": "tecnicos/todoterreno_tecnico_campo_SE_tira.png",
+   "frame_w": 28,
+   "frame_h": 24,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "todoterreno_tecnico_campo",
+   "papel": "técnico de zonas naturales",
+   "direccion": "SE"
+  },
+  "todoterreno_tecnico_campo_SO": {
+   "archivo": "tecnicos/todoterreno_tecnico_campo_SO_tira.png",
+   "frame_w": 28,
+   "frame_h": 24,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "todoterreno_tecnico_campo",
+   "papel": "técnico de zonas naturales",
+   "direccion": "SO"
+  },
+  "todoterreno_tecnico_campo_NO": {
+   "archivo": "tecnicos/todoterreno_tecnico_campo_NO_tira.png",
+   "frame_w": 28,
+   "frame_h": 26,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "todoterreno_tecnico_campo",
+   "papel": "técnico de zonas naturales",
+   "direccion": "NO"
+  },
+  "todoterreno_tecnico_campo_NE": {
+   "archivo": "tecnicos/todoterreno_tecnico_campo_NE_tira.png",
+   "frame_w": 28,
+   "frame_h": 26,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "todoterreno_tecnico_campo",
+   "papel": "técnico de zonas naturales",
+   "direccion": "NE"
+  },
+  "furgoneta_tecnico_agricola_SE": {
+   "archivo": "tecnicos/furgoneta_tecnico_agricola_SE_tira.png",
+   "frame_w": 34,
+   "frame_h": 31,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "furgoneta_tecnico_agricola",
+   "papel": "técnico agrícola",
+   "direccion": "SE"
+  },
+  "furgoneta_tecnico_agricola_SO": {
+   "archivo": "tecnicos/furgoneta_tecnico_agricola_SO_tira.png",
+   "frame_w": 34,
+   "frame_h": 31,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "furgoneta_tecnico_agricola",
+   "papel": "técnico agrícola",
+   "direccion": "SO"
+  },
+  "furgoneta_tecnico_agricola_NO": {
+   "archivo": "tecnicos/furgoneta_tecnico_agricola_NO_tira.png",
+   "frame_w": 34,
+   "frame_h": 27,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "furgoneta_tecnico_agricola",
+   "papel": "técnico agrícola",
+   "direccion": "NO"
+  },
+  "furgoneta_tecnico_agricola_NE": {
+   "archivo": "tecnicos/furgoneta_tecnico_agricola_NE_tira.png",
+   "frame_w": 34,
+   "frame_h": 27,
+   "frames": 4,
+   "ms_por_frame": 120,
+   "vehiculo": "furgoneta_tecnico_agricola",
+   "papel": "técnico agrícola",
+   "direccion": "NE"
+  }
+ }
+}

@@ -732,16 +732,16 @@
  "proyectos/hitos/centro_interpretacion_chirivel": {
   "archivo": "vida/proyectos/hitos/centro_interpretacion_chirivel_tira.png",
   "frame_w": 160,
-  "frame_h": 120,
+  "frame_h": 116,
   "frames": 16,
-  "ms_por_frame": 110
+  "ms_por_frame": 120
  },
  "proyectos/hitos/banco_de_maquinaria": {
   "archivo": "vida/proyectos/hitos/banco_de_maquinaria_tira.png",
   "frame_w": 160,
-  "frame_h": 128,
+  "frame_h": 120,
   "frames": 16,
-  "ms_por_frame": 110
+  "ms_por_frame": 120
  },
  "proyectos/hitos/festival_regeneracion": {
   "archivo": "vida/proyectos/hitos/festival_regeneracion_tira.png",
@@ -753,7 +753,7 @@
  "proyectos/hitos/paisajes_sonoros": {
   "archivo": "vida/proyectos/hitos/paisajes_sonoros_tira.png",
   "frame_w": 160,
-  "frame_h": 105,
+  "frame_h": 103,
   "frames": 16,
   "ms_por_frame": 110
  },
@@ -782,6 +782,13 @@
   "archivo": "vida/proyectos/hitos/esencias_del_paisaje_chirivel_tira.png",
   "frame_w": 160,
   "frame_h": 121,
+  "frames": 16,
+  "ms_por_frame": 110
+ },
+ "proyectos/hitos/festival_cortijos_film": {
+  "archivo": "vida/proyectos/hitos/festival_cortijos_film_tira.png",
+  "frame_w": 160,
+  "frame_h": 114,
   "frames": 16,
   "ms_por_frame": 110
  }
