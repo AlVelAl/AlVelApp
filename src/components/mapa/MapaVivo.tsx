@@ -67,6 +67,8 @@ type Selected =
   | { t: "landmark"; l: MapLandmark };
 
 const ZONES: Zone[] = ["natural", "combinada", "economica"];
+/** Versión de las escenas de las zonas: súbela al cambiar los GIF, para que el navegador no enseñe los de antes. */
+const ESCENAS_V = "2";
 const ZONE_COLOR: Record<Zone, string> = { natural: "#6c9c44", combinada: "#d49a3c", economica: "#9A4124" };
 const MAX_S = 1.5;
 /** Carteles de las salidas: a su tamaño (12 px) justo al aparecer (Z1), crecen con el zoom y como mucho llegan a ×2,5.
@@ -958,7 +960,7 @@ export function MapaVivo({
           {/* Miguel (17-12): debajo, una escena animada de la zona (scripts/art/zonas_escenas.py, 200 × 56 px) */}
           {zone ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={zone} src={`/art/mapa/zonas/${zone}.gif`} alt="" width={200} height={56} draggable={false}
+            <img key={zone} src={`/art/mapa/zonas/${zone}.gif?v=${ESCENAS_V}`} alt="" width={200} height={56} draggable={false}
               className="pixelated block h-auto w-full" style={{ aspectRatio: "200 / 56", boxShadow: `0 0 0 2px ${INK}` }} />
           ) : null}
         </div>
