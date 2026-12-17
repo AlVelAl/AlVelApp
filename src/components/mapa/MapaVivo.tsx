@@ -435,7 +435,7 @@ export function MapaVivo({
   // y dibujos van en su casilla, los puntos de la leyenda también). x, y: el pie del icono en el mapa; h: su alto en pantalla.
   const selPos = useMemo((): { x: number; y: number; h: number } | null => {
     if (!sel) return null;
-    const kHito = (s >= 0.12 ? 2 : 1.5) * 30;
+    const kHito = 32;
     const kCartel = (s >= 0.12 ? 2 : 1) * 25;
     if (sel.t === "item" && tecPos(sel.item.kind)?.current) {
       const p = tecPos(sel.item.kind)!.current!;
@@ -748,9 +748,9 @@ export function MapaVivo({
                   ? { left: -160, top: -80, width: 320, height: 160, clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" }
                   : { left: -80 * p.sc, top: -70 * p.sc, width: 160 * p.sc, height: 110 * p.sc }} />
               <button type="button" data-nodrag aria-label={p.label} onClick={pick} tabIndex={-1}
-                className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${(s >= 0.12 ? 2 : 1.5) / s}) translate(-50%, -100%)`, transformOrigin: "0 0" }}>
-                {/* centrado justo encima de su dibujo (Miguel, 15-12) */}
-                <span className="flex h-[24px] w-[24px] items-center justify-center"
+                className="hito-icono absolute block" style={{ left: 0, top: -96 * p.sc, transform: `scale(${1 / s}) translate(-50%, -100%)`, transformOrigin: "0 0" }}>
+                {/* centrado justo encima de su dibujo (Miguel, 15-12); Miguel (17-12): del mismo tamaño que el de los técnicos */}
+                <span className="flex h-[26px] w-[26px] items-center justify-center"
                   style={{ background: "#faf4e4", boxShadow: `0 0 0 2px ${color}, 0 0 0 4px ${INK}, 0 0 0 6px #ffffff, 0 0 10px 6px rgb(255 240 180 / 0.9)`,
                     clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
