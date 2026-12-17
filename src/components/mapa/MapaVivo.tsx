@@ -459,8 +459,11 @@ export function MapaVivo({
   }, [sel, s, zl, placed, celdas, cuadritos, view.x, view.y]);
   const mobile = size.w < 640;
   const resaltados = useMemo(() => {
-    const lista = solo ? visible : sel?.t === "item" ? [sel.item] : [];
-    return lista.filter((i) => i.kind !== "estraperlo").map((i) => {
+    // Miguel (17-12): si se ha elegido uno de la lista (o se ha pulsado), solo se ilumina ese; los que se mueven
+    // (técnicos y ruta del Estraperlo) no llevan círculo
+    const uno = sel?.t === "item" && (!solo || sel.item.kind === solo);
+    const lista = uno ? [sel.item] : solo ? visible : [];
+    return lista.filter((i) => !MOVILES.has(i.kind)).map((i) => {
       const pl = placed.find((p) => p.item?.key === i.key);
       const ce = pl ? undefined : celdas.find((c) => c.item.key === i.key);
       return { k: i.key, x: pl ? pl.cx : ce ? ce.cx : i.x, y: pl ? pl.cy : ce ? ce.cy : i.y };
@@ -607,7 +610,7 @@ export function MapaVivo({
           onClick={() => setSel({ t: "item", item: estraperloItem })}
           className="hito-icono absolute left-0 top-0 z-[35] hidden" style={{ visibility: (focusGroup !== null && grupoOf(estraperloItem) !== focusGroup) || (solo && solo !== "estraperlo") ? "hidden" : undefined }}>
           <span className="relative flex h-[32px] w-[32px] items-center justify-center"
-            style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}, 0 0 0 6px #ffffff, 0 0 10px 6px rgb(255 240 180 / 0.9)`,
+            style={{ left: -16, top: -32, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(estraperloItem)]}, 0 0 0 4px ${INK}`,
               clipPath: "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cartelSinPoste(estraperloItem.cartel ?? "estraperlo")} alt="" width={19} height={19} draggable={false} className="px-img pixelated block h-[24px] w-[24px]" />
