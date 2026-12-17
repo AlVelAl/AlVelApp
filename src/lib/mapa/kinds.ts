@@ -98,7 +98,7 @@ export const MAP_KINDS: MapKind[] = [
   // Los técnicos de AlVelAl (Miguel, 16-12): dos vehículos que van de un sitio a otro por el mapa
   k("tecnico_natural", "natural", "Técnico de zonas naturales de AlVelAl", "AlVelAl natural areas technician",
     "Seguro que va a un monitoreo…", "Probably off to do some monitoring…", "sagra"),
-  k("tecnico_agricola", "social", "Técnico agrícola de AlVelAl", "AlVelAl agricultural technician",
+  k("tecnico_agricola", "natural", "Técnico agrícola de AlVelAl", "AlVelAl agricultural technician",
     "Seguro que va a un asesoramiento…", "Probably off to give some advice…", "almendros"),
   // El tren y las vías verdes (Miguel, 16-12, v4): cada línea es un hito, con su cartel en una estación
   k("tren", "social", "Tren y vías verdes", "Railway and greenways",

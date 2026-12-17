@@ -32,8 +32,7 @@
    "max": 1
   },
   "cortijos_film": {
-   "sprite": "vida/proyectos/hitos/festival_cortijos_film_tira.png",
-   "max": 1
+   "sprite": "vida/proyectos/hitos/festival_cortijos_film_tira.png"
   },
   "paisajes_sonoros": {
    "sprite": "vida/proyectos/hitos/paisajes_sonoros_tira.png",
