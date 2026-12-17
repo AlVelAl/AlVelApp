@@ -955,6 +955,12 @@ export function MapaVivo({
           <p className="px-1 text-[12px] leading-snug sm:text-[13px]">
             {zone ? <><b>{t(`zone.${zone}.name`)}.</b> {t(`zone.${zone}.about`)}</> : t("zonesHint")}
           </p>
+          {/* Miguel (17-12): debajo, una escena animada de la zona (scripts/art/zonas_escenas.py, 200 × 56 px) */}
+          {zone ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={zone} src={`/art/mapa/zonas/${zone}.gif`} alt="" width={200} height={56} draggable={false}
+              className="pixelated block h-auto w-full" style={{ aspectRatio: "200 / 56", boxShadow: `0 0 0 2px ${INK}` }} />
+          ) : null}
         </div>
       </div>
 
