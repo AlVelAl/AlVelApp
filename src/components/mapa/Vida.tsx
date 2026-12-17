@@ -707,14 +707,28 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     let tecs: Tec[] = [];
     const prev = new Int32Array(NI * NJ).fill(-1);
     const esTecVia = (k: number) => TEC_VIAS.has(S!.typ[k]);
+    /** ¿Hay alguna casilla de pueblo a menos de r casillas? (los pueblos tapan la vía de al lado con su dibujo) */
+    const cercaPueblo = (k: number, r = 3) => {
+      const i0 = Math.floor(k / NJ), j0 = k % NJ;
+      for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+        const i = i0 + di, j = j0 + dj;
+        if (dentro(i, j) && S!.typ[idx(i, j)] === T.PUEBLO) return true;
+      }
+      return false;
+    };
+    // Miguel (17-12): la casilla a la que va (y donde se para) nunca está en un pueblo ni pegada a uno, para que
+    // no parezca que se ha quedado atrapado dentro. Si no hay ninguna a menos de 40 casillas, la vía más cercana.
     const cercana = (x: number, y: number) => {
       const c = casillaDe(S!, x, y);
+      let cual = -1;
       for (let r = 0; r < 40; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const i = c.i + di, j = c.j + dj;
-        if (dentro(i, j) && esTecVia(idx(i, j))) return idx(i, j);
+        if (!dentro(i, j) || !esTecVia(idx(i, j))) continue;
+        if (!cercaPueblo(idx(i, j))) return idx(i, j);
+        if (cual < 0) cual = idx(i, j);
       }
-      return -1;
+      return cual;
     };
     // La red sin autovía está partida en trozos (los pueblos cortan las carreteras), así que se busca el camino
     // más barato pasando por dentro de los pueblos (el coche no se ve ahí) y con la autovía muy cara: solo se
@@ -762,7 +776,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       for (const k of vistos) { prev[k] = -1; coste[k] = Infinity; }
       return out.reverse();
     };
-    if (MEDIR) Object.assign(window, { __rutaTec: rutaTec, __cercana: cercana });
+    if (MEDIR) Object.assign(window, { __rutaTec: rutaTec, __cercana: cercana, __cercaPueblo: cercaPueblo });
     const nuevoViaje = (e: Tec) => {
       // de los sitios a los que puede ir, uno de los más cercanos (así no tarda diez minutos en cruzar el mapa)
       const ds = e.t.destinos;
@@ -780,7 +794,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       const ds = e.t.destinos;
       for (let n = 0; n < 12 && ds.length; n++) {
         const d = ds[Math.floor(R() * ds.length)], c = cercana(d[0], d[1]);
-        if (c < 0 || S!.typ[c] === T.PUEBLO) continue;
+        if (c < 0 || cercaPueblo(c)) continue;
         const p = centro(S!, Math.floor(c / NJ), c % NJ);
         Object.assign(e, { c, x: p.x, y: p.y, lv: S!.lev[c], ruta: [], k: 0, f: 0, espera: 1 + R() * 2, fallos: 0, quieto: 0, px: p.x, py: p.y });
         return;
@@ -884,7 +898,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       while (e.f >= 1 && e.k < e.ruta.length - 1) { e.f -= 1; e.k++; }
       if (e.k >= e.ruta.length - 1) {
         e.c = e.ruta[e.ruta.length - 1]; e.ruta = []; e.espera = 3 + R() * 4;     // ha llegado: se para un rato
-        if (S!.typ[e.c] === T.PUEBLO) { e.espera = 0.5; }                          // pero nunca dentro de un pueblo
+        if (cercaPueblo(e.c)) { e.espera = 0.3; }                                  // pero nunca en un pueblo ni pegado a uno
         return;
       }
       // si lleva 20 s sin moverse de sitio, a otro de sus sitios
@@ -1074,7 +1088,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         w.__trafico = tr;
         (window as unknown as { __tren?: unknown }).__tren = tren ? { s: tren.s, sentido: tren.sentido, v: tren.v, parada: tren.parada } : { proximo: proximoTren };
       }
-      if (MEDIR) (window as unknown as { __tecs?: unknown }).__tecs = tecs.map((e) => [e.x, e.y, e.ruta.length, e.espera, e.t.destinos.length, e.t.destinos.slice(0, 3)]);
+      if (MEDIR) (window as unknown as { __tecs?: unknown }).__tecs = tecs.map((e) => [e.x, e.y, e.ruta.length, e.espera, e.t.destinos.length, e.t.destinos.slice(0, 3), S?.typ[e.c], e.k, e.c]);
       // el tren y los de las vías verdes (no salen en el zoom más alejado; con menos movimiento, no circulan)
       if (S && !quieto) {
         mueveTren(dt);
