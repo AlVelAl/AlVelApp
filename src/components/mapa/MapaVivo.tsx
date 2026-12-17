@@ -156,7 +156,7 @@ export function MapaVivo({
   const [hoverRet, setHoverRet] = useState<RetornoId | null>(null);
   const [tab, setTab] = useState<"resumen" | "objetivos" | "mapa">("resumen");
   const [zone, setZone] = useState<Zone | null>(null);
-  const [infoTerr, setInfoTerr] = useState<null | "raton" | "fijo">(null);
+  const [infoTerr, setInfoTerr] = useState(false);   // Miguel (17-12): solo al pasar el ratón, no se queda al pulsar
   const [sel, setSel] = useState<Selected | null>(null);
   const [photoOk, setPhotoOk] = useState<Record<string, boolean>>({});
   const viewRef = useRef(view);
@@ -866,17 +866,15 @@ export function MapaVivo({
       <div data-nodrag className="absolute inset-x-0 top-0 z-[55] flex items-start gap-2 px-2 pt-[max(8px,env(safe-area-inset-top))] sm:gap-3">
         <div className="hidden shrink-0 flex-col items-center gap-1 md:flex">
           <div className="flex items-stretch gap-1.5">
-            {/* Miguel (17-12): al pasar el ratón por el título sale un texto corto sobre el territorio; al pulsarlo se queda */}
-            <div className="relative" onMouseEnter={() => setInfoTerr((v) => (v === "fijo" ? v : "raton"))}
-              onMouseLeave={() => setInfoTerr((v) => (v === "fijo" ? v : null))}>
+            {/* Miguel (17-12): al pasar el ratón por el título sale un texto corto sobre el territorio (solo mientras está encima) */}
+            <div className="relative" onMouseEnter={() => setInfoTerr(true)} onMouseLeave={() => setInfoTerr(false)}>
               <h1 className="px-panel px-font flex leading-none" aria-label={title}>
-                <button type="button" onClick={() => setInfoTerr((v) => (v === "fijo" ? null : "fijo"))} aria-expanded={infoTerr !== null}
-                  aria-controls="info-territorio" className="flex items-center gap-2 px-3 py-1.5 text-[22px] leading-none"
-                  style={infoTerr === "fijo" ? { boxShadow: `inset 0 0 0 2px ${INK}` } : undefined}>
+                <span tabIndex={0} onFocus={() => setInfoTerr(true)} onBlur={() => setInfoTerr(false)} aria-describedby="info-territorio"
+                  className="flex cursor-default items-center gap-2 px-3 py-1.5 text-[22px] leading-none">
                   <span aria-hidden>{t("territory")}</span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={LOGO} alt="" width={93} height={36} className="block h-[34px] w-auto" aria-hidden />
-                </button>
+                </span>
               </h1>
               {infoTerr ? (
                 <div id="info-territorio" className="px-panel absolute left-0 top-full z-[60] mt-1.5 w-[330px] p-3">
