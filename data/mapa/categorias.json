@@ -212,6 +212,7 @@
   {
    "id": "tecnico_agricola",
    "retorno": "social",
+   "tambien": ["natural"],
    "nombre": "Técnico agrícola",
    "cartel": "tecnico_agricola",
    "agrupa": false,

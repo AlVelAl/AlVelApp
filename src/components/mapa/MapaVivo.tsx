@@ -11,7 +11,7 @@ import { Vida, colocaFijos, colocaCeldas, LEYENDA_ANIMADA, type TecnicoVida } fr
 import { cargarSuelo, cima, idx, prof, type Suelo } from "@/lib/mapa/suelo";
 import COLOCADOS from "@data/mapa/colocados.json";
 import {
-  CATEGORIA, CATEGORIAS, GRUPO_COLOR, burbuja, RETORNOS, retornosData, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
+  CATEGORIA, CATEGORIAS, enRetorno, GRUPO_COLOR, burbuja, RETORNOS, retornosData, cartel, cartelSinPoste, cifra, destacado, hitoActual, medallon,
   type Grupo, type Indicador, type Lang, type RetornoId,
 } from "@/lib/mapa/retornos";
 
@@ -239,7 +239,7 @@ export function MapaVivo({
     drag.current.lastX = e.clientX;
     drag.current.lastY = e.clientY;
     drag.current.moved += Math.abs(dx) + Math.abs(dy);
-    if (drag.current.moved > 6) setSigue(false);     // al arrastrar, la cámara deja de seguir a la ruta
+    if (drag.current.moved > 6) setSigue(null);      // al arrastrar, la cámara deja de seguir y se queda donde está
     setView((v) => clamp({ s: v.s, x: v.x + dx, y: v.y + dy }));
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -251,6 +251,7 @@ export function MapaVivo({
       drag.current.lastY = p.y;
     }
     if (wasTap && !(e.target as HTMLElement).closest("[data-nodrag]")) {
+      setSigue(null);
       setSel(null);
     }
   };
@@ -258,6 +259,8 @@ export function MapaVivo({
     const el = stage.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      // sobre un panel o una ficha, la rueda mueve su lista (no acerca el mapa)
+      if ((e.target as HTMLElement).closest?.("[data-nodrag]")) return;
       e.preventDefault();
       const rect = el.getBoundingClientRect();
       zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top);
@@ -415,14 +418,12 @@ export function MapaVivo({
     setSel(null);
   };
   const allRet = () => { setRet(null); setPanel(null); setSolo(null); };
+  // Miguel (17-12): los hitos con varios sitios, al pulsarlos en la leyenda, despliegan debajo la lista de todos (con buscador)
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
   const eligeSolo = (k: string) => {
-    // los técnicos: la cámara sigue a su vehículo y sale su ficha
-    const tec = tecItems.find((i) => i.kind === k);
-    if (tec && solo !== k) {
-      setSel({ t: "item", item: tec });
-      setView((v) => clamp({ ...v, s: Math.max(v.s, mobile ? 0.15 : 0.12) }));
-      setSigue(true);
-    }
+    setAbierta((cur) => (cur === k || (kindCount[k] ?? 0) < 2 ? null : k));
+    setBusca("");
     setSolo((cur) => (cur === k ? null : k));   // segundo toque: vuelven todos
   };
 
@@ -469,21 +470,35 @@ export function MapaVivo({
   const globoRuta = useRef<HTMLDivElement>(null);
   const lider = useRef<{ x: number; y: number } | null>(null);
   const esRuta = sel?.t === "item" && sel.item.kind === "estraperlo";
-  const selTec = sel?.t === "item" ? tecPos(sel.item.kind) : null;
-  // «Acercar» en la ruta: la cámara sigue a la fila hasta que se arrastra el mapa
-  const [sigue, setSigue] = useState(false);
+  // Lo que se mueve (la ruta del Estraperlo y los dos técnicos). Miguel (17-12): el doble clic en la leyenda y «Acercar»
+  // hacen lo mismo: acercan la cámara a su dibujo y la dejan fija en él. Al arrastrar o tocar el mapa la cámara se
+  // suelta y se queda donde está (antes, al soltarla, saltaba a la ruta del Estraperlo).
+  const [sigue, setSigue] = useState<string | null>(null);
+  const posMovil = (k: string) => (k === "estraperlo" ? lider : tecPos(k));
+  const centroMovil = (p: { x: number; y: number }, s2: number) =>
+    ({ s: s2, x: size.w / 2 - p.x * s2, y: (mobile ? size.h * 0.32 : size.h * 0.62) - p.y * s2 });
   useEffect(() => {
     if (!sigue) return;
+    const r = posMovil(sigue);
     let raf = 0;
     const paso = () => {
-      const l = selTec ? selTec.current : lider.current;
-      if (l) setView((v) => clamp({ s: v.s, x: size.w / 2 - l.x * v.s, y: (mobile ? size.h * 0.32 : size.h * 0.62) - l.y * v.s }));
+      const l = r?.current;
+      if (l) setView((v) => clamp(centroMovil(l, v.s)));
       raf = requestAnimationFrame(paso);
     };
     raf = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(raf);
-  }, [sigue, clamp, size, mobile, selTec]);
-  useEffect(() => { if (!esRuta && !selTec) setSigue(false); }, [esRuta, selTec]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sigue, clamp, size, mobile]);
+  // si se cierra su ficha o se elige otra cosa, la cámara se suelta (sin moverse)
+  useEffect(() => { if (sigue && !(sel?.t === "item" && sel.item.kind === sigue)) setSigue(null); }, [sel, sigue]);
+  const S_MOVIL = 0.45;
+  const seguirMovil = (it: Pin) => {
+    setSel({ t: "item", item: it });
+    const p = posMovil(it.kind)?.current ?? posDe(it);
+    setView(clamp(centroMovil(p, S_MOVIL)));
+    setSigue(it.kind);
+  };
   const focus = (x: number, y: number) => {
     setView((v) => {
       const s2 = Math.max(v.s, mobile ? 0.15 : 0.12);
@@ -499,11 +514,23 @@ export function MapaVivo({
     if (ce) return { x: ce.cx, y: ce.cy };
     return { x: i.x, y: i.y };
   };
+  /** Desde la lista desplegable de la leyenda: la cámara va a ese sitio en concreto y abre su ficha. */
+  const irAUno = (it: Pin) => {
+    setSel({ t: "item", item: it });
+    const p = posDe(it), s2 = 0.6;
+    setView(clamp({ s: s2, x: size.w / 2 - p.x * s2, y: (mobile ? size.h * 0.4 : size.h * 0.55) - p.y * s2 }));
+    if (mobile) setPanel(null);
+  };
   /** (Miguel, 16-12) doble clic en una fila de «En el mapa»: la cámara va al hito, centrado y de cerca, y abre su ficha. */
   const irAHito = (kind: string) => {
     const it = items.find((i) => i.kind === kind);
     if (!it) return;
     setSolo(kind);
+    if (MOVILES.has(kind)) {
+      seguirMovil(it);
+      if (mobile) setPanel(null);
+      return;
+    }
     setSel({ t: "item", item: it });
     const p = posDe(it), s2 = 0.6;
     setView(clamp({ s: s2, x: size.w / 2 - p.x * s2, y: (mobile ? size.h * 0.4 : size.h * 0.55) - p.y * s2 }));
@@ -562,9 +589,9 @@ export function MapaVivo({
         const ref = ti.kind === "tecnico_natural" ? tecIconoN : tecIconoA;
         return (
           <button key={ti.key} ref={ref} type="button" data-nodrag aria-label={ti.title}
-            onClick={() => { setSel({ t: "item", item: ti }); setSigue(true); }}
+            onClick={() => setSel({ t: "item", item: ti })}
             className="hito-icono absolute left-0 top-0 z-[35] hidden"
-            style={{ visibility: (focusGroup !== null && grupoOf(ti) !== focusGroup) || (solo && solo !== ti.kind) ? "hidden" : undefined }}>
+            style={{ visibility: (focusGroup !== null && !enRetorno(CATEGORIA[ti.kind], focusGroup) && grupoOf(ti) !== focusGroup) || (solo && solo !== ti.kind) ? "hidden" : undefined }}>
             <span className="relative flex h-[26px] w-[26px] items-center justify-center"
               style={{ left: -13, top: -26, background: "#faf4e4", boxShadow: `0 0 0 2px ${GRUPO_COLOR[grupoOf(ti)]}, 0 0 0 4px ${INK}`,
                 clipPath: "polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px)" }}>
@@ -967,7 +994,7 @@ export function MapaVivo({
             <div className="flex flex-col gap-2 px-3 py-3">
               <p className="text-[12px] leading-snug opacity-80">{solo ? t("soloOn") : t("soloHint")}</p>
               <ul className="flex flex-col gap-1.5">
-                {CATEGORIAS.filter((c) => c.retorno === retData.id).map((c) => {
+                {CATEGORIAS.filter((c) => enRetorno(c, retData.id)).map((c) => {
                   const elegida = solo === c.id;
                   const on = !solo || elegida;
                   return (
@@ -985,6 +1012,31 @@ export function MapaVivo({
                         <span className="flex-1 text-[14px] leading-tight" style={{ opacity: on ? 1 : 0.5 }}>{lang === "en" ? kinds[c.id]?.name ?? c.nombre : c.nombre}</span>
                         <span className="px-font text-[15px] leading-none">{kindCount[c.id] ?? 0}</span>
                       </button>
+                      {abierta === c.id && elegida ? (() => {
+                        const q = busca.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                        const lista = items.filter((i) => i.kind === c.id)
+                          .map((i) => ({ i, n: `${i.title}${i.place && !i.title.includes(i.place) ? ` · ${i.place}` : ""}` }))
+                          .filter(({ n }) => !q || n.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q))
+                          .sort((a, b) => a.n.localeCompare(b.n, "es"));
+                        return (
+                          <div className="ml-6 mt-1 flex flex-col gap-1 border-l-2 pl-2" style={{ borderColor: GRUPO_COLOR[retData.id] }}>
+                            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("searchPlaces")}
+                              aria-label={t("searchPlaces")}
+                              className="h-8 w-full border-2 bg-[#faf4e4] px-2 text-[14px] outline-none" style={{ borderColor: INK }} />
+                            <ul className="flex max-h-[30vh] flex-col overflow-y-auto overscroll-contain" data-nodrag
+                              onPointerDown={(e) => e.stopPropagation()}>
+                              {lista.map(({ i, n }) => (
+                                <li key={i.key}>
+                                  <button type="button" onClick={() => irAUno(i)} aria-current={sel?.t === "item" && sel.item.key === i.key}
+                                    className="w-full px-1 py-1 text-left text-[13px] leading-tight hover:bg-[rgb(92_60_44/0.08)]"
+                                    style={sel?.t === "item" && sel.item.key === i.key ? { fontWeight: 700 } : undefined}>{n}</button>
+                                </li>
+                              ))}
+                              {lista.length === 0 ? <li className="px-1 py-1 text-[13px] opacity-60">{t("searchNone")}</li> : null}
+                            </ul>
+                          </div>
+                        );
+                      })() : null}
                     </li>
                   );
                 })}
@@ -1036,10 +1088,8 @@ export function MapaVivo({
             {sel.t === "item" ? (
               <ItemCard item={sel.item} info={kinds[sel.item.kind]} photoOk={photoOk} setPhotoOk={setPhotoOk}
                 onFocus={() => {
-                  if (esRuta || selTec) {
-                    setView((v) => clamp({ ...v, s: Math.max(v.s, mobile ? 0.15 : 0.12) }));
-                    setSigue(true);
-                  } else focus(selPos?.x ?? sel.item.x, selPos?.y ?? sel.item.y);
+                  if (MOVILES.has(sel.item.kind)) seguirMovil(sel.item);
+                  else focus(selPos?.x ?? sel.item.x, selPos?.y ?? sel.item.y);
                 }} />
             ) : sel.t === "landmark" ? (
               <LandmarkCard l={sel.l} onFocus={() => focus(selPos?.x ?? sel.l.x, selPos?.y ?? sel.l.y)} />

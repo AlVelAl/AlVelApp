@@ -243,7 +243,8 @@ export async function getMapItems(): Promise<MapItem[]> {
     }));
   }
   // Empresas asociadas y proyectos fijos de data/mapa (los fijos sustituyen a los puntos de su categoría)
-  const fijos = new Set(DESTACADOS_FIJOS.map((d) => d.categoria));
+  // Miguel (17-12): solo hay una Almendrehesa (la empresa, con el dibujo de Zújar): fuera los puntos sueltos de esa categoría
+  const fijos = new Set([...DESTACADOS_FIJOS.map((d) => d.categoria), "almendrehesa"]);
   const all = out.filter((i) => !fijos.has(i.kind));
   for (const d of [...DESTACADOS_FIJOS, ...EMPRESAS_MAPA]) {
     if (d.lat == null || d.lon == null || !isMapKind(d.categoria)) continue;

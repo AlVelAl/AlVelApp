@@ -1404,6 +1404,8 @@
     "collaborate": "Colabora",
     "soloOn": "Solo se ven los de esta fila. Púlsala otra vez para ver todos.",
     "soloHint": "Pulsa una fila para ver en el mapa solo esos puntos.",
+    "searchPlaces": "Buscar sitio…",
+    "searchNone": "No hay ninguno con ese nombre.",
     "geoparkLabel": "Cárcavas del Geoparque",
     "smallPoint": "{kind}: acércate para verlo",
     "comarcaMunis": "{n} municipios",

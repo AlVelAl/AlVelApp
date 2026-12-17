@@ -630,8 +630,11 @@ def main(src, out_dir, proj_path):
         return (i0, j0, na, nb)
     moved = []
     hamlets = []
+    # Miguel (17-12): pueblos que se suben un poco en la vista (menos i+j) para que no los tape la montaña de delante
+    SUBE_PUEBLO = {"Dólar": 1.5 * K}
     for s, name, la, ln, size, art in plan:
         p0, q0 = tile_of(la, ln)
+        p0 -= SUBE_PUEBLO.get(name, 0); q0 -= SUBE_PUEBLO.get(name, 0)
         big = s in TOWNS_ART
         r_ = place(art, p0, q0, name, maxr=12 * K if big else 4 * K)
         if r_ is None:
@@ -685,8 +688,13 @@ def main(src, out_dir, proj_path):
     # Miguel (16-12): antes el recorte acababa en seco en un cuadrado de 6 km y, junto a las sierras, dejaba «bocados»
     # (paredes rectas que no son del relieve). Ahora el tope sube cada vez más deprisa al alejarse y de lado, así que
     # se junta solo con el terreno, sin cortes
-    for art, i0, j0, na, nb, _ in objs:
+    # Miguel (17-12): delante de Dólar la sierra se rebaja más y más lejos, lo justo para que el pueblo se vea
+    BAJA_DELANTE = {"Dólar"}
+    for art, i0, j0, na, nb, lbl_ in objs:
         lt = int(L[i0, j0]); D = 10 * K
+        mas_ = lbl_ in BAJA_DELANTE
+        if mas_:
+            D = 16 * K
         i1, j1 = i0 + na - 1, j0 + nb - 1
         a0, a1, b0, b1 = max(0, i0 - D), min(NI, i1 + D + 1), max(0, j0 - D), min(NJ, j1 + D + 1)
         si, sj = np.mgrid[a0:a1, b0:b1]
@@ -696,6 +704,8 @@ def main(src, out_dir, proj_path):
         dd = np.maximum(dfr, dlado)
         # Miguel (14-12): la primera casilla, como mucho a la altura del pueblo, y luego sube de escalón en escalón
         tope = lt + np.maximum(0, dfr - 1) + 3 * dlado + np.maximum(0, dd - 2 * K) ** 2 // 4
+        if mas_:
+            tope = lt + np.maximum(0, dfr - 1) // 2 + 2 * dlado + np.maximum(0, dd - 5 * K) ** 2 // 8
         m = delante & ~(occ[a0:a1, b0:b1] > 0)
         sub = L[a0:a1, b0:b1]
         sub[m] = np.minimum(sub[m], tope[m])
@@ -854,7 +864,8 @@ def main(src, out_dir, proj_path):
             for c_ in r_:
                 if c_ in salto_:
                     rk_ = int(road_cls[c_])
-                    tipo_ = ("viaducto_sobre_autovia" if rk_ == 3 else "paso_a_nivel") if cls_l == "via_tren" else "paso_via_verde"
+                    # Miguel (17-12): todos los cruces de tren y carretera, pasos a nivel (los puentes quedaban descolgados)
+                    tipo_ = "paso_a_nivel" if cls_l == "via_tren" else "paso_via_verde"
                     cruce[c_] = (tipo_, "carretera_local" if road_local[c_] else ("autovia" if rk_ == 3 else "carretera"))
             log("tren:", clave_l, "rodeo de", k_ - a_, "casillas por", len(r_), "junto a", cel[a_])
             nuevo += r_
@@ -887,8 +898,8 @@ def main(src, out_dir, proj_path):
             if c_ in cruce:
                 tipo, rc_ = cruce[c_]
                 ori = "NE-SO" if bits[c_] in (3,) else "SE-NO"      # orientación de la carretera (la vía la cruza)
-                if tipo == "viaducto_sobre_autovia":
-                    tren_pz[c_] = f"tren/viaducto_sobre_autovia_{ori}"
+                if tipo.startswith("viaducto"):
+                    tren_pz[c_] = f"tren/paso_a_nivel_carretera_{ori}"     # Miguel (17-12): sin puentes, paso a nivel
                 else:
                     tren_pz[c_] = f"tren/{tipo}_{'carretera_local' if rc_ == 'carretera_local' else 'carretera'}_{ori}"
             else:
@@ -1414,10 +1425,14 @@ def main(src, out_dir, proj_path):
     esp_mask = np.zeros((NI, NJ), bool)
     fijos_out = {}           # clave -> [i0, j0, escalón, lado del bloque]
     fijo_objs = []           # (clave, i0, j0, n, fotogramas, ms)
+    # Miguel (17-12): dibujos que se suben un poco en la vista (y sin nada alto delante en 3 casillas) para que se vean
+    SUBE_FIJO = {"orgullo_rural@37.33600,-2.51800": K}
     for p_ in fijos_pts:
         frs_, fw_, fh_, ms_ = tira_de(p_["sprite"])
         nb_ = 3 if fw_ * 2 > 320 else 2
         ci_, cj_ = casilla_xy(p_["x"], p_["y"])
+        sube_ = SUBE_FIJO.get(clave_punto(p_), 0)
+        ci_, cj_ = ci_ - sube_, cj_ - sube_
         best_ = None
         for di in range(-6 * K, 6 * K + 1):
             for dj in range(-6 * K, 6 * K + 1):
@@ -1440,9 +1455,12 @@ def main(src, out_dir, proj_path):
         L[blk] = int(np.max(L[blk]))
         esp_mask[blk] = True
         conn_t[blk] = 0
-        for a_ in range(-1, nb_ + 2):
-            for b_ in range(-1, nb_ + 2):
+        mar_ = 3 if clave_punto(p_) in SUBE_FIJO else 1
+        for a_ in range(-1, nb_ + 1 + mar_):
+            for b_ in range(-1, nb_ + 1 + mar_):
                 ia, jb = i0 + a_, j0 + b_
+                if not (0 <= ia < NI and 0 <= jb < NJ):
+                    continue
                 if 0 <= a_ < nb_ and 0 <= b_ < nb_:
                     names[ia, jb] = pick(["prado_1", "prado_2"], ia, jb)
                 elif a_ >= 0 and b_ >= 0 and isinstance(names[ia, jb], str) and names[ia, jb].startswith(ALTOS):
@@ -1578,6 +1596,8 @@ def main(src, out_dir, proj_path):
     libre_celda = inside & ~busy & ~geo_y_hitos
     for p_ in celdas_pts:
         ci_, cj_ = casilla_xy(p_["x"], p_["y"])
+        sube_ = SUBE_FIJO.get(clave_punto(p_), 0)
+        ci_, cj_ = ci_ - sube_, cj_ - sube_
         best_ = None
         for r_ in range(0, 4 * K + 1):
             bd_ = None
@@ -1607,6 +1627,7 @@ def main(src, out_dir, proj_path):
         celdas_out[clave_punto(p_)] = [int(i), int(j)]
     log("puntos de la leyenda en su casilla:", len(celdas_out), "de", len(celdas_pts))
     color_tractor = {}
+    SEP_TRACTOR = 2 * K
     for i, j in np.argwhere(inside & ~busy & ~geo_y_hitos & ~usada):
         nm = names[i, j]
         if not isinstance(nm, str):
@@ -1626,15 +1647,20 @@ def main(src, out_dir, proj_path):
             k_ = "redil_ovejas"
         if k_ is None:
             continue
-        pr = {"redil_ovejas": 0.03, "barbecho_tractor": 1 / 12}.get(k_, 1 / 40)
+        # Miguel (17-12): menos tractores, sobre todo donde salían varios juntos
+        pr = {"redil_ovejas": 0.03, "barbecho_tractor": 1 / 28}.get(k_, 1 / 40)
         h_ = hsh(i, j, 71)
         # Miguel (16-12, v4): en 1 de cada ~30 casillas de olivo adulto o de almendro con fruto, un tractor de colores
         # pasando entre los árboles (fuera de la temporada de vareo)
-        if k_ in ("almendro_vareo", "olivo_vareo_y_recogida") and pr <= h_ < pr + 1 / 30:
+        if k_ in ("almendro_vareo", "olivo_vareo_y_recogida") and pr <= h_ < pr + 1 / 45:
             k_ = "almendral_tractor" if k_ == "almendro_vareo" else "olivar_tractor"
         elif h_ >= pr:
             continue
         if k_.endswith("_tractor"):
+            # ningún otro tractor a menos de SEP_TRACTOR casillas (Miguel, 17-12: no varios juntos en el mismo campo)
+            if any((i + a_, j + b_) in color_tractor for a_ in range(-SEP_TRACTOR, SEP_TRACTOR + 1)
+                   for b_ in range(-SEP_TRACTOR, SEP_TRACTOR + 1)):
+                continue
             # el color, por el sitio de la casilla, sin repetir el de un tractor vecino
             cols_ = ["rojo", "verde", "azul", "naranja", "amarillo"]
             c0_ = int(hsh(i, j, 73) * 5)

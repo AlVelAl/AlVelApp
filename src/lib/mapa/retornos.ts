@@ -50,9 +50,12 @@ export function retornosData(lang: Lang): RetornoData[] {
 export const HITO_EN = EN.hitos as Record<string, { nombre: string; descripcion: string }>;
 export const COMARCA_EN = EN.comarcas as Record<string, string>;
 
-export type Categoria = { id: string; retorno: Grupo; nombre: string; cartel: string; agrupa: boolean; sprite: string | null };
+/** tambien: otros retornos en cuya leyenda sale también (p. ej. el técnico agrícola, también en el natural). */
+export type Categoria = { id: string; retorno: Grupo; nombre: string; cartel: string; agrupa: boolean; sprite: string | null; tambien?: Grupo[] };
 export const CATEGORIAS = CATS.categorias as Categoria[];
 export const CATEGORIA = Object.fromEntries(CATEGORIAS.map((c) => [c.id, c])) as Record<string, Categoria>;
+/** Si una categoría sale en la leyenda de un retorno (el suyo o uno de «tambien»). */
+export const enRetorno = (c: Categoria | undefined, g: Grupo) => !!c && (c.retorno === g || !!c.tambien?.includes(g));
 
 /** Miles con punto siempre (también 6.000, que toLocaleString deja sin punto); en inglés, con coma (6,000). */
 function miles(v: number, lang: Lang = "es"): string {

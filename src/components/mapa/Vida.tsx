@@ -699,7 +699,11 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
 
     // --- los técnicos (Miguel, 16-12): cada uno va de un sitio a otro por carreteras y caminos (no por la autovía),
     // por el camino más corto, y se para unos segundos al llegar. No cuentan como tráfico.
-    type Tec = { t: TecnicoVida; ruta: number[]; k: number; f: number; espera: number; dir: string; x: number; y: number; lv: number; c: number };
+    // Miguel (17-12): no van como los demás coches y nunca se quedan atascados en un pueblo: rodean los pueblos siempre
+    // que pueden; si no hay más remedio que cruzarlo, lo cruzan deprisa y sin pararse; nunca se paran dentro de uno;
+    // y si no encuentran camino o llevan rato sin avanzar, aparecen en otro de sus sitios.
+    type Tec = { t: TecnicoVida; ruta: number[]; k: number; f: number; espera: number; dir: string; x: number; y: number; lv: number; c: number;
+      fallos: number; quieto: number; px: number; py: number };
     let tecs: Tec[] = [];
     const prev = new Int32Array(NI * NJ).fill(-1);
     const esTecVia = (k: number) => TEC_VIAS.has(S!.typ[k]);
@@ -747,7 +751,7 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
           if (tn === T.PUEBLO) pasa = enPueblo || (bk & bit) !== 0;
           else if (ROAD.has(tn) || tn === T.CAMINO) pasa = enPueblo || (bk & bit) !== 0 || (bitsDe(ni, nj) & OPP[bit]) !== 0;
           if (!pasa) continue;
-          const nc = c + (tn === T.PUEBLO ? 1 : costeCasilla(tn));
+          const nc = c + (tn === T.PUEBLO ? 25 : costeCasilla(tn));
           if (nc >= coste[n]) continue;
           if (coste[n] === Infinity) vistos.push(n);
           coste[n] = nc; prev[n] = k; hc.push(nc); hk.push(n); sube(hc.length - 1);
@@ -766,15 +770,27 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         .map((d) => ({ d, k: Math.hypot(d[0] - e.x, d[1] - e.y) })).filter((o) => o.k > 1500).sort((p, q) => p.k - q.k);
       for (const { d } of cand) {
         const r = rutaTec(e.c, cercana(d[0], d[1]));
-        if (r.length > 3) { e.ruta = r; e.k = 0; e.f = 0; return; }
+        if (r.length > 3) { e.ruta = r; e.k = 0; e.f = 0; e.fallos = 0; e.quieto = 0; return; }
       }
-      e.ruta = []; e.espera = 5;
+      e.ruta = []; e.espera = 2;
+      if (++e.fallos >= 2) saltaTec(e);
+    };
+    /** Lo pone en otro de sus sitios (cuando se ha quedado sin camino o atascado). */
+    const saltaTec = (e: Tec) => {
+      const ds = e.t.destinos;
+      for (let n = 0; n < 12 && ds.length; n++) {
+        const d = ds[Math.floor(R() * ds.length)], c = cercana(d[0], d[1]);
+        if (c < 0 || S!.typ[c] === T.PUEBLO) continue;
+        const p = centro(S!, Math.floor(c / NJ), c % NJ);
+        Object.assign(e, { c, x: p.x, y: p.y, lv: S!.lev[c], ruta: [], k: 0, f: 0, espera: 1 + R() * 2, fallos: 0, quieto: 0, px: p.x, py: p.y });
+        return;
+      }
     };
     const creaTecs = () => {
       tecs = (tecRef.current ?? []).map((t) => {
         const d = t.destinos[Math.floor(R() * Math.max(1, t.destinos.length))] ?? [0, 0];
         const c = cercana(d[0], d[1]);
-        const e: Tec = { t, ruta: [], k: 0, f: 0, espera: R() * 3, dir: "SE", x: 0, y: 0, lv: 0, c };
+        const e: Tec = { t, ruta: [], k: 0, f: 0, espera: R() * 3, dir: "SE", x: 0, y: 0, lv: 0, c, fallos: 0, quieto: 0, px: 0, py: 0 };
         if (c >= 0) { const p = centro(S!, Math.floor(c / NJ), c % NJ); e.x = p.x; e.y = p.y; e.lv = S!.lev[c]; }
         return e;
       }).filter((e) => e.c >= 0);
@@ -863,12 +879,17 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     const mueveTec = (e: Tec, dt: number) => {
       if (e.espera > 0) { e.espera -= dt; if (e.espera <= 0) nuevoViaje(e); return; }
       if (e.ruta.length < 2) { e.espera = 3; return; }
-      e.f += TEC_VEL * dt;
+      // dentro de un pueblo va cuatro veces más deprisa (no se ve: solo su icono, que lo cruza sin pararse)
+      e.f += TEC_VEL * dt * (S!.typ[e.c] === T.PUEBLO ? 4 : 1);
       while (e.f >= 1 && e.k < e.ruta.length - 1) { e.f -= 1; e.k++; }
       if (e.k >= e.ruta.length - 1) {
         e.c = e.ruta[e.ruta.length - 1]; e.ruta = []; e.espera = 3 + R() * 4;     // ha llegado: se para un rato
+        if (S!.typ[e.c] === T.PUEBLO) { e.espera = 0.5; }                          // pero nunca dentro de un pueblo
         return;
       }
+      // si lleva 20 s sin moverse de sitio, a otro de sus sitios
+      if (Math.hypot(e.x - e.px, e.y - e.py) > 60) { e.px = e.x; e.py = e.y; e.quieto = 0; }
+      else if ((e.quieto += dt) > 20) { saltaTec(e); return; }
       const a = e.ruta[e.k], b = e.ruta[e.k + 1];
       const ai = Math.floor(a / NJ), aj = a % NJ, bi = Math.floor(b / NJ), bj = b % NJ;
       const pa = centro(S!, ai, aj), pb = centro(S!, bi, bj);
