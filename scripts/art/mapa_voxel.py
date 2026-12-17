@@ -630,11 +630,12 @@ def main(src, out_dir, proj_path):
         return (i0, j0, na, nb)
     moved = []
     hamlets = []
-    # Miguel (17-12): pueblos que se suben un poco en la vista (menos i+j) para que no los tape la montaña de delante
-    SUBE_PUEBLO = {"Dólar": 1.5 * K}
+    # Miguel (17-12): pueblos que se apartan unas casillas (di, dj) de su sitio. Dólar y Huéneja, hacia el SO (+j),
+    # fuera de la autovía (que pasa por j ≈ 790-793); la sierra de delante se rebaja para que se vean (BAJA_DELANTE)
+    MUEVE_PUEBLO = {"Dólar": (0, 3), "Huéneja": (0, 9)}
     for s, name, la, ln, size, art in plan:
         p0, q0 = tile_of(la, ln)
-        p0 -= SUBE_PUEBLO.get(name, 0); q0 -= SUBE_PUEBLO.get(name, 0)
+        p0 += MUEVE_PUEBLO.get(name, (0, 0))[0]; q0 += MUEVE_PUEBLO.get(name, (0, 0))[1]
         big = s in TOWNS_ART
         r_ = place(art, p0, q0, name, maxr=12 * K if big else 4 * K)
         if r_ is None:
@@ -647,6 +648,8 @@ def main(src, out_dir, proj_path):
         if dkm > 1.5:
             moved.append((name, round(dkm, 1)))
         placed[s] = objs[-1]
+        if name in MUEVE_PUEBLO:
+            log("pueblo movido:", name, "en", (i0, j0, na, nb))
     # los núcleos que no caben como pueblo: un caserío de 2 o 3 casas sueltas
     for s, name, p0, q0 in hamlets:
         got = []
@@ -672,10 +675,11 @@ def main(src, out_dir, proj_path):
     tope = L[ni_, nj_].astype(np.int32) + np.maximum(0, np.ceil(d_in).astype(np.int32) - 1)
     L = np.where(delante_t, np.minimum(L, tope), L).astype(L.dtype)
     # los pueblos se asientan: el suelo de debajo, plano
-    for art, i0, j0, na, nb, _ in objs:
+    for art, i0, j0, na, nb, lbl_ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
-        # Miguel (14-12): el pueblo, al mismo nivel que el terreno de alrededor, como una baldosa más
-        L[i0:i0 + na, j0:j0 + nb] = int(np.median(m))
+        # Miguel (14-12): el pueblo, al mismo nivel que el terreno de alrededor, como una baldosa más. Los pueblos
+        # movidos a una ladera (17-12) se asientan abajo, para que no queden subidos en un pedestal
+        L[i0:i0 + na, j0:j0 + nb] = int(np.percentile(m, 10) if lbl_ in MUEVE_PUEBLO else np.median(m))
     # alrededor del pueblo, una casilla a su mismo nivel (si el desnivel es pequeño): sin escalones ni peana recortada
     for art, i0, j0, na, nb, _ in objs:
         lt = int(L[i0, j0])
@@ -689,7 +693,7 @@ def main(src, out_dir, proj_path):
     # (paredes rectas que no son del relieve). Ahora el tope sube cada vez más deprisa al alejarse y de lado, así que
     # se junta solo con el terreno, sin cortes
     # Miguel (17-12): delante de Dólar la sierra se rebaja más y más lejos, lo justo para que el pueblo se vea
-    BAJA_DELANTE = {"Dólar"}
+    BAJA_DELANTE = {"Dólar", "Huéneja"}
     for art, i0, j0, na, nb, lbl_ in objs:
         lt = int(L[i0, j0]); D = 10 * K
         mas_ = lbl_ in BAJA_DELANTE
