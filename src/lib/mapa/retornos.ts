@@ -50,9 +50,12 @@ export function retornosData(lang: Lang): RetornoData[] {
 export const HITO_EN = EN.hitos as Record<string, { nombre: string; descripcion: string }>;
 export const COMARCA_EN = EN.comarcas as Record<string, string>;
 
-export type Categoria = { id: string; retorno: Grupo; nombre: string; cartel: string; agrupa: boolean; sprite: string | null };
+/** tambien: otros retornos en cuya leyenda sale también (p. ej. el técnico agrícola, también en el natural). */
+export type Categoria = { id: string; retorno: Grupo; nombre: string; cartel: string; agrupa: boolean; sprite: string | null; tambien?: Grupo[] };
 export const CATEGORIAS = CATS.categorias as Categoria[];
 export const CATEGORIA = Object.fromEntries(CATEGORIAS.map((c) => [c.id, c])) as Record<string, Categoria>;
+/** Si una categoría sale en la leyenda de un retorno (el suyo o uno de «tambien»). */
+export const enRetorno = (c: Categoria | undefined, g: Grupo) => !!c && (c.retorno === g || !!c.tambien?.includes(g));
 
 /** Miles con punto siempre (también 6.000, que toLocaleString deja sin punto); en inglés, con coma (6,000). */
 function miles(v: number, lang: Lang = "es"): string {
@@ -95,7 +98,10 @@ export function hitoCorto(v: number, unidad?: string): string {
 
 const SP = "/art/mapa/sprites";
 /** Cartel con poste de una categoría (las que no están en la lista, como «noticia», usan el de evento). */
-export const cartel = (kind: string) => `${SP}/interfaz/carteles/${CATEGORIA[kind]?.cartel ?? "evento"}.png`;
-export const cartelSinPoste = (kind: string) => `${SP}/interfaz/carteles_sin_poste/${CATEGORIA[kind]?.cartel ?? "evento"}.png`;
+/** Carteles que no son de una categoría propia (la vía verde comparte categoría con el tren, pero lleva su bici). */
+const CARTELES_SUELTOS = new Set(["via_verde"]);
+const nombreCartel = (kind: string) => CATEGORIA[kind]?.cartel ?? (CARTELES_SUELTOS.has(kind) ? kind : "evento");
+export const cartel = (kind: string) => `${SP}/interfaz/carteles/${nombreCartel(kind)}.png`;
+export const cartelSinPoste = (kind: string) => `${SP}/interfaz/carteles_sin_poste/${nombreCartel(kind)}.png`;
 export const medallon = (r: RetornoId) => `${SP}/interfaz/retornos/${r}.png`;
 export const burbuja = (g: Grupo) => `${SP}/interfaz/burbujas/${g === "noticias" ? "noticia" : g}.png`;

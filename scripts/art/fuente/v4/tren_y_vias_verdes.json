@@ -1,0 +1,579 @@
+{
+ "nota": "Mismo formato que caminos.json y coches.json. Lados: NE=y0, SE=xmax, SO=ymax, NO=x0; mask NE=1 SE=2 SO=4 NO=8 (en la rejilla del mapa: NE=j-, SE=i+, SO=j+, NO=i-). Direcciones: SE=+x (i+), SO=+y (j+), NO=-x, NE=-y. El tren son dos coches: cabeza delante y cola detrás, separados lo que mide un coche.",
+ "piezas": {
+  "via_tren_NE": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "via_verde_NE": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_NE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "NE"
+   ],
+   "mask": 1
+  },
+  "via_tren_SE": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "via_verde_SE": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "SE"
+   ],
+   "mask": 2
+  },
+  "via_tren_SO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "via_verde_SO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "SO"
+   ],
+   "mask": 4
+  },
+  "via_tren_NO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_NO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "via_tren",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "via_verde_NO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_NO.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "via_verde",
+   "lados": [
+    "NO"
+   ],
+   "mask": 8
+  },
+  "via_tren_NE-SE": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_NE-SE.png",
+   "w": 80,
+   "h": 54,
+   "tipo": "via_tren",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "via_verde_NE-SE": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_NE-SE.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "NE",
+    "SE"
+   ],
+   "mask": 3
+  },
+  "via_tren_NE-SO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "via_verde_NE-SO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "via_tren_NE-NO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "via_verde_NE-NO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_NE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "NE",
+    "NO"
+   ],
+   "mask": 9
+  },
+  "via_tren_SE-SO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "via_verde_SE-SO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_SE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "SE",
+    "SO"
+   ],
+   "mask": 6
+  },
+  "via_tren_SE-NO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "via_verde_SE-NO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "via_tren_SO-NO": {
+   "grupo": "via_tren",
+   "archivo": "via_tren/x1/via_tren_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_tren",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "via_verde_SO-NO": {
+   "grupo": "via_verde",
+   "archivo": "via_verde/x1/via_verde_SO-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "via_verde",
+   "lados": [
+    "SO",
+    "NO"
+   ],
+   "mask": 12
+  },
+  "paso_a_nivel_carretera_NE-SO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_a_nivel_carretera_NE-SO.png",
+   "w": 80,
+   "h": 62,
+   "tipo": "paso_a_nivel",
+   "carretera": "carretera",
+   "lados_carretera": [
+    "NE",
+    "SO"
+   ],
+   "lados_via": [
+    "SE",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "paso_via_verde_carretera_NE-SO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_via_verde_carretera_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "paso_via_verde",
+   "carretera": "carretera",
+   "lados_carretera": [
+    "NE",
+    "SO"
+   ],
+   "lados_via": [
+    "SE",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "paso_a_nivel_carretera_local_NE-SO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_a_nivel_carretera_local_NE-SO.png",
+   "w": 80,
+   "h": 62,
+   "tipo": "paso_a_nivel",
+   "carretera": "carretera_local",
+   "lados_carretera": [
+    "NE",
+    "SO"
+   ],
+   "lados_via": [
+    "SE",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "paso_via_verde_carretera_local_NE-SO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_via_verde_carretera_local_NE-SO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "paso_via_verde",
+   "carretera": "carretera_local",
+   "lados_carretera": [
+    "NE",
+    "SO"
+   ],
+   "lados_via": [
+    "SE",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "viaducto_sobre_autovia_NE-SO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/viaducto_sobre_autovia_NE-SO.png",
+   "w": 80,
+   "h": 71,
+   "tipo": "viaducto_sobre_autovia",
+   "lados_carretera": [
+    "NE",
+    "SO"
+   ],
+   "lados_via": [
+    "SE",
+    "NO"
+   ],
+   "mask": 15
+  },
+  "estacion_guadix_NE-SO": {
+   "grupo": "estaciones",
+   "archivo": "estaciones/estacion_guadix_NE-SO_tira.png",
+   "quieta": "estaciones/estacion_guadix_NE-SO.png",
+   "frame_w": 80,
+   "frame_h": 72,
+   "frames": 8,
+   "ms_por_frame": 220,
+   "tipo": "estacion_tren",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "antigua_estacion_NE-SO": {
+   "grupo": "estaciones",
+   "archivo": "estaciones/x1/antigua_estacion_NE-SO.png",
+   "w": 80,
+   "h": 68,
+   "tipo": "antigua_estacion_via_verde",
+   "lados": [
+    "NE",
+    "SO"
+   ],
+   "mask": 5
+  },
+  "paso_a_nivel_carretera_SE-NO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_a_nivel_carretera_SE-NO.png",
+   "w": 80,
+   "h": 62,
+   "tipo": "paso_a_nivel",
+   "carretera": "carretera",
+   "lados_carretera": [
+    "SE",
+    "NO"
+   ],
+   "lados_via": [
+    "NE",
+    "SO"
+   ],
+   "mask": 15
+  },
+  "paso_via_verde_carretera_SE-NO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_via_verde_carretera_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "paso_via_verde",
+   "carretera": "carretera",
+   "lados_carretera": [
+    "SE",
+    "NO"
+   ],
+   "lados_via": [
+    "NE",
+    "SO"
+   ],
+   "mask": 15
+  },
+  "paso_a_nivel_carretera_local_SE-NO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_a_nivel_carretera_local_SE-NO.png",
+   "w": 80,
+   "h": 62,
+   "tipo": "paso_a_nivel",
+   "carretera": "carretera_local",
+   "lados_carretera": [
+    "SE",
+    "NO"
+   ],
+   "lados_via": [
+    "NE",
+    "SO"
+   ],
+   "mask": 15
+  },
+  "paso_via_verde_carretera_local_SE-NO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/paso_via_verde_carretera_local_SE-NO.png",
+   "w": 80,
+   "h": 52,
+   "tipo": "paso_via_verde",
+   "carretera": "carretera_local",
+   "lados_carretera": [
+    "SE",
+    "NO"
+   ],
+   "lados_via": [
+    "NE",
+    "SO"
+   ],
+   "mask": 15
+  },
+  "viaducto_sobre_autovia_SE-NO": {
+   "grupo": "cruces",
+   "archivo": "cruces/x1/viaducto_sobre_autovia_SE-NO.png",
+   "w": 80,
+   "h": 71,
+   "tipo": "viaducto_sobre_autovia",
+   "lados_carretera": [
+    "SE",
+    "NO"
+   ],
+   "lados_via": [
+    "NE",
+    "SO"
+   ],
+   "mask": 15
+  },
+  "estacion_guadix_SE-NO": {
+   "grupo": "estaciones",
+   "archivo": "estaciones/estacion_guadix_SE-NO_tira.png",
+   "quieta": "estaciones/estacion_guadix_SE-NO.png",
+   "frame_w": 80,
+   "frame_h": 72,
+   "frames": 8,
+   "ms_por_frame": 220,
+   "tipo": "estacion_tren",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "antigua_estacion_SE-NO": {
+   "grupo": "estaciones",
+   "archivo": "estaciones/x1/antigua_estacion_SE-NO.png",
+   "w": 80,
+   "h": 68,
+   "tipo": "antigua_estacion_via_verde",
+   "lados": [
+    "SE",
+    "NO"
+   ],
+   "mask": 10
+  },
+  "tren_cabeza_SE": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cabeza_SE_tira.png",
+   "frame_w": 66,
+   "frame_h": 48,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cabeza",
+   "direccion": "SE"
+  },
+  "tren_cabeza_SO": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cabeza_SO_tira.png",
+   "frame_w": 66,
+   "frame_h": 48,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cabeza",
+   "direccion": "SO"
+  },
+  "tren_cabeza_NO": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cabeza_NO_tira.png",
+   "frame_w": 66,
+   "frame_h": 48,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cabeza",
+   "direccion": "NO"
+  },
+  "tren_cabeza_NE": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cabeza_NE_tira.png",
+   "frame_w": 66,
+   "frame_h": 48,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cabeza",
+   "direccion": "NE"
+  },
+  "tren_cola_SE": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cola_SE_tira.png",
+   "frame_w": 62,
+   "frame_h": 47,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cola",
+   "direccion": "SE"
+  },
+  "tren_cola_SO": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cola_SO_tira.png",
+   "frame_w": 62,
+   "frame_h": 47,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cola",
+   "direccion": "SO"
+  },
+  "tren_cola_NO": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cola_NO_tira.png",
+   "frame_w": 62,
+   "frame_h": 47,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cola",
+   "direccion": "NO"
+  },
+  "tren_cola_NE": {
+   "grupo": "tren",
+   "archivo": "tren/tren_cola_NE_tira.png",
+   "frame_w": 62,
+   "frame_h": 47,
+   "frames": 2,
+   "ms_por_frame": 100,
+   "pieza": "cola",
+   "direccion": "NE"
+  },
+  "ciclista_SE": {
+   "grupo": "tren",
+   "archivo": "tren/ciclista_SE_tira.png",
+   "frame_w": 18,
+   "frame_h": 26,
+   "frames": 2,
+   "ms_por_frame": 180,
+   "pieza": "ciclista",
+   "direccion": "SE"
+  },
+  "ciclista_SO": {
+   "grupo": "tren",
+   "archivo": "tren/ciclista_SO_tira.png",
+   "frame_w": 18,
+   "frame_h": 26,
+   "frames": 2,
+   "ms_por_frame": 180,
+   "pieza": "ciclista",
+   "direccion": "SO"
+  },
+  "ciclista_NO": {
+   "grupo": "tren",
+   "archivo": "tren/ciclista_NO_tira.png",
+   "frame_w": 18,
+   "frame_h": 24,
+   "frames": 2,
+   "ms_por_frame": 180,
+   "pieza": "ciclista",
+   "direccion": "NO"
+  },
+  "ciclista_NE": {
+   "grupo": "tren",
+   "archivo": "tren/ciclista_NE_tira.png",
+   "frame_w": 18,
+   "frame_h": 24,
+   "frames": 2,
+   "ms_por_frame": 180,
+   "pieza": "ciclista",
+   "direccion": "NE"
+  }
+ }
+}

@@ -1,24 +1,34 @@
 """Pueblos animados de Miguel (pueblos_animados/<pueblo>_tira.png, x1, 16 fotogramas): el mapa ya lleva el pueblo quieto,
 así que de cada tira solo se guarda el trozo que cambia entre fotogramas (la gente que pasea), para que la app cargue poco.
 También pone al día las piezas del mapa (scripts/art/piezas/<pueblo>.png = pueblos/x1 a ×2).
-Uso: python3 scripts/art/pueblos_animados_recorte.py <carpeta AlVelAl_sprites>"""
+Uso: python3 scripts/art/pueblos_animados_recorte.py <carpeta AlVelAl_sprites>
+     python3 scripts/art/pueblos_animados_recorte.py <carpeta AlVelAl_sprites_v2> --v2
+Los pueblos que no vienen en el paquete no se tocan (el v3 del 16-12 solo trae Calasparra).
+Con --v2 (paquete v2, 16-12: el doble de fotogramas a la mitad de ms) el pueblo quieto se saca de la pieza del mapa
+(scripts/art/piezas/<pueblo>.png, que es pueblos/x1 a ×2) y las piezas no se tocan."""
 import json, os, sys
 import numpy as np
 from PIL import Image
 
 SRC = sys.argv[1]
+V2 = "--v2" in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "art", "mapa", "pueblos_animados")
 PZ = os.path.join(HERE, "piezas")
 os.makedirs(OUT, exist_ok=True)
 info = json.load(open(os.path.join(SRC, "pueblos_animados", "pueblos_animados.json")))
-res = {}
+# los pueblos que no vienen en el paquete se quedan como estaban (v3 solo trae Calasparra)
+res = json.load(open(os.path.join(OUT, "pueblos_animados.json"))) if os.path.exists(os.path.join(OUT, "pueblos_animados.json")) else {}
 for k, v in sorted(info.items()):
     fw, fh, n = v["frame_w"], v["frame_h"], v["frames"]
     tira = np.asarray(Image.open(os.path.join(SRC, "pueblos_animados", f"{k}_tira.png")).convert("RGBA"))
     fr = [tira[:, a * fw:(a + 1) * fw] for a in range(n)]
-    est = Image.open(os.path.join(SRC, "pueblos", "x1", f"{k}.png")).convert("RGBA")
-    est.resize((est.width * 2, est.height * 2), Image.NEAREST).save(os.path.join(PZ, f"{k}.png"))
+    if V2:
+        pz = Image.open(os.path.join(PZ, f"{k}.png")).convert("RGBA")
+        est = Image.fromarray(np.asarray(pz)[::2, ::2].copy(), "RGBA")
+    else:
+        est = Image.open(os.path.join(SRC, "pueblos", "x1", f"{k}.png")).convert("RGBA")
+        est.resize((est.width * 2, est.height * 2), Image.NEAREST).save(os.path.join(PZ, f"{k}.png"))
     base = np.asarray(est)
     dx = 0
     if base.shape != fr[0].shape:

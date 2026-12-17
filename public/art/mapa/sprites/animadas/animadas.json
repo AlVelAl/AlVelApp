@@ -1,110 +1,212 @@
 {
- "cereal_segador": {
-  "frame_w": 160,
-  "frame_h": 120,
-  "frames": 12,
-  "ms_por_frame": 220
- },
- "barbecho_cavando": {
-  "frame_w": 160,
-  "frame_h": 112,
-  "frames": 8,
-  "ms_por_frame": 240
- },
- "almendro_vareo": {
-  "frame_w": 160,
-  "frame_h": 156,
-  "frames": 4,
-  "ms_por_frame": 260
- },
- "olivo_vareo_y_recogida": {
-  "frame_w": 160,
-  "frame_h": 148,
-  "frames": 4,
-  "ms_por_frame": 260
- },
- "redil_ovejas": {
-  "frame_w": 160,
-  "frame_h": 124,
-  "frames": 4,
-  "ms_por_frame": 420
- },
- "leyenda_finca_agricola": {
-  "frame_w": 160,
-  "frame_h": 120,
-  "frames": 4,
-  "ms_por_frame": 260
- },
- "leyenda_finca_agricola_ganadera": {
-  "frame_w": 160,
-  "frame_h": 110,
-  "frames": 4,
-  "ms_por_frame": 420
- },
- "leyenda_finca_agricola_apicola": {
-  "frame_w": 160,
-  "frame_h": 120,
-  "frames": 6,
-  "ms_por_frame": 160
- },
- "leyenda_finca_agricola_turistica": {
-  "frame_w": 160,
-  "frame_h": 146,
-  "frames": 6,
-  "ms_por_frame": 260
- },
- "leyenda_finca_agricola_educacion": {
-  "frame_w": 160,
-  "frame_h": 104,
-  "frames": 4,
-  "ms_por_frame": 300
- },
- "leyenda_finca_agricola_bodega": {
-  "frame_w": 160,
-  "frame_h": 114,
-  "frames": 6,
-  "ms_por_frame": 260
- },
- "leyenda_certificacion_regenerativa": {
-  "frame_w": 160,
-  "frame_h": 128,
-  "frames": 4,
-  "ms_por_frame": 380
- },
- "leyenda_restauracion_zona_natural": {
-  "frame_w": 160,
-  "frame_h": 104,
-  "frames": 4,
-  "ms_por_frame": 280
- },
- "leyenda_empresa_asociada": {
-  "frame_w": 160,
-  "frame_h": 128,
-  "frames": 6,
-  "ms_por_frame": 260
- },
- "cabra_montes_1": {
-  "frame_w": 160,
-  "frame_h": 104,
-  "frames": 24,
-  "ms_por_frame": 300
- },
- "cabra_montes_2": {
-  "frame_w": 160,
-  "frame_h": 112,
-  "frames": 24,
-  "ms_por_frame": 300
- },
- "cabra_montes_3": {
-  "frame_w": 160,
-  "frame_h": 104,
-  "frames": 24,
-  "ms_por_frame": 300
- },
- "barbecho_tractor": {
-  "frame_w": 160,
-  "frame_h": 128,
-  "frames": 16,
-  "ms_por_frame": 230
- }
+"cereal_segador": {
+"frame_w": 160,
+"frame_h": 120,
+"frames": 24,
+"ms_por_frame": 110
+},
+"barbecho_cavando": {
+"frame_w": 160,
+"frame_h": 112,
+"frames": 16,
+"ms_por_frame": 120
+},
+"almendro_vareo": {
+"frame_w": 160,
+"frame_h": 156,
+"frames": 8,
+"ms_por_frame": 130
+},
+"olivo_vareo_y_recogida": {
+"frame_w": 160,
+"frame_h": 148,
+"frames": 8,
+"ms_por_frame": 130
+},
+"redil_ovejas": {
+"frame_w": 160,
+"frame_h": 124,
+"frames": 8,
+"ms_por_frame": 210
+},
+"leyenda_finca_agricola": {
+"frame_w": 160,
+"frame_h": 120,
+"frames": 8,
+"ms_por_frame": 130
+},
+"leyenda_finca_agricola_ganadera": {
+"frame_w": 160,
+"frame_h": 110,
+"frames": 8,
+"ms_por_frame": 210
+},
+"leyenda_finca_agricola_apicola": {
+"frame_w": 160,
+"frame_h": 120,
+"frames": 12,
+"ms_por_frame": 80
+},
+"leyenda_finca_agricola_turistica": {
+"frame_w": 160,
+"frame_h": 146,
+"frames": 12,
+"ms_por_frame": 130
+},
+"leyenda_finca_agricola_educacion": {
+"frame_w": 160,
+"frame_h": 104,
+"frames": 8,
+"ms_por_frame": 150
+},
+"leyenda_finca_agricola_bodega": {
+"frame_w": 160,
+"frame_h": 114,
+"frames": 12,
+"ms_por_frame": 130
+},
+"leyenda_certificacion_regenerativa": {
+"frame_w": 160,
+"frame_h": 128,
+"frames": 8,
+"ms_por_frame": 190
+},
+"leyenda_restauracion_zona_natural": {
+"frame_w": 160,
+"frame_h": 104,
+"frames": 8,
+"ms_por_frame": 140
+},
+"leyenda_empresa_asociada": {
+"frame_w": 160,
+"frame_h": 128,
+"frames": 12,
+"ms_por_frame": 130
+},
+"cabra_montes_1": {
+"frame_w": 160,
+"frame_h": 104,
+"frames": 48,
+"ms_por_frame": 150
+},
+"cabra_montes_2": {
+"frame_w": 160,
+"frame_h": 112,
+"frames": 48,
+"ms_por_frame": 150
+},
+"cabra_montes_3": {
+"frame_w": 160,
+"frame_h": 104,
+"frames": 48,
+"ms_por_frame": 150
+},
+"barbecho_tractor": {
+"frame_w": 160,
+"frame_h": 128,
+"frames": 16,
+"ms_por_frame": 230
+},
+"olivar_tractor_rojo": {
+"frame_w": 200,
+"frame_h": 136,
+"frames": 16,
+"ms_por_frame": 130
+},
+"olivar_tractor_verde": {
+"frame_w": 200,
+"frame_h": 148,
+"frames": 16,
+"ms_por_frame": 130
+},
+"olivar_tractor_azul": {
+"frame_w": 200,
+"frame_h": 136,
+"frames": 16,
+"ms_por_frame": 130
+},
+"olivar_tractor_naranja": {
+"frame_w": 200,
+"frame_h": 148,
+"frames": 16,
+"ms_por_frame": 130
+},
+"olivar_tractor_amarillo": {
+"frame_w": 200,
+"frame_h": 148,
+"frames": 16,
+"ms_por_frame": 130
+},
+"almendral_tractor_rojo": {
+"frame_w": 192,
+"frame_h": 156,
+"frames": 16,
+"ms_por_frame": 130
+},
+"almendral_tractor_verde": {
+"frame_w": 192,
+"frame_h": 156,
+"frames": 16,
+"ms_por_frame": 130
+},
+"almendral_tractor_azul": {
+"frame_w": 192,
+"frame_h": 156,
+"frames": 16,
+"ms_por_frame": 130
+},
+"almendral_tractor_naranja": {
+"frame_w": 192,
+"frame_h": 156,
+"frames": 16,
+"ms_por_frame": 130
+},
+"almendral_tractor_amarillo": {
+"frame_w": 192,
+"frame_h": 156,
+"frames": 16,
+"ms_por_frame": 130
+},
+"barbecho_tractor_rojo": {
+"frame_w": 184,
+"frame_h": 104,
+"frames": 16,
+"ms_por_frame": 130
+},
+"barbecho_tractor_verde": {
+"frame_w": 184,
+"frame_h": 104,
+"frames": 16,
+"ms_por_frame": 130
+},
+"barbecho_tractor_azul": {
+"frame_w": 184,
+"frame_h": 104,
+"frames": 16,
+"ms_por_frame": 130
+},
+"barbecho_tractor_naranja": {
+"frame_w": 184,
+"frame_h": 104,
+"frames": 16,
+"ms_por_frame": 130
+},
+"barbecho_tractor_amarillo": {
+"frame_w": 184,
+"frame_h": 104,
+"frames": 16,
+"ms_por_frame": 130
+},
+"estacion_guadix_NE-SO": {
+"frame_w": 160,
+"frame_h": 144,
+"frames": 8,
+"ms_por_frame": 220
+},
+"estacion_guadix_SE-NO": {
+"frame_w": 160,
+"frame_h": 144,
+"frames": 8,
+"ms_por_frame": 220
+}
 }

@@ -66,6 +66,14 @@
    "sprite": "vida/proyectos/replantacion_tira.png"
   },
   {
+   "id": "tecnico_natural",
+   "retorno": "natural",
+   "nombre": "Técnico de zonas naturales",
+   "cartel": "tecnico_natural",
+   "agrupa": false,
+   "sprite": null
+  },
+  {
    "id": "almendrehesa",
    "retorno": "economico",
    "nombre": "Almendrehesa",
@@ -199,6 +207,23 @@
    "nombre": "Socio o socia sin finca",
    "cartel": "socio_sin_finca",
    "agrupa": true,
+   "sprite": null
+  },
+  {
+   "id": "tecnico_agricola",
+   "retorno": "social",
+   "tambien": ["natural"],
+   "nombre": "Técnico agrícola",
+   "cartel": "tecnico_agricola",
+   "agrupa": false,
+   "sprite": null
+  },
+  {
+   "id": "tren",
+   "retorno": "social",
+   "nombre": "Tren y vías verdes",
+   "cartel": "tren",
+   "agrupa": false,
    "sprite": null
   },
   {

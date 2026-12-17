@@ -12,6 +12,7 @@ export type MapKindId =
   | "alvelal8000" | "estraperlo" | "orgullo_rural" | "coloquios" | "regeneracion" | "cortijos_film"
   | "paisajes_sonoros" | "centro_interpretacion"
   | "maquinaria" | "alianza_educacion" | "manifiesto" | "cursos" | "socio"
+  | "tecnico_natural" | "tecnico_agricola" | "tren"
   | "proyecto" | "noticia" | "plantacion" | "jornada" | "evento";
 
 export type MapKind = {
@@ -70,8 +71,8 @@ export const MAP_KINDS: MapKind[] = [
     "AlVelAl member company working with local products and committed to regeneration.", "caravaca"),
   // ---- Retorno inspiración ----
   k("alvelal8000", "inspiracion", "AlVelAl 8000", "AlVelAl 8000",
-    "Iniciativa AlVelAl 8000 para recorrer y dar a conocer las cumbres del territorio.",
-    "AlVelAl 8000 initiative to walk and showcase the peaks of the territory.", "sagra"),
+    "AlVelAl 8000 es un indalo gigante plantado con aromáticas para los polinizadores en Los Vélez. Es también un proyecto de inclusión: lo han plantado personas con discapacidad. Y es una propuesta de turismo que une las aromáticas, la naturaleza y el patrimonio cultural de Los Vélez, empezando por el propio indalo, el símbolo que nació en la Cueva de los Letreros.",
+    "AlVelAl 8000 is a giant indalo planted with aromatic herbs for pollinators in Los Vélez. It is also an inclusion project: it was planted by people with disabilities. And it is a tourism proposal that brings together the aromatic herbs, nature and cultural heritage of Los Vélez, starting with the indalo itself, the symbol that was born in the Cueva de los Letreros.", "sagra"),
   k("estraperlo", "inspiracion", "Rutas del Estraperlo", "Estraperlo routes",
     "Rutas a pie por los caminos históricos del territorio, para conocer su paisaje y su memoria.",
     "Walking routes along the territory's historic paths, to discover its landscape and memory.", "castril"),
@@ -94,9 +95,18 @@ export const MAP_KINDS: MapKind[] = [
     "Centro para conocer de cerca la agricultura regenerativa y el trabajo de AlVelAl.",
     "A centre to learn about regenerative agriculture and AlVelAl's work up close.", "almendros"),
   // ---- Retorno social ----
+  // Los técnicos de AlVelAl (Miguel, 16-12): dos vehículos que van de un sitio a otro por el mapa
+  k("tecnico_natural", "natural", "Técnico de zonas naturales de AlVelAl", "AlVelAl natural areas technician",
+    "Seguro que va a un monitoreo…", "Probably off to do some monitoring…", "sagra"),
+  k("tecnico_agricola", "social", "Técnico agrícola de AlVelAl", "AlVelAl agricultural technician",
+    "Seguro que va a un asesoramiento…", "Probably off to give some advice…", "almendros"),
+  // El tren y las vías verdes (Miguel, 16-12, v4): cada línea es un hito, con su cartel en una estación
+  k("tren", "social", "Tren y vías verdes", "Railway and greenways",
+    "La línea de tren en servicio que cruza el territorio y las vías verdes que ocupan antiguas líneas de tren.",
+    "The railway line still in service across the territory, and the greenways along old railway lines.", "guadix"),
   k("maquinaria", "social", "Banco de maquinaria compartida", "Shared machinery bank",
-    "Máquinas de AlVelAl que los socios pueden reservar: volteadoras de compost, sembradora y esparcidora.",
-    "AlVelAl machines members can book: compost turners, a seeder and a spreader.", "baza"),
+    "Máquinas de AlVelAl que los socios pueden reservar: esparcidor de estiércol con sónar de gran capacidad, pala autocargable con rejón, pala autocargable con disco esparcidor, trituradora y desbrozadoras 2100 y 2300.",
+    "AlVelAl machines members can book: a high-capacity manure spreader with sonar, a self-loading shovel with spike, a self-loading shovel with spreader disc, a shredder and the 2100 and 2300 brush cutters.", "baza"),
   k("alianza_educacion", "social", "Alianza educación regenerativa", "Regenerative education alliance",
     "Red de centros educativos que llevan la regeneración del paisaje a las aulas.",
     "Network of schools bringing landscape regeneration into the classroom.", "guadix"),

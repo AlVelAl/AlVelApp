@@ -1,0 +1,77 @@
+{
+"_nota": "Tren (cabeza y cola) y ciclista, 4 direcciones (SE=i+, SO=j+, NO=i-, NE=j-), ancla en el centro de la base.",
+"tren": {
+"ciclista_NE": {
+"frame_w": 18,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 150
+},
+"ciclista_NO": {
+"frame_w": 18,
+"frame_h": 24,
+"frames": 2,
+"ms_por_frame": 150
+},
+"ciclista_SE": {
+"frame_w": 18,
+"frame_h": 26,
+"frames": 2,
+"ms_por_frame": 150
+},
+"ciclista_SO": {
+"frame_w": 18,
+"frame_h": 26,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cabeza_NE": {
+"frame_w": 66,
+"frame_h": 48,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cabeza_NO": {
+"frame_w": 66,
+"frame_h": 48,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cabeza_SE": {
+"frame_w": 66,
+"frame_h": 48,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cabeza_SO": {
+"frame_w": 66,
+"frame_h": 48,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cola_NE": {
+"frame_w": 62,
+"frame_h": 47,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cola_NO": {
+"frame_w": 62,
+"frame_h": 47,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cola_SE": {
+"frame_w": 62,
+"frame_h": 47,
+"frames": 2,
+"ms_por_frame": 150
+},
+"tren_cola_SO": {
+"frame_w": 62,
+"frame_h": 47,
+"frames": 2,
+"ms_por_frame": 150
+}
+}
+}

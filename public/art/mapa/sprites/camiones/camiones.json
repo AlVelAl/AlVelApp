@@ -1,0 +1,325 @@
+{
+ "nota": "Direcciones como en coches.json: SE=+x (i+), SO=+y (j+), NO=-x, NE=-y. Ancla: centro de la base. Los camiones solo van por autovía y carretera (nunca por carretera local ni camino).",
+ "camiones": {
+  "camion_caja_rojo_SE": {
+   "archivo": "camiones/camion_caja_rojo_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "rojo",
+   "direccion": "SE"
+  },
+  "camion_caja_rojo_SO": {
+   "archivo": "camiones/camion_caja_rojo_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "rojo",
+   "direccion": "SO"
+  },
+  "camion_caja_rojo_NO": {
+   "archivo": "camiones/camion_caja_rojo_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "rojo",
+   "direccion": "NO"
+  },
+  "camion_caja_rojo_NE": {
+   "archivo": "camiones/camion_caja_rojo_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "rojo",
+   "direccion": "NE"
+  },
+  "camion_caja_azul_SE": {
+   "archivo": "camiones/camion_caja_azul_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "azul",
+   "direccion": "SE"
+  },
+  "camion_caja_azul_SO": {
+   "archivo": "camiones/camion_caja_azul_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "azul",
+   "direccion": "SO"
+  },
+  "camion_caja_azul_NO": {
+   "archivo": "camiones/camion_caja_azul_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "azul",
+   "direccion": "NO"
+  },
+  "camion_caja_azul_NE": {
+   "archivo": "camiones/camion_caja_azul_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "caja",
+   "color_cabina": "azul",
+   "direccion": "NE"
+  },
+  "camion_cisterna_blanco_SE": {
+   "archivo": "camiones/camion_cisterna_blanco_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 31,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "blanco",
+   "direccion": "SE"
+  },
+  "camion_cisterna_blanco_SO": {
+   "archivo": "camiones/camion_cisterna_blanco_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 31,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "blanco",
+   "direccion": "SO"
+  },
+  "camion_cisterna_blanco_NO": {
+   "archivo": "camiones/camion_cisterna_blanco_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "blanco",
+   "direccion": "NO"
+  },
+  "camion_cisterna_blanco_NE": {
+   "archivo": "camiones/camion_cisterna_blanco_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "blanco",
+   "direccion": "NE"
+  },
+  "camion_cisterna_rojo_SE": {
+   "archivo": "camiones/camion_cisterna_rojo_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 31,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "rojo",
+   "direccion": "SE"
+  },
+  "camion_cisterna_rojo_SO": {
+   "archivo": "camiones/camion_cisterna_rojo_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 31,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "rojo",
+   "direccion": "SO"
+  },
+  "camion_cisterna_rojo_NO": {
+   "archivo": "camiones/camion_cisterna_rojo_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "rojo",
+   "direccion": "NO"
+  },
+  "camion_cisterna_rojo_NE": {
+   "archivo": "camiones/camion_cisterna_rojo_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "cisterna",
+   "color_cabina": "rojo",
+   "direccion": "NE"
+  },
+  "camion_ganado_verde_SE": {
+   "archivo": "camiones/camion_ganado_verde_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "verde",
+   "direccion": "SE"
+  },
+  "camion_ganado_verde_SO": {
+   "archivo": "camiones/camion_ganado_verde_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "verde",
+   "direccion": "SO"
+  },
+  "camion_ganado_verde_NO": {
+   "archivo": "camiones/camion_ganado_verde_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "verde",
+   "direccion": "NO"
+  },
+  "camion_ganado_verde_NE": {
+   "archivo": "camiones/camion_ganado_verde_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "verde",
+   "direccion": "NE"
+  },
+  "camion_ganado_azul_SE": {
+   "archivo": "camiones/camion_ganado_azul_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "azul",
+   "direccion": "SE"
+  },
+  "camion_ganado_azul_SO": {
+   "archivo": "camiones/camion_ganado_azul_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 34,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "azul",
+   "direccion": "SO"
+  },
+  "camion_ganado_azul_NO": {
+   "archivo": "camiones/camion_ganado_azul_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "azul",
+   "direccion": "NO"
+  },
+  "camion_ganado_azul_NE": {
+   "archivo": "camiones/camion_ganado_azul_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "ganado",
+   "color_cabina": "azul",
+   "direccion": "NE"
+  },
+  "camion_volquete_blanco_SE": {
+   "archivo": "camiones/camion_volquete_blanco_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 30,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "blanco",
+   "direccion": "SE"
+  },
+  "camion_volquete_blanco_SO": {
+   "archivo": "camiones/camion_volquete_blanco_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 30,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "blanco",
+   "direccion": "SO"
+  },
+  "camion_volquete_blanco_NO": {
+   "archivo": "camiones/camion_volquete_blanco_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "blanco",
+   "direccion": "NO"
+  },
+  "camion_volquete_blanco_NE": {
+   "archivo": "camiones/camion_volquete_blanco_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "blanco",
+   "direccion": "NE"
+  },
+  "camion_volquete_verde_SE": {
+   "archivo": "camiones/camion_volquete_verde_SE_tira.png",
+   "frame_w": 40,
+   "frame_h": 30,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "verde",
+   "direccion": "SE"
+  },
+  "camion_volquete_verde_SO": {
+   "archivo": "camiones/camion_volquete_verde_SO_tira.png",
+   "frame_w": 40,
+   "frame_h": 30,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "verde",
+   "direccion": "SO"
+  },
+  "camion_volquete_verde_NO": {
+   "archivo": "camiones/camion_volquete_verde_NO_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "verde",
+   "direccion": "NO"
+  },
+  "camion_volquete_verde_NE": {
+   "archivo": "camiones/camion_volquete_verde_NE_tira.png",
+   "frame_w": 40,
+   "frame_h": 33,
+   "frames": 2,
+   "ms_por_frame": 120,
+   "modelo": "volquete",
+   "color_cabina": "verde",
+   "direccion": "NE"
+  }
+ }
+}
