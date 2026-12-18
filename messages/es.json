@@ -217,8 +217,16 @@
         "dailyLimit": "Has llegado al límite de mensajes por hoy. Mañana podrás escribir más.",
         "ownListing": "No puedes escribirte a ti mismo.",
         "unavailable": "Este anuncio ya no está disponible.",
-        "sendFailed": "No se ha podido enviar. Inténtalo dentro de un rato."
-      }
+        "sendFailed": "No se ha podido enviar. Inténtalo dentro de un rato.",
+        "nameRequired": "Escribe tu nombre (al menos 2 letras).",
+        "badEmail": "Ese correo no parece válido.",
+        "robot": "No hemos podido comprobar que no eres un robot. Inténtalo de nuevo.",
+        "blocked": "Este correo no puede enviar mensajes."
+      },
+      "sentGuest": "¡Mensaje enviado! Te hemos mandado una copia a tu correo. Te responderá directamente allí.",
+      "joinInvite": "¿Quieres publicar tú también?",
+      "joinLink": "Hazte socio desde 20 €/año",
+      "privacyNoteGuest": "Quien publicó el anuncio verá tu nombre y tu correo para poder responderte. Tú no verás el suyo. Te enviaremos una copia de tu mensaje."
     },
     "report": {
       "open": "Denunciar anuncio",
@@ -238,7 +246,8 @@
         "demo": "En la versión de prueba no se envían denuncias.",
         "notLoggedIn": "Entra en tu cuenta para denunciar.",
         "reasonRequired": "Elige un motivo.",
-        "reportFailed": "No se ha podido enviar. Inténtalo dentro de un rato."
+        "reportFailed": "No se ha podido enviar. Inténtalo dentro de un rato.",
+        "membersOnly": "Solo los socios pueden denunciar anuncios."
       }
     }
   },
@@ -603,7 +612,12 @@
       "intro": "{name} te ha escrito por tu anuncio «{title}» en Alvelapp:",
       "phone": "Su teléfono: {phone}",
       "replyHint": "Para responder, contesta a este correo o escribe a {email}.",
-      "viewListing": "Ver el anuncio"
+      "viewListing": "Ver el anuncio",
+      "guestNote": "Esta persona no es socia de AlVelAl: ha escrito sin cuenta desde la web.",
+      "copySubject": "Copia de tu mensaje sobre «{title}»",
+      "copyIntro": "Has escrito por el anuncio «{title}» en Alvelapp. Este es tu mensaje; el anunciante te responderá a este correo:",
+      "joinInvite": "¿Quieres publicar tú también? Hazte socio desde 20 €/año.",
+      "joinLink": "Hazte socio"
     },
     "expiry": {
       "subject": "Tu anuncio «{title}» caduca pronto",
@@ -616,6 +630,13 @@
       "footer": "Te llega porque pediste los avisos por correo. Puedes quitarlo en",
       "settings": "Ajustes",
       "open": "Verlo en Alvelapp"
+    },
+    "guestRequest": {
+      "subject": "Hemos recibido tu solicitud: {service}",
+      "intro": "Hola, {name}. Hemos recibido tu solicitud de «{service}» en Alvelapp. Este es tu mensaje:",
+      "next": "El equipo de AlVelAl te escribirá a este correo.",
+      "join": "¿Sabías que los socios tienen descuentos, servicios y mucho más? Hazte socio desde 20 €/año.",
+      "joinButton": "Hazte socio"
     }
   },
   "avisos": {
@@ -1856,5 +1877,10 @@
       "sentTitle": "¡Solicitud enviada!",
       "sentText": "El equipo de AlVelAl la revisará y te avisará en la campanita. Puedes ver cómo va en Mi espacio."
     }
+  },
+  "guest": {
+    "name": "Tu nombre",
+    "email": "Tu correo",
+    "phone": "Tu teléfono (opcional)"
   }
 }

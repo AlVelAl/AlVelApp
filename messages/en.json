@@ -217,8 +217,16 @@
         "dailyLimit": "You have reached today's message limit. You can write more tomorrow.",
         "ownListing": "You can't message yourself.",
         "unavailable": "This listing is no longer available.",
-        "sendFailed": "It couldn't be sent. Please try again in a while."
-      }
+        "sendFailed": "It couldn't be sent. Please try again in a while.",
+        "nameRequired": "Write your name (at least 2 letters).",
+        "badEmail": "That email doesn't look valid.",
+        "robot": "We couldn't confirm you're not a robot. Please try again.",
+        "blocked": "This email can't send messages."
+      },
+      "sentGuest": "Message sent! We've sent a copy to your email. They'll reply to you there.",
+      "joinInvite": "Want to post too?",
+      "joinLink": "Become a member from €20/year",
+      "privacyNoteGuest": "The person who posted will see your name and email so they can reply. You won't see theirs. We'll send you a copy of your message."
     },
     "report": {
       "open": "Report listing",
@@ -238,7 +246,8 @@
         "demo": "Reports are not sent in the demo version.",
         "notLoggedIn": "Sign in to report.",
         "reasonRequired": "Pick a reason.",
-        "reportFailed": "It couldn't be sent. Please try again in a while."
+        "reportFailed": "It couldn't be sent. Please try again in a while.",
+        "membersOnly": "Only members can report listings."
       }
     }
   },
@@ -603,7 +612,12 @@
       "intro": "{name} wrote to you about your listing “{title}” on Alvelapp:",
       "phone": "Their phone: {phone}",
       "replyHint": "To reply, answer this email or write to {email}.",
-      "viewListing": "View listing"
+      "viewListing": "View listing",
+      "guestNote": "This person is not an AlVelAl member: they wrote without an account from the website.",
+      "copySubject": "Copy of your message about “{title}”",
+      "copyIntro": "You wrote about the listing “{title}” on Alvelapp. This is your message; the poster will reply to this email:",
+      "joinInvite": "Want to post too? Become a member from €20/year.",
+      "joinLink": "Become a member"
     },
     "expiry": {
       "subject": "Your listing “{title}” expires soon",
@@ -616,6 +630,13 @@
       "footer": "You get this because you asked for alerts by email. You can turn it off in",
       "settings": "Settings",
       "open": "See it in Alvelapp"
+    },
+    "guestRequest": {
+      "subject": "We've received your request: {service}",
+      "intro": "Hi {name}. We've received your “{service}” request on Alvelapp. This is your message:",
+      "next": "The AlVelAl team will write to you at this email.",
+      "join": "Did you know members get discounts, services and much more? Become a member from €20/year.",
+      "joinButton": "Become a member"
     }
   },
   "avisos": {
@@ -1856,5 +1877,10 @@
       "sentTitle": "Application sent!",
       "sentText": "The AlVelAl team will review it and notify you in the bell. You can follow it in My space."
     }
+  },
+  "guest": {
+    "name": "Your name",
+    "email": "Your email",
+    "phone": "Your phone (optional)"
   }
 }

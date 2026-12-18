@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { puede } from "@/lib/permisos";
 import { redirect } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PublishForm } from "@/components/tablon/PublishForm";
@@ -23,7 +24,9 @@ export default async function PublishPage({ params }: { params: Promise<{ locale
   }
 
   const user = await getSessionUser();
-  if (!user) redirect({ href: "/entrar?next=/tablon/publicar", locale });
+  // Publicar es solo para socios verificados (la base de datos también lo comprueba).
+  if (!user) redirect({ href: "/hazte-socio", locale });
+  if (!puede(user!.profile ?? null, "publicar_anuncio")) redirect({ href: "/tablon", locale });
   const [categories, municipalities, settings] = await Promise.all([getCategories(), getMunicipalities(), getUserSettings(user!.id)]);
 
   return (
