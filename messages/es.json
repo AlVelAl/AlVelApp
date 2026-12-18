@@ -1815,7 +1815,9 @@
       "allF": "Todas",
       "eco": "Solo empresas ecorregenerativas",
       "apply": "Buscar",
-      "clear": "Quitar filtros"
+      "clear": "Quitar filtros",
+      "title": "Filtrar vales",
+      "active": "con filtros"
     },
     "count": "{count, plural, =0 {Ningún vale} one {# vale} other {# vales}}",
     "none": "Todavía no hay descuentos en el Club.",

@@ -54,8 +54,10 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
           <Candado motivo={usar.motivo} para={usar.para} accion={t("lockAction")} className="self-start" />
         )}
 
-        <form className="pixel-box flex flex-col gap-3 bg-papel p-3" role="search">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <details className="pixel-box bg-papel" open={filtered}>
+        <summary className="cursor-pointer px-3 py-2.5 font-bold text-oliva">{t("filters.title")}{filtered ? ` · ${t("filters.active")}` : ""}</summary>
+        <form className="flex flex-col gap-3 p-3 pt-0" role="search">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <label className={label}>
               {t("filters.cat")}
               <select name="cat" defaultValue={f.cat ?? ""} className={inputCls}>
@@ -102,6 +104,7 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
             {filtered ? <Link href="/club" className="font-bold text-oliva underline underline-offset-4">{t("filters.clear")}</Link> : null}
           </div>
         </form>
+        </details>
 
         <p className="text-[14px] text-gris" aria-live="polite">{t("count", { count: vouchers.length })}</p>
 

@@ -432,6 +432,7 @@ create policy "pedir servicio" on service_requests for insert to authenticated
         select 1 from announcements a
         where a.id = announcement_id and a.kind = 'convocatoria'
           and (a.closes_at is null or a.closes_at >= current_date)
+          and a.destinatarios is not null
           and socio_puede('convocatoria', a.destinatarios, a.requisitos))
       when 'feria' then announcement_id is null and exists (
         select 1 from fairs f

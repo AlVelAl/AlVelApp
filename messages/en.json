@@ -1815,7 +1815,9 @@
       "allF": "All",
       "eco": "Only regenerative businesses",
       "apply": "Search",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "title": "Filter vouchers",
+      "active": "filtered"
     },
     "count": "{count, plural, =0 {No vouchers} one {# voucher} other {# vouchers}}",
     "none": "There are no Club discounts yet.",

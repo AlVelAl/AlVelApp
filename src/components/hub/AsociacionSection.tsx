@@ -72,7 +72,7 @@ export async function AsociacionSection() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={a.image_url} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
                     ) : (
-                      <span className="flex aspect-[16/9] w-full items-center justify-center" style={{ background: `${KIND_COLOR[a.kind]}22` }}>
+                      <span className="flex aspect-[3/1] w-full items-center justify-center" style={{ background: `${KIND_COLOR[a.kind]}22` }}>
                         <PixelIcon name={KIND_ICON[a.kind]} px={5} />
                       </span>
                     )}
@@ -111,6 +111,7 @@ export async function AsociacionSection() {
           </a>
         ) : null}
 
+        {contact.length ? (
         <div className="flex flex-col gap-3">
           <h3 className="font-pixel text-[22px]">{t("contactTitle")}</h3>
           <ul className="flex flex-col gap-2">
@@ -129,6 +130,7 @@ export async function AsociacionSection() {
             ))}
           </ul>
         </div>
+        ) : null}
       </div>
     </section>
   );

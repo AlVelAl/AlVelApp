@@ -37,7 +37,7 @@ export default async function ValePage({ params }: { params: Promise<{ locale: s
         </Link>
         <Vale v={v} muni={muni} link={false} />
         <section className="pixel-box flex flex-col gap-2 bg-papel p-4 text-[16px]">
-          <p><b>{t("vale.kind")}</b> {t(`kinds.${v.kind}`)}{v.value ? ` · ${v.value}` : ""}</p>
+          <p><b>{t("vale.kind")}</b> {t(`kinds.${v.kind}`)}{v.value && v.value !== t(`kinds.${v.kind}`) ? ` · ${v.value}` : ""}</p>
           {v.conditions ? <p className="whitespace-pre-line"><b>{t("vale.conditions")}</b> {v.conditions}</p> : null}
           <p>
             <b>{t("vale.validity")}</b>{" "}
@@ -53,9 +53,9 @@ export default async function ValePage({ params }: { params: Promise<{ locale: s
           <Link href={companyHref} className="pt-1 font-bold text-oliva underline underline-offset-4">{t("vale.seeCompany", { name: v.company.name })}</Link>
         </section>
         {usar.ok && viewer.user?.profile ? (
-          <details className="pixel-box bg-oliva p-0 text-crema [&[open]]:bg-papel [&[open]]:text-tinta">
-            <summary className="cursor-pointer list-none p-4 text-center font-pixel text-[18px]">{t("vale.use")}</summary>
-            <div className="flex flex-col gap-3 p-4 pt-0">
+          <details className="group flex flex-col gap-3">
+            <summary className="pixel-box cursor-pointer list-none border-transparent bg-oliva p-4 text-center font-pixel text-[18px] text-crema group-open:mb-3">{t("vale.use")}</summary>
+            <div className="flex flex-col gap-3">
               <p className="text-center text-[15px]">{t("vale.useHelp")}</p>
               <Carne profile={viewer.user.profile} />
             </div>
