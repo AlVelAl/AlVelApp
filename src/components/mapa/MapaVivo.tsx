@@ -543,7 +543,7 @@ export function MapaVivo({
     if (mobile) setPanel(null);
   };
 
-  // Desde la ficha de una empresa 4R («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
+  // Desde la ficha de una empresa del Club («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
   const irA = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (irA.current === undefined) irA.current = new URLSearchParams(window.location.search).get("punto");

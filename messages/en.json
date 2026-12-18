@@ -150,7 +150,7 @@
       "manage": "Renew or pause",
       "demoContact": "Messages are not sent in the demo version.",
       "call": "Call",
-      "companyLink": "See their 4R Businesses profile"
+      "companyLink": "See their AlVelAl Club page"
     },
     "publish": {
       "heading": "Post a listing",
@@ -668,7 +668,8 @@
       "socio": "Membership",
       "solicitud": "Request",
       "convocatoria": "Call",
-      "empresa": "4R Businesses"
+      "empresa": "AlVelAl Club",
+      "club": "AlVelAl Club"
     },
     "kinds": {
       "anuncio": {
@@ -907,7 +908,7 @@
         "Requirements and steps to obtain it",
         "Support throughout the process",
         "Certified products: with history, roots and a positive impact on the land",
-        "Your company featured on the board and in 4R Companies"
+        "Your business highlighted with a green glow in the AlVelAl Club"
       ],
       "logoAlt": "Ecoregenerative agriculture seal"
     },
@@ -1252,23 +1253,6 @@
     }
   },
   "empresas": {
-    "subtitle": "The territory's regenerative businesses",
-    "intro": "Producers, makers and businesses that care for soil, water and landscape. Find what they make and where they are.",
-    "filters": {
-      "search": "Search business or product",
-      "type": "What do they make?",
-      "allTypes": "Everything",
-      "municipality": "Municipality",
-      "allMunicipalities": "All",
-      "apply": "Search",
-      "clear": "Clear filters"
-    },
-    "count": "{count, plural, =0 {No businesses} one {# business} other {# businesses}}",
-    "none": "There are no businesses in the directory yet.",
-    "noneFiltered": "No businesses match those filters.",
-    "joinTitle": "Do you run a regenerative business?",
-    "joinText": "Ask to be listed. The AlVelAl team reviews every profile before publishing it.",
-    "joinButton": "List my business in 4R Businesses",
     "certLink": "Learn about the eco-regenerative certification",
     "types": {
       "aceite": "Olive oil",
@@ -1301,58 +1285,6 @@
       "seeOnMap": "See on the map",
       "noListings": "No active notices on the board right now.",
       "sealAlt": "Eco-regenerative agriculture seal"
-    },
-    "form": {
-      "subtitle": "Ask for your profile in the directory",
-      "intro": "Fill in your business details. The AlVelAl team will review it and, if it fits, publish it. Your board notices will show on your profile.",
-      "name": "Business name",
-      "summary": "In one sentence, what do you do?",
-      "summaryPlaceholder": "E.g. Olive oil from regenerative groves in the Sierra de María.",
-      "products": "What do you make or sell?",
-      "productsPlaceholder": "E.g. Extra virgin olive oil in jugs and bottles",
-      "types": "Product type",
-      "description": "Tell us more (optional)",
-      "descriptionPlaceholder": "How you work, since when, what makes you different…",
-      "municipality": "Municipality",
-      "web": "Website",
-      "shop": "Online shop",
-      "email": "Contact email",
-      "phone": "Contact phone",
-      "help": "Seals and certifications are added by the AlVelAl team after checking them.",
-      "send": "Send request",
-      "sending": "Sending…",
-      "sentTitle": "Request sent!",
-      "sentText": "The AlVelAl team will review it and notify you.",
-      "guest": "You need an Alvelapp account to ask for a profile (ideally an organisation or business account).",
-      "signIn": "Sign in or create an account",
-      "seeStatus": "See it in My space",
-      "demoTitle": "Not available in the test version",
-      "demoText": "Requests will work once the database is connected.",
-      "errors": {
-        "notLoggedIn": "Please sign in.",
-        "nameShort": "The name is too short.",
-        "summaryShort": "Tell us a bit more in the sentence (at least 10 characters).",
-        "badUrl": "Links must start with https://",
-        "badEmail": "That email does not look right.",
-        "phoneFormat": "The phone can only contain numbers and spaces.",
-        "alreadyRequested": "You already have a profile requested or published. See it in My space.",
-        "saveFailed": "It could not be sent. Please try again."
-      }
-    },
-    "mine": {
-      "title": "My business in 4R Businesses",
-      "status": {
-        "pendiente": "Waiting for review",
-        "publicada": "Published",
-        "rechazada": "Not published"
-      },
-      "note": "Note from the team: {note}",
-      "view": "See my profile",
-      "withdraw": "Withdraw request",
-      "requestAgain": "Ask again",
-      "editHelp": "To change anything on your profile, write to the AlVelAl team.",
-      "invite": "Does your business work regeneratively? Ask to be listed in 4R Businesses.",
-      "request": "Ask for my profile"
     }
   },
   "proyectos": {

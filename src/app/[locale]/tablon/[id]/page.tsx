@@ -41,7 +41,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const phone = await getListingPhone(l.id);
   const tel = phone?.phone.replace(/[^0-9+]/g, "") ?? "";
   const telIntl = tel.startsWith("+") ? tel.slice(1) : tel.length === 9 ? `34${tel}` : tel;
-  // Puente con Empresas 4R: si quien publica tiene ficha de empresa, se enlaza.
+  // Puente con el Club AlVelAl: si quien publica tiene ficha de empresa, se enlaza.
   const company = l.author ? await getCompanyByProfile(l.author_id) : null;
 
   return (

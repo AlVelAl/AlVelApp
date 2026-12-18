@@ -25,7 +25,7 @@
       ],
       "indicadores": {
         "empresas": { "nombre": "Member companies", "unidad": "companies" },
-        "empresas_4r": { "nombre": "4R certified companies", "unidad": "companies" },
+        "empresas_4r": { "nombre": "AlVelAl Club businesses", "unidad": "companies" },
         "ecorregenerativa": { "nombre": "Companies with eco-regenerative certification", "unidad": "companies" },
         "agroturismo": { "nombre": "Agritourism companies", "unidad": "companies" },
         "casos_negocio": { "nombre": "Business cases supported", "unidad": "cases" },
@@ -42,7 +42,7 @@
         "personas": { "nombre": "Members", "unidad": "people" },
         "maquinaria": { "nombre": "Machinery bank users", "unidad": "users" },
         "fondos": { "nombre": "People supported with funding", "unidad": "people" },
-        "evaluaciones": { "nombre": "4R assessments on farms", "unidad": "assessments" },
+        "evaluaciones": { "nombre": "4 Returns assessments on farms", "unidad": "assessments" },
         "explotaciones": { "nombre": "Farms", "unidad": "farms" },
         "cursos": { "nombre": "Courses given", "unidad": "courses" }
       }

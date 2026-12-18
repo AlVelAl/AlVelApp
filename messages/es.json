@@ -150,7 +150,7 @@
       "manage": "Renovar o pausar",
       "demoContact": "En la versión de prueba no se envían mensajes.",
       "call": "Llamar",
-      "companyLink": "Ver su ficha en Empresas 4R"
+      "companyLink": "Ver su ficha en el Club AlVelAl"
     },
     "publish": {
       "heading": "Publicar anuncio",
@@ -668,7 +668,8 @@
       "socio": "Socio",
       "solicitud": "Solicitud",
       "convocatoria": "Convocatoria",
-      "empresa": "Empresas 4R"
+      "empresa": "Club AlVelAl",
+      "club": "Club AlVelAl"
     },
     "kinds": {
       "anuncio": {
@@ -907,7 +908,7 @@
         "Requisitos y pasos para conseguirla",
         "Acompañamiento durante el proceso",
         "Productos certificados: con historia, raíces e impacto positivo en el campo",
-        "Tu empresa destacada en el tablón y en Empresas 4R"
+        "Tu empresa destacada con brillo verde en el Club AlVelAl"
       ],
       "logoAlt": "Sello de agricultura ecorregenerativa"
     },
@@ -1252,23 +1253,6 @@
     }
   },
   "empresas": {
-    "subtitle": "Las empresas regenerativas del territorio",
-    "intro": "Productores, elaboradores y empresas que cuidan el suelo, el agua y el paisaje. Busca qué producen y dónde están.",
-    "filters": {
-      "search": "Buscar empresa o producto",
-      "type": "¿Qué producen?",
-      "allTypes": "Todo",
-      "municipality": "Municipio",
-      "allMunicipalities": "Todos",
-      "apply": "Buscar",
-      "clear": "Quitar filtros"
-    },
-    "count": "{count, plural, =0 {Ninguna empresa} one {# empresa} other {# empresas}}",
-    "none": "Todavía no hay empresas en el directorio.",
-    "noneFiltered": "No hay empresas con esos filtros.",
-    "joinTitle": "¿Tienes una empresa regenerativa?",
-    "joinText": "Pide aparecer en el directorio. El equipo de AlVelAl revisa cada ficha antes de publicarla.",
-    "joinButton": "Quiero aparecer en Empresas 4R",
     "certLink": "Conoce la certificación ecorregenerativa",
     "types": {
       "aceite": "Aceite",
@@ -1301,58 +1285,6 @@
       "seeOnMap": "Ver en el mapa",
       "noListings": "Ahora mismo no tiene anuncios activos en el tablón.",
       "sealAlt": "Sello de agricultura ecorregenerativa"
-    },
-    "form": {
-      "subtitle": "Pide tu ficha en el directorio",
-      "intro": "Rellena los datos de tu empresa. El equipo de AlVelAl la revisará y, si encaja, la publicará. Tus anuncios del tablón saldrán en tu ficha.",
-      "name": "Nombre de la empresa",
-      "summary": "En una frase, ¿qué hacéis?",
-      "summaryPlaceholder": "Ej. Aceite de oliva de olivares regenerativos de la Sierra de María.",
-      "products": "¿Qué producís o vendéis?",
-      "productsPlaceholder": "Ej. Aceite virgen extra en garrafas y botellas",
-      "types": "Tipo de producto",
-      "description": "Cuéntanos más (opcional)",
-      "descriptionPlaceholder": "Cómo trabajáis, desde cuándo, qué os diferencia…",
-      "municipality": "Municipio",
-      "web": "Página web",
-      "shop": "Tienda online",
-      "email": "Correo de contacto",
-      "phone": "Teléfono de contacto",
-      "help": "Los sellos y certificaciones los añade el equipo de AlVelAl después de revisarlos.",
-      "send": "Enviar petición",
-      "sending": "Enviando…",
-      "sentTitle": "¡Petición enviada!",
-      "sentText": "El equipo de AlVelAl la revisará y te avisará en la campanita.",
-      "guest": "Para pedir una ficha necesitas una cuenta en Alvelapp (mejor de tipo entidad o empresa).",
-      "signIn": "Entrar o crear cuenta",
-      "seeStatus": "Ver en Mi espacio",
-      "demoTitle": "No disponible en la versión de prueba",
-      "demoText": "Las peticiones funcionarán en cuanto conectemos la base de datos.",
-      "errors": {
-        "notLoggedIn": "Entra en tu cuenta.",
-        "nameShort": "El nombre es demasiado corto.",
-        "summaryShort": "Cuéntanos un poco más en la frase (al menos 10 letras).",
-        "badUrl": "Los enlaces tienen que empezar por https://",
-        "badEmail": "El correo no parece correcto.",
-        "phoneFormat": "El teléfono solo puede llevar números y espacios.",
-        "alreadyRequested": "Ya tienes una ficha pedida o publicada. Mírala en Mi espacio.",
-        "saveFailed": "No se ha podido enviar. Inténtalo otra vez."
-      }
-    },
-    "mine": {
-      "title": "Mi empresa en Empresas 4R",
-      "status": {
-        "pendiente": "Pendiente de revisar",
-        "publicada": "Publicada",
-        "rechazada": "No publicada"
-      },
-      "note": "Nota del equipo: {note}",
-      "view": "Ver mi ficha",
-      "withdraw": "Retirar la petición",
-      "requestAgain": "Pedirla otra vez",
-      "editHelp": "Para cambiar algo de tu ficha, escribe al equipo de AlVelAl.",
-      "invite": "¿Tu empresa trabaja de forma regenerativa? Pide aparecer en el directorio de Empresas 4R.",
-      "request": "Pedir mi ficha"
     }
   },
   "proyectos": {
