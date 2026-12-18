@@ -679,25 +679,54 @@ def main(src, out_dir, proj_path):
     d_in, (ni_, nj_) = ndimage.distance_transform_edt(~inside, return_indices=True)
     delante_t = ~inside & ((ii + jj) > (ni_ + nj_))
     tope = L[ni_, nj_].astype(np.int32) + np.maximum(0, np.ceil(d_in).astype(np.int32) - 1)
+    L_sin_tope = L.copy()
     L = np.where(delante_t, np.minimum(L, tope), L).astype(L.dtype)
-    # Miguel (18-12): Sierra Nevada igual que antes, pero con los picos algo más bajos para que no tapen los pueblos.
-    # Por delante de los pueblos de la sierra (dentro y fuera del territorio), lo que sube por encima de la altura de
-    # esos pueblos se queda en el 40 %. Empieza poco a poco (en 6 filas) y se suelta hacia los lados, sin cortes.
+    # Miguel (18-12): Sierra Nevada con su forma de siempre, pero escalada para que sus cumbres lleguen a la línea que
+    # marcó (data/mapa/sierra_nevada_cumbres.json) y no tapen los pueblos. Por delante de los pueblos de la sierra, lo que
+    # sube por encima de la altura de esos pueblos se multiplica por un factor que cambia poco a poco (cerca de la línea,
+    # más bajo; lejos, casi entero), el justo para que nada pase de la línea. Pasados los extremos, el factor se va
+    # soltando poco a poco: sin caídas artificiales.
     PUEBLOS_SIERRA = {"Lugros", "Jérez del Marquesado", "Lanteira", "Alquife", "Aldeire", "La Calahorra", "Ferreira",
                       "Dólar", "Huéneja"}
     ref_ = sorted(((pi_ - (pj_ - OJ)) * 80.0, (pi_ + (pj_ - OJ)) * 40.0, float(np.median(L[pi_:pi_ + na_, pj_:pj_ + nb_])))
                   for art_, pi_, pj_, na_, nb_, lbl_ in objs if lbl_ in PUEBLOS_SIERRA)
+    with open(os.path.join(HERE, "..", "..", "data", "mapa", "sierra_nevada_cumbres.json"), encoding="utf-8") as f_:
+        CUMBRES = np.array(json.load(f_)["puntos"], float)
+    zona_sierra = np.zeros((NI, NJ), bool)
     if ref_:
         rx_ = np.array([r[0] for r in ref_]); ry_ = np.array([r[1] for r in ref_]); rl_ = np.array([r[2] for r in ref_])
         sxs_ = (ii - (jj - OJ)) * 80.0
         sys_ = (ii + (jj - OJ)) * 40.0
         lref_ = np.interp(sxs_, rx_, rl_)
         filas_ = (sys_ - np.interp(sxs_, rx_, ry_)) / 40.0 - 2          # filas por delante de la fila de los pueblos
-        lado_ = np.maximum(rx_[0] - 1500 - sxs_, sxs_ - rx_[-1] - 1500).clip(min=0) / 4000.0
-        f_ = 1.0 - 0.6 * np.clip(filas_ / 6.0, 0, 1) * np.clip(1 - lado_, 0, 1)
-        baja_ = (f_ < 1.0) & (L > lref_)
+        yb_ = np.interp(sxs_, CUMBRES[:, 0], CUMBRES[:, 1])
+        # fuera del territorio, la sierra recupera su altura de verdad (sin el tope del borde) para que se vea entera
+        # hasta la línea; se escala igual que lo de dentro. Pasados los extremos, vuelve poco a poco al tope.
+        fx_ = np.maximum(CUMBRES[0, 0] - 2000 - sxs_, sxs_ - CUMBRES[-1, 0] - 2000).clip(min=0) / 8000.0
+        w_ = 1 - np.clip(fx_, 0, 1) ** 1.5
+        rec_ = delante_t & (filas_ > 0)
+        L = np.where(rec_, np.round(L + (L_sin_tope.astype(np.float64) - L) * w_), L).astype(L.dtype)
+        zona_ = (filas_ > 0) & (L > lref_) & ~(occ > 0)
+        # el factor de cada casilla: el mayor que la deja por debajo de la línea; luego se suaviza (primero el mínimo de
+        # las de alrededor y después la media) para que la sierra conserve su forma, sin escalones ni fachadas
+        from scipy.ndimage import minimum_filter, gaussian_filter
+        req_ = np.where(zona_, (sys_ - yb_ - lref_ * LP) / np.maximum((L - lref_) * LP, 1e-6), 1.0)
+        rq_ = np.clip(req_, 0.0, 1.0)
+        fc_ = gaussian_filter(minimum_filter(rq_, size=7), sigma=3)
+        for _ in range(2):                       # que nada asome: se vuelve a recortar y a suavizar un poco
+            fc_ = gaussian_filter(np.minimum(fc_, rq_), sigma=1.5)
+        fc_ = np.minimum(fc_, rq_ + 0.04)
+        # pasados los extremos de la línea (más 2 km), el factor vuelve a 1 en 8 km
+        f_ = 1.0 - (1.0 - np.clip(fc_, 0.1, 1.0)) * w_
+        lejos_ = zona_ & (sys_ - lref_ * LP > yb_ + 80)
+        if os.environ.get("MAPA_DEBUG_SIERRA"):
+            asoma_ = zona_ & (w_ > 0.999) & (sys_ - (lref_ + (L - lref_) * f_) * LP < yb_ - 48)
+            log("debug: casillas que asoman más de 2 escalones sobre la línea:", int(asoma_.sum()))
+        baja_ = zona_ & (f_ < 1.0)
+        zona_sierra = (rec_ | zona_) & (w_ > 0)
         L = np.where(baja_, np.round(lref_ + (L - lref_) * f_), L).astype(L.dtype)
-        log("Sierra Nevada: picos bajados en", int(baja_.sum()), "casillas")
+        log("Sierra Nevada: escalada en", int(baja_.sum()), "casillas; factor medio delante de la línea",
+            round(float(f_[lejos_].mean()), 2) if lejos_.any() else None)
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, lbl_ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
@@ -747,7 +776,8 @@ def main(src, out_dir, proj_path):
         tope = lt + np.maximum(0, dfr - 1) + 3 * dlado + np.maximum(0, dd - 2 * K) ** 2 // 4
         if mas_:
             tope = lt + np.maximum(0, dfr - 1) // 2 + 2 * dlado + np.maximum(0, dd - 5 * K) ** 2 // 8
-        m = delante & ~(occ[a0:a1, b0:b1] > 0)
+        # (18-12) en Sierra Nevada no: allí ya está escalada para no tapar los pueblos, y el recorte dejaba hoyos
+        m = delante & ~(occ[a0:a1, b0:b1] > 0) & ~zona_sierra[a0:a1, b0:b1]
         sub = L[a0:a1, b0:b1]
         sub[m] = np.minimum(sub[m], tope[m])
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
