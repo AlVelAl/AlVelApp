@@ -44,11 +44,22 @@ export function Vale({ v, muni, link = true }: { v: Voucher; muni?: string | nul
       </div>
     </div>
   );
-  return link ? (
-    <Link href={`/club/vale/${v.id}`} className="block h-full transition-transform duration-150 hover:-translate-y-0.5">
+  const ticket = link ? (
+    <Link href={`/club/vale/${v.id}`} className="relative z-[1] block h-full transition-transform duration-150 hover:-translate-y-0.5 group-hover:-translate-y-0.5">
       {cuerpo}
     </Link>
   ) : (
-    cuerpo
+    <div className="relative z-[1] h-full">{cuerpo}</div>
+  );
+  if (!eco) return ticket;
+  // Solapa con el sello ecorregenerativo: escondida detrás del vale, asoma por arriba al pasar el ratón.
+  return (
+    <div className="group relative h-full hover:z-10 focus-within:z-10">
+      <div aria-hidden className="vale-solapa pointer-events-none absolute right-4 top-1 z-0 rounded-t-lg px-2.5 pb-3 pt-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/certificacion-ecorregenerativa.png" alt="" width={346} height={113} className="h-11 w-auto" loading="lazy" />
+      </div>
+      {ticket}
+    </div>
   );
 }
