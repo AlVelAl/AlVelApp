@@ -10,7 +10,7 @@ const es: Docs = {
     title: "Aviso legal",
     sections: [
       { h: "Titular", p: ["Alvelapp es un servicio de la Asociación AlVelAl, con CIF [CIF], domicilio en [DIRECCIÓN] y correo de contacto [CORREO]. Inscrita en [REGISTRO]."] },
-      { h: "Objeto", p: ["Alvelapp es una aplicación gratuita para la comunidad de agricultura regenerativa del territorio AlVelAl: tablón de oferta y demanda, servicios y proyectos de la asociación, mapa y directorio de productos.", "En la app no se realizan pagos. Las donaciones y compras se hacen en webs externas."] },
+      { h: "Objeto", p: ["Alvelapp es una aplicación gratuita para la comunidad de agricultura regenerativa del territorio AlVelAl: tablón de oferta y demanda, servicios y proyectos de la asociación, mapa y Club AlVelAl de descuentos para socios.", "En la app no se realizan pagos. Las donaciones y compras se hacen en webs externas."] },
       { h: "Responsabilidad", p: ["Los anuncios del tablón los publican las personas usuarias, que son responsables de su contenido. AlVelAl modera el tablón y retira el contenido que incumpla las condiciones de uso."] },
     ],
   },

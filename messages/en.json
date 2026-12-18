@@ -29,10 +29,6 @@
       "short": "Map",
       "long": "AlVelAl Territory"
     },
-    "productos": {
-      "short": "4R businesses",
-      "long": "4R businesses"
-    },
     "miespacio": {
       "short": "My space",
       "long": "My space"
@@ -44,6 +40,10 @@
     "servicios": {
       "short": "Services",
       "long": "AlVelAl services"
+    },
+    "club": {
+      "short": "AlVelAl Club",
+      "long": "AlVelAl Club"
     }
   },
   "hub": {
@@ -80,14 +80,11 @@
         "Your avatar strolling near your municipality (never your exact location)"
       ]
     },
-    "productos": {
-      "subtitle": "The showcase of regenerative businesses",
-      "phase": "This directory arrives in Phase 3. It will include:",
+    "club": {
+      "subtitle": "Member discounts",
+      "phase": "Coming soon:",
       "items": [
-        "Profiles of member, 4R-approved and certified businesses",
-        "A link to each business's online shop",
-        "Their active listings on the board",
-        "Highlights: product of the month, campaigns…"
+        "Voucher book"
       ]
     }
   },
@@ -931,7 +928,18 @@
     },
     "otherWayTitle": "Rather talk it through?",
     "otherWayText": "You can also contact the AlVelAl team by email or phone.",
-    "callsHowText": "Full rules and how to apply are in each call's link. If you have questions, write to the AlVelAl team."
+    "callsHowText": "Full rules and how to apply are in each call's link. If you have questions, write to the AlVelAl team.",
+    "ferias": {
+      "title": "Trade fair attendance",
+      "label": "Fairs",
+      "short": "Take your product to fairs with AlVelAl",
+      "text": "AlVelAl attends trade fairs and offers its individual and business members a spot on its stand to present their products.",
+      "points": [
+        "Open, upcoming and past fairs",
+        "Places, dates and what AlVelAl offers at each one",
+        "Request your place from the app and follow it in My space"
+      ]
+    }
   },
   "alvelalNews": {
     "title": "AlVelAl news",
@@ -1057,9 +1065,19 @@
         "busyDates": "Someone just asked for those days. Pick others.",
         "pastDates": "You cannot book days that have passed.",
         "machineUnavailable": "That machine is not available right now.",
-        "pickTopic": "Pick the kind of advice."
+        "pickTopic": "Pick the kind of advice.",
+        "nameRequired": "Write your name (at least 2 letters).",
+        "badEmail": "That email doesn't look valid.",
+        "robot": "We couldn't confirm you're not a robot. Please try again.",
+        "membersOnly": "This service is for members only.",
+        "blocked": "This email or account can't send requests.",
+        "alreadyApplied": "You've already requested it.",
+        "notConfigured": "It can't be sent without an account right now. Please write to AlVelAl."
       },
-      "topic": "What about?"
+      "topic": "What about?",
+      "sentGuest": "We've sent a copy to your email. The AlVelAl team will write to you there.",
+      "joinInvite": "Want more? Members get discounts and services.",
+      "joinLink": "Become a member from €20/year"
     },
     "status": {
       "nueva": "Received",
@@ -1882,5 +1900,72 @@
     "name": "Your name",
     "email": "Your email",
     "phone": "Your phone (optional)"
+  },
+  "requisitos": {
+    "destinatarios": {
+      "particulares": "Individuals only",
+      "empresas": "Businesses only",
+      "ambos": "Individuals and businesses"
+    },
+    "r": {
+      "solo_vegetal": "Plant production only",
+      "solo_animal": "Animal production only",
+      "solo_aromaticas": "Aromatic plants only",
+      "solo_turismo": "Tourism only",
+      "solo_eco_regenerativa": "Certified regenerative only",
+      "solo_ecologico": "Certified organic products only"
+    }
+  },
+  "apply": {
+    "openCall": "Apply for this call",
+    "openFeria": "Request a place",
+    "declare": "I meet: {req}",
+    "message": "Message for the team (optional)",
+    "messagePlaceholder": "Tell us what you'd bring or why you're interested.",
+    "send": "Send request",
+    "sent": "Request sent! You'll see how it's going in My space.",
+    "already": "You've already applied:",
+    "status": {
+      "pendiente": "Pending",
+      "aceptada": "Accepted",
+      "rechazada": "Rejected"
+    },
+    "errors": {
+      "notLoggedIn": "Sign in with your member account.",
+      "closed": "The deadline has passed.",
+      "needsEco": "The regenerative certification is required.",
+      "membersOnly": "It's not for your member type.",
+      "declareAll": "Tick all the requirement boxes.",
+      "alreadyApplied": "You've already applied.",
+      "blocked": "Your account is blocked.",
+      "saveFailed": "It couldn't be sent. Please try again.",
+      "dailyLimit": "You've sent many requests today. Try tomorrow."
+    }
+  },
+  "ferias": {
+    "tabsLabel": "Fairs by status",
+    "tabs": {
+      "abierta": "Open",
+      "proximamente": "Coming soon",
+      "pasada": "Past"
+    },
+    "states": {
+      "abierta": "Open",
+      "proximamente": "Coming soon",
+      "pasada": "Past"
+    },
+    "none": {
+      "abierta": "No fairs are open for applications right now.",
+      "proximamente": "No fairs announced yet.",
+      "pasada": "No past fairs yet."
+    },
+    "example": "Example",
+    "place": "Place:",
+    "dates": "Dates:",
+    "deadline": "Deadline to request a place:",
+    "seats": "Places:",
+    "tbc": "To be confirmed",
+    "offer": "What AlVelAl offers:",
+    "official": "Official fair website"
   }
 }

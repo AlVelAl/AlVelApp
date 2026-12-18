@@ -124,8 +124,8 @@ async function mailTeam(sb: { from: NonNullable<Awaited<ReturnType<typeof create
 async function createGuestRequest(service: RequestableService, fd: FormData): Promise<FormState> {
   const admin = createAdminClient();
   if (!admin) return { error: "notConfigured" };
-  const name = str(fd, "guest_name").slice(0, 80);
-  const email = str(fd, "guest_email").toLowerCase().slice(0, 120);
+  const name = str(fd, "name").slice(0, 80);
+  const email = str(fd, "email").toLowerCase().slice(0, 120);
   const phone = str(fd, "phone");
   const message = str(fd, "message");
   if (name.length < 2) return { error: "nameRequired" };

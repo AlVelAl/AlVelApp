@@ -238,7 +238,7 @@ export async function getMapItems(): Promise<MapItem[]> {
     const m = muniCoords(c.municipality_id);
     if (!m) continue;
     const j = jitter(m.lat, m.lng, `c${c.id}`, 1.4);
-    out.push(item(`c${c.id}`, "empresa", c.name, c.summary, j.lat, j.lng, `/productos/${c.id}`, {
+    out.push(item(`c${c.id}`, "empresa", c.name, c.summary, j.lat, j.lng, `/club/${c.id}`, {
       photo: c.photos?.[0] ?? null, place: m.name,
     }));
   }
@@ -250,7 +250,7 @@ export async function getMapItems(): Promise<MapItem[]> {
     if (d.lat == null || d.lon == null || !isMapKind(d.categoria)) continue;
     const m = muniCoords(d.municipio);
     // Las empresas asociadas llevan a su ficha de Empresas 4R
-    const href = EMPRESAS_MAPA.includes(d) ? `/productos/${d.id}` : d.enlace ?? "/mapa";
+    const href = EMPRESAS_MAPA.includes(d) ? `/club/${d.id}` : d.enlace ?? "/mapa";
     all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, href, {
       photo: d.foto, place: m?.name ?? null, sprite: d.sprite, cartel: d.cartel ?? null, verify: d.verificar_ubicacion,
     }));

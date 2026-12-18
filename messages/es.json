@@ -29,10 +29,6 @@
       "short": "Mapa",
       "long": "Territorio AlVelAl"
     },
-    "productos": {
-      "short": "Empresas 4R",
-      "long": "Empresas 4R"
-    },
     "miespacio": {
       "short": "Mi espacio",
       "long": "Mi espacio"
@@ -44,6 +40,10 @@
     "servicios": {
       "short": "Servicios",
       "long": "Servicios de AlVelAl"
+    },
+    "club": {
+      "short": "Club AlVelAl",
+      "long": "Club AlVelAl"
     }
   },
   "hub": {
@@ -80,14 +80,11 @@
         "Tu avatar paseando cerca de tu municipio (nunca en tu ubicación exacta)"
       ]
     },
-    "productos": {
-      "subtitle": "El escaparate de las empresas regenerativas",
-      "phase": "Este directorio llega en la Fase 3. Tendrá:",
+    "club": {
+      "subtitle": "Descuentos para socios",
+      "phase": "Muy pronto:",
       "items": [
-        "Fichas de empresas asociadas, homologadas 4R y certificadas",
-        "Enlace a la tienda web de cada empresa",
-        "Sus anuncios activos en el tablón",
-        "Destacados: producto del mes, campañas…"
+        "Talonario de descuentos"
       ]
     }
   },
@@ -931,7 +928,18 @@
     },
     "otherWayTitle": "¿Prefieres hablarlo?",
     "otherWayText": "También puedes ponerte en contacto con el equipo de AlVelAl por correo o teléfono.",
-    "callsHowText": "Las bases completas y cómo presentarse están en el enlace de cada convocatoria. Si tienes dudas, escribe al equipo de AlVelAl."
+    "callsHowText": "Las bases completas y cómo presentarse están en el enlace de cada convocatoria. Si tienes dudas, escribe al equipo de AlVelAl.",
+    "ferias": {
+      "title": "Asistencia a ferias",
+      "label": "Ferias",
+      "short": "Lleva tu producto a ferias con AlVelAl",
+      "text": "AlVelAl acude a ferias del sector y ofrece a sus socios particulares y empresas un sitio en su estand para presentar sus productos.",
+      "points": [
+        "Ferias abiertas, próximas y pasadas",
+        "Plazas, fechas y lo que ofrece AlVelAl en cada una",
+        "Pide tu plaza desde la app y mira cómo va en Mi espacio"
+      ]
+    }
   },
   "alvelalNews": {
     "title": "Avisos de AlVelAl",
@@ -1057,9 +1065,19 @@
         "busyDates": "Alguien acaba de pedir esos días. Elige otros.",
         "pastDates": "No se pueden pedir días que ya han pasado.",
         "machineUnavailable": "Esa máquina no está disponible ahora.",
-        "pickTopic": "Elige el tipo de asesoramiento."
+        "pickTopic": "Elige el tipo de asesoramiento.",
+        "nameRequired": "Escribe tu nombre (al menos 2 letras).",
+        "badEmail": "Ese correo no parece válido.",
+        "robot": "No hemos podido comprobar que no eres un robot. Inténtalo de nuevo.",
+        "membersOnly": "Este servicio es solo para socios.",
+        "blocked": "Este correo o esta cuenta no pueden enviar solicitudes.",
+        "alreadyApplied": "Ya lo has solicitado.",
+        "notConfigured": "Ahora mismo no se puede enviar sin cuenta. Escribe a AlVelAl."
       },
-      "topic": "¿Sobre qué?"
+      "topic": "¿Sobre qué?",
+      "sentGuest": "Te hemos mandado una copia a tu correo. El equipo de AlVelAl te escribirá allí.",
+      "joinInvite": "¿Quieres más? Los socios tienen descuentos y servicios.",
+      "joinLink": "Hazte socio desde 20 €/año"
     },
     "status": {
       "nueva": "Recibida",
@@ -1882,5 +1900,72 @@
     "name": "Tu nombre",
     "email": "Tu correo",
     "phone": "Tu teléfono (opcional)"
+  },
+  "requisitos": {
+    "destinatarios": {
+      "particulares": "Solo particulares",
+      "empresas": "Solo empresas",
+      "ambos": "Particulares y empresas"
+    },
+    "r": {
+      "solo_vegetal": "Solo producción vegetal",
+      "solo_animal": "Solo producción animal",
+      "solo_aromaticas": "Solo aromáticas",
+      "solo_turismo": "Solo turismo",
+      "solo_eco_regenerativa": "Solo certificadas ecorregenerativas",
+      "solo_ecologico": "Solo producto ecológico certificado"
+    }
+  },
+  "apply": {
+    "openCall": "Solicitar esta convocatoria",
+    "openFeria": "Solicitar plaza",
+    "declare": "Cumplo: {req}",
+    "message": "Mensaje para el equipo (opcional)",
+    "messagePlaceholder": "Cuéntanos qué quieres llevar o por qué te interesa.",
+    "send": "Enviar solicitud",
+    "sent": "¡Solicitud enviada! Verás cómo va en Mi espacio.",
+    "already": "Ya la has solicitado:",
+    "status": {
+      "pendiente": "Pendiente",
+      "aceptada": "Aceptada",
+      "rechazada": "Rechazada"
+    },
+    "errors": {
+      "notLoggedIn": "Entra con tu cuenta de socio.",
+      "closed": "El plazo ya está cerrado.",
+      "needsEco": "Hace falta la certificación ecorregenerativa.",
+      "membersOnly": "No es para tu tipo de socio.",
+      "declareAll": "Marca todas las casillas de los requisitos.",
+      "alreadyApplied": "Ya la has solicitado.",
+      "blocked": "Tu cuenta está bloqueada.",
+      "saveFailed": "No se ha podido enviar. Inténtalo otra vez.",
+      "dailyLimit": "Has enviado muchas solicitudes hoy. Prueba mañana."
+    }
+  },
+  "ferias": {
+    "tabsLabel": "Ferias por estado",
+    "tabs": {
+      "abierta": "Abiertas",
+      "proximamente": "Próximamente",
+      "pasada": "Pasadas"
+    },
+    "states": {
+      "abierta": "Abierta",
+      "proximamente": "Próximamente",
+      "pasada": "Pasada"
+    },
+    "none": {
+      "abierta": "Ahora mismo no hay ferias con el plazo abierto.",
+      "proximamente": "No hay ferias anunciadas todavía.",
+      "pasada": "Todavía no hay ferias pasadas."
+    },
+    "example": "Ejemplo",
+    "place": "Lugar:",
+    "dates": "Fechas:",
+    "deadline": "Plazo para pedir plaza:",
+    "seats": "Plazas:",
+    "tbc": "Por confirmar",
+    "offer": "Qué ofrece AlVelAl:",
+    "official": "Web oficial de la feria"
   }
 }
