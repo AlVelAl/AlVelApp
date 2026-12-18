@@ -2,8 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { Certification } from "@/lib/types";
 
 const STYLE: Record<Certification, string> = {
-  eco_regenerativa: "bg-cielo-suave text-tinta",
-  empresa_4r: "bg-ocre text-tinta",
+  eco_regenerativa: "bg-[#4F833B] text-crema",
   ecologico: "bg-[#DCEBC9] text-tinta",
   socio: "bg-oliva text-crema",
 };

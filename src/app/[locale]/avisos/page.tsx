@@ -14,6 +14,7 @@ import { fase3NotificationText } from "@/lib/notification-text";
 const ICON: Record<AppNotification["kind"], "star" | "heart" | "pin" | "phone" | "check" | "bell" | "mail"> = {
   solicitud: "mail",
   convocatoria: "bell",
+  club: "star",
   empresa: "star",
   anuncio: "pin",
   alvelal: "heart",

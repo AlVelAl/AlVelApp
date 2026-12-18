@@ -246,7 +246,7 @@ export async function getMyCompany(uid: string): Promise<Company | null> {
     return uid === "demo-club" ? { ...demoCompanyList()[0], profile_id: uid } : null;
   }
   const { data } = await sb.from("companies").select("*").eq("profile_id", uid).maybeSingle();
-  return data ? withPhotos(data as Company) : null;
+  return data ? { ...withPhotos(data as Company), photo_paths: (data as Company).photos ?? [] } : null;
 }
 
 /** Anuncios activos de la empresa en el tablón. */

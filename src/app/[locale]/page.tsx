@@ -5,6 +5,7 @@ import { HubBoard } from "@/components/hub/HubBoard";
 import { Paisaje } from "@/components/hub/Paisaje";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NotificationBell } from "@/components/avisos/NotificationBell";
+import { AsociacionSection } from "@/components/hub/AsociacionSection";
 
 export default async function HubPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -27,6 +28,7 @@ export default async function HubPage({ params }: { params: Promise<{ locale: st
         }
         board={<HubBoard />}
       />
+      <AsociacionSection />
     </main>
   );
 }

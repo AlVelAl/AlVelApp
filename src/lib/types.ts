@@ -315,6 +315,8 @@ export type Company = {
   club_since?: string | null;
   /** Redes sociales (enlaces). */
   social_urls?: string[];
+  /** Solo en Mi espacio: las fotos como ruta dentro del almacén (para poder quitarlas). */
+  photo_paths?: string[];
 };
 
 // ---------- Club AlVelAl ----------

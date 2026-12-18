@@ -3,41 +3,46 @@ import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { signUp } from "@/lib/actions/auth";
-import type { Municipality, ProfileKind } from "@/lib/types";
+import { SOCIO_CUOTA, SOCIO_TIPOS, type Municipality, type SocioTipo } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
 
-export function SignUpForm({ municipalities }: { municipalities: Municipality[] }) {
+/**
+ * Alta de socio: es la única forma de crear una cuenta. Se elige el tipo de socio, se
+ * rellenan los datos y la cuenta queda «pendiente» hasta que el equipo confirma la cuota.
+ */
+export function SignUpForm({ municipalities, tipoInicial }: { municipalities: Municipality[]; tipoInicial?: SocioTipo }) {
   const t = useTranslations("auth");
-  const [kind, setKind] = useState<ProfileKind>("persona");
+  const ts = useTranslations("socios");
+  const [tipo, setTipo] = useState<SocioTipo | null>(tipoInicial ?? null);
   const [state, action, pending] = useActionState(signUp, undefined);
 
   if (state?.ok) {
-    return <p role="status" className="pixel-box bg-oliva-suave p-4 text-[16px]">{t("checkEmail")}</p>;
+    return <p role="status" className="pixel-box bg-oliva-suave p-4 text-[16px]">{ts("checkEmail")}</p>;
   }
 
   return (
     <form action={action} className="flex flex-col gap-4">
       <fieldset>
-        <legend className="mb-2 text-[15px] font-bold">{t("kind.label")}</legend>
-        <input type="hidden" name="kind" value={kind} />
-        <div className="grid grid-cols-2 gap-3">
-          {(["persona", "entidad"] as const).map((k) => (
+        <legend className="mb-2 text-[15px] font-bold">{ts("pickTipo")}</legend>
+        <input type="hidden" name="socio_tipo" value={tipo ?? ""} />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {SOCIO_TIPOS.map((k) => (
             <button
               key={k}
               type="button"
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-              className={`pixel-box flex min-h-16 flex-col justify-center px-3 text-left ${kind === k ? "bg-oliva text-crema" : "bg-papel"}`}
+              aria-pressed={tipo === k}
+              onClick={() => setTipo(k)}
+              className={`pixel-box flex min-h-16 flex-col justify-center px-3 py-2 text-left ${tipo === k ? "bg-oliva text-crema" : "bg-papel"}`}
             >
-              <span className="font-bold text-[15px]">{t(`kind.${k}`)}</span>
-              <span className="text-[13px] opacity-90">{t(`kind.${k}Hint`)}</span>
+              <span className="text-[15px] font-bold">{ts(`tipos.${k}`)} · {SOCIO_CUOTA[k]} €</span>
+              <span className="text-[13px] opacity-90">{ts(`tiposHint.${k}`)}</span>
             </button>
           ))}
         </div>
       </fieldset>
 
       <label className={labelCls}>
-        {kind === "entidad" ? t("entityName") : t("publicName")}
+        {tipo === "empresa" ? t("entityName") : t("publicName")}
         <input className={inputCls} name="public_name" required minLength={2} maxLength={60} />
         <span className="text-[13px] font-normal text-gris">{t("publicNameHelp")}</span>
       </label>
@@ -75,11 +80,15 @@ export function SignUpForm({ municipalities }: { municipalities: Municipality[] 
         </span>
       </label>
 
+      <p className="rounded-xl bg-ocre-suave p-3 text-[15px]">{ts("payNote")}</p>
+
       {state?.error ? (
         <p role="alert" className="rounded-xl border-[1.5px] border-tierra bg-tierra-suave p-3 font-bold text-tierra">{t(`errors.${state.error}`)}</p>
       ) : null}
 
-      <button className={primaryBtn} disabled={pending}>{pending ? t("wait") : t("createAccount")}</button>
+      <button className={primaryBtn} disabled={pending || !tipo}>
+        {pending ? t("wait") : tipo ? ts("join", { cuota: SOCIO_CUOTA[tipo] }) : ts("pickTipoFirst")}
+      </button>
       <p className="text-center text-[15px]">
         {t("haveAccount")}{" "}
         <Link href="/entrar" className="font-bold text-oliva underline">{t("signIn")}</Link>

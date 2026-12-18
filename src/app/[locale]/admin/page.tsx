@@ -5,7 +5,7 @@ import { setBlocked, setMemberStatus, setRole, toggleBadge } from "@/lib/actions
 import { municipalityName } from "@/lib/format";
 import type { Badge, Profile } from "@/lib/types";
 
-const BADGES: Badge[] = ["socio", "empresa_4r", "eco_regenerativa"];
+const BADGES: Badge[] = ["socio", "eco_regenerativa"];
 const select = "h-10 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]";
 const saveBtn = "h-10 bg-tinta px-3 text-[14px] font-bold text-crema";
 

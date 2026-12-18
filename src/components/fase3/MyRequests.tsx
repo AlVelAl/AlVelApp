@@ -8,7 +8,12 @@ export const STATUS_STYLE: Record<ServiceRequest["status"], string> = {
   nueva: "border-[#9A6A12] text-[#9A6A12]",
   en_marcha: "border-[#2F6E8E] text-[#2F6E8E]",
   resuelta: "border-oliva text-oliva",
+  aceptada: "border-oliva text-oliva",
+  rechazada: "border-tierra text-tierra",
 };
+
+/** Convocatorias y ferias: «Pendiente / Aceptada / Rechazada». El resto: «Nueva / En marcha / Resuelta». */
+export const isApplication = (r: Pick<ServiceRequest, "service">) => r.service === "convocatoria" || r.service === "feria";
 
 /** «3 mar – 6 mar 2027» a partir de dos fechas AAAA-MM-DD. */
 export function dateRange(a: string, b: string, locale: string) {
@@ -18,7 +23,16 @@ export function dateRange(a: string, b: string, locale: string) {
 }
 
 /** Mis solicitudes de servicios, con su estado y la respuesta del equipo. */
-export async function MyRequests({ requests, machines }: { requests: ServiceRequest[]; machines: Machine[] }) {
+export async function MyRequests({
+  requests,
+  machines,
+  titles = {},
+}: {
+  requests: ServiceRequest[];
+  machines: Machine[];
+  /** Nombre de la convocatoria (a<id>) o de la feria (f<id>) a la que se refiere. */
+  titles?: Record<string, string>;
+}) {
   const [t, ts, locale] = await Promise.all([getTranslations("solicitudes"), getTranslations("servicios"), getLocale()]);
   if (!requests.length) {
     return (
@@ -33,8 +47,15 @@ export async function MyRequests({ requests, machines }: { requests: ServiceRequ
       {requests.map((r) => (
         <li key={r.id} className="flex flex-col gap-1.5 rounded-xl border-[1.5px] border-linea p-3">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-bold">{ts(`${r.service}.title`)}{r.topic ? ` · ${t(`topicLabel.${r.topic}`)}` : ""}</span>
-            <span className={`rounded-md border-[1.5px] px-1.5 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>{t(`status.${r.status}`)}</span>
+            <span className="font-bold">
+              {isApplication(r) ? t(`app.${r.service}`) : ts(`${r.service}.title`)}
+              {r.topic ? ` · ${t(`topicLabel.${r.topic}`)}` : ""}
+              {r.fair_id && titles[`f${r.fair_id}`] ? ` · ${titles[`f${r.fair_id}`]}` : ""}
+              {r.announcement_id && titles[`a${r.announcement_id}`] ? ` · ${titles[`a${r.announcement_id}`]}` : ""}
+            </span>
+            <span className={`rounded-md border-[1.5px] px-1.5 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>
+              {isApplication(r) ? t(`appStatus.${r.status === "nueva" || r.status === "en_marcha" ? "pendiente" : r.status}`) : t(`status.${r.status}`)}
+            </span>
             <span className="text-[13px] text-gris">{formatDate(r.created_at, locale)}</span>
           </span>
           {r.machine_id ? (
