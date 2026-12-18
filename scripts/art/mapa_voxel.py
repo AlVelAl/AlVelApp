@@ -26,6 +26,9 @@ PZ = os.path.join(HERE, "piezas")
 DEM_DIR = os.environ.get("MAPA_DEM", "/home/user/work/dem")
 T0 = time.time()
 
+# (18-12) el margen de arriba no cambia aunque baje el pico más alto: si cambiara, se moverían todos los trozos
+# del mapa y habría que volver a subirlos todos (unos 100 MB)
+LMAX_FIJO = 200
 TW_, TH_ = 160, 80            # casilla: rombo de 160 x 80 píxeles
 SIDE = 24                     # grosor del bloque de tierra de una casilla
 LP = 24                       # píxeles que sube cada escalón
@@ -709,6 +712,7 @@ def main(src, out_dir, proj_path):
     # (paredes rectas que no son del relieve). Ahora el tope sube cada vez más deprisa al alejarse y de lado, así que
     # se junta solo con el terreno, sin cortes
     # Miguel (17-12): delante de Dólar la sierra se rebaja más y más lejos, lo justo para que el pueblo se vea
+    L_antes_recorte = L.copy()
     BAJA_DELANTE = {"Dólar", "Huéneja"}
     for art, i0, j0, na, nb, lbl_ in objs:
         lt = int(L[i0, j0]); D = 10 * K
@@ -729,6 +733,31 @@ def main(src, out_dir, proj_path):
         m = delante & ~(occ[a0:a1, b0:b1] > 0)
         sub = L[a0:a1, b0:b1]
         sub[m] = np.minimum(sub[m], tope[m])
+    # Miguel (18-12): Sierra Nevada, con su borde en la línea que dibujó (data/mapa/sierra_nevada_borde.json). Por
+    # delante de esa línea el terreno no sube por encima de ella en pantalla, así que no tapa los pueblos. Ahí no se
+    # usan los recortes de cada pueblo (dejaban hoyos exagerados junto a Lugros y delante de Dólar y Huéneja): el
+    # terreno es el de siempre, solo que con ese techo. Pasados los extremos de la línea, el techo se va soltando.
+    with open(os.path.join(HERE, "..", "..", "data", "mapa", "sierra_nevada_borde.json"), encoding="utf-8") as f_:
+        BORDE_SIERRA = np.array(json.load(f_)["puntos"], float)
+    bx_, by_ = BORDE_SIERRA[:, 0], BORDE_SIERRA[:, 1]
+    sx_ = (ii - (jj - OJ)) * 80.0
+    sy0_ = (ii + (jj - OJ)) * 40.0
+    yb_ = np.interp(sx_, bx_, by_)
+    fuera_ = np.maximum(bx_[0] - sx_, sx_ - bx_[-1]).clip(min=0)        # cuánto se pasa de los extremos
+    # el nivel de los pueblos de la sierra (interpolado de oeste a este): la línea se cruza a esa altura, y desde ahí el
+    # techo sube despacio (1 escalón por fila, menos que lo que baja la fila en pantalla), sin paredes ni fachadas
+    PUEBLOS_SIERRA = {"Lugros", "Jérez del Marquesado", "Lanteira", "Alquife", "Aldeire", "La Calahorra", "Ferreira",
+                      "Dólar", "Huéneja", "Policar", "Cogollos de Guadix", "Albuñán"}
+    ref_ = sorted(((i0 - (j0 - OJ)) * 80.0, float(L[i0, j0])) for art, i0, j0, na, nb, lbl_ in objs if lbl_ in PUEBLOS_SIERRA)
+    if ref_:
+        Lref_ = np.interp(sx_, [r[0] for r in ref_], [r[1] for r in ref_])
+    else:
+        Lref_ = np.zeros_like(sx_)
+    filas_ = (sy0_ - (yb_ + Lref_ * LP)) / 40.0            # filas por delante de la línea (a la altura de los pueblos)
+    techo_ = np.floor(Lref_ + np.maximum(filas_, 0) + fuera_ / 80.0 * 2).astype(np.int32)
+    bajo_ = (filas_ > 0) & ~(occ > 0) & (fuera_ < 80 * 30)
+    L = np.where(bajo_, np.minimum(np.maximum(L_antes_recorte, 0), np.maximum(techo_, 0)), L).astype(L.dtype)
+    log("Sierra Nevada: techo en", int(bajo_.sum()), "casillas, rebajadas", int((bajo_ & (L < L_antes_recorte)).sum()))
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
     # Miguel (16-12, v3): el Segura cruza la pieza de Calasparra a lo largo de su fila de delante (i = i0+na-1): entra por
     # la esquina de abajo y sale por la de la derecha. Fuera del bloque, el río del mapa llega a esas dos esquinas y
@@ -1402,7 +1431,7 @@ def main(src, out_dir, proj_path):
     def clave_punto(p_):
         return p_["clave"]          # tipo@lat,lng (no cambia aunque cambie el relieve del mapa)
 
-    RT0 = int(L.max()) * LP + 260         # el mismo RT que el lienzo (ver más abajo)
+    RT0 = max(int(L.max()), LMAX_FIJO) * LP + 260         # el mismo RT que el lienzo (ver más abajo)
 
     def casilla_xy(x_, y_):
         """Casilla de un punto en píxeles del mapa (como casillaDe de la app)."""
@@ -1834,7 +1863,7 @@ def main(src, out_dir, proj_path):
         return piece(nm)
 
     # --- lienzo
-    Lmax = int(L.max())
+    Lmax = max(int(L.max()), LMAX_FIJO)
     RT = Lmax * LP + 260
     W = Wg; H = Hg + RT + 80
     log("lienzo", W, H)
