@@ -322,3 +322,9 @@ body {
   .mapa-ui .resalte-hito::before { animation: none; }
   .mapa-ui .resalte-linea { animation: none; }
 }
+
+/* Barra de abajo: el crema de siempre con un tramado pixel art muy suave (2–3 cremas casi iguales) */
+.barra-abajo {
+  background: #f8f1e2 url("/art/textura-barra.png") repeat;
+  background-size: 96px 96px;
+}

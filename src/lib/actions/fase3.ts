@@ -3,9 +3,14 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { sendEmail, emailConfigured, emailLayout, escapeHtml, siteUrl } from "@/lib/email";
 import { sendPendingNotificationEmails } from "@/lib/notification-emails";
+import { getTranslations } from "next-intl/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { clientIp, humanCheck } from "@/lib/antiabuso";
+import { permiso, puede, type Accion } from "@/lib/permisos";
+import { fairState } from "@/lib/fair-state";
 import {
-  ADVICE_TOPICS, CERTIFICATIONS, PRODUCT_TYPES, REQUESTABLE_SERVICES, REQUEST_STATUSES, RETORNOS,
-  type RequestableService,
+  ADVICE_TOPICS, CERTIFICATIONS, FORM_SERVICES, GUEST_SERVICES, PRODUCT_TYPES, REQUEST_STATUSES, REQUISITO_ECO, RETORNOS,
+  type Destinatarios, type RequestableService, type Requisito,
 } from "@/lib/types";
 import type { FormState } from "./auth";
 
@@ -29,11 +34,20 @@ async function me() {
 // Solicitudes de servicios
 // =====================================================================
 
+/** Perfil (para los permisos) de quien ha iniciado sesión. */
+async function myPerfil(ctx: NonNullable<Awaited<ReturnType<typeof me>>>) {
+  const { data } = await ctx.sb.from("profiles").select("public_name, member_status, socio_tipo, role, blocked_at").eq("id", ctx.user.id).maybeSingle();
+  return data;
+}
+
 export async function createServiceRequest(_: FormState, fd: FormData): Promise<FormState> {
-  const ctx = await me();
-  if (!ctx) return { error: "notLoggedIn" };
   const service = str(fd, "service") as RequestableService;
-  if (!REQUESTABLE_SERVICES.includes(service)) return { error: "saveFailed" };
+  if (!FORM_SERVICES.includes(service)) return { error: "saveFailed" };
+  const ctx = await me();
+  // Sin cuenta solo se pueden pedir la certificación y el CIAR.
+  if (!ctx) return GUEST_SERVICES.includes(service) ? createGuestRequest(service, fd) : { error: "notLoggedIn" };
+  const perfil = await myPerfil(ctx);
+  if (!puede(perfil, service as Accion)) return { error: "membersOnly" };
   const message = str(fd, "message");
   if (message.length < 10) return { error: "messageShort" };
   const phone = str(fd, "phone");
@@ -63,32 +77,36 @@ export async function createServiceRequest(_: FormState, fd: FormData): Promise<
     ...(service === "maquinaria" ? { start_date: start, end_date: end } : {}),
   };
   const { error } = await ctx.sb.from("service_requests").insert(row);
-  if (error) {
-    const m = error.message;
-    return {
-      error: /límite/i.test(m) ? "dailyLimit"
-        : /ya están pedidas/i.test(m) ? "busyDates"
-        : /días pasados/i.test(m) ? "pastDates"
-        : /no está disponible/i.test(m) ? "machineUnavailable"
-        : "saveFailed",
-    };
-  }
+  if (error) return { error: requestError(error.message) };
+  await mailTeam(ctx.sb, service, perfil?.public_name ?? "", row.message, row.start_date ? ` (${row.start_date} a ${row.end_date})` : "");
+  revalidatePath("/", "layout");
+  return { ok: "sent" };
+}
 
-  // Aviso por correo al equipo (al correo de contacto de la asociación). Si falla, no pasa nada:
-  // la solicitud ya está en la bandeja del panel.
+function requestError(m: string) {
+  return /límite/i.test(m) ? "dailyLimit"
+    : /ya están pedidas/i.test(m) ? "busyDates"
+    : /días pasados/i.test(m) ? "pastDates"
+    : /no está disponible/i.test(m) ? "machineUnavailable"
+    : /bloquead/i.test(m) ? "blocked"
+    : /row-level security|policy/i.test(m) ? "membersOnly"
+    : /duplicate|unique/i.test(m) ? "alreadyApplied"
+    : "saveFailed";
+}
+
+/** Aviso por correo al equipo (al correo de contacto de la asociación). Si falla, no pasa nada: la solicitud ya está en el panel. */
+async function mailTeam(sb: { from: NonNullable<Awaited<ReturnType<typeof createClient>>>["from"] }, what: string, who: string, message: string, extra = "") {
   try {
-    const { data: s } = await ctx.sb.from("app_settings").select("contact_email").eq("id", 1).maybeSingle();
-    const { data: p } = await ctx.sb.from("profiles").select("public_name").eq("id", ctx.user.id).maybeSingle();
+    const { data: s } = await sb.from("app_settings").select("contact_email").eq("id", 1).maybeSingle();
     if (s?.contact_email && emailConfigured()) {
       const url = `${siteUrl()}/admin/solicitudes`;
-      const who = p?.public_name ?? "";
       await sendEmail({
         to: s.contact_email,
-        subject: `Nueva solicitud en Alvelapp: ${service}`,
-        text: `${who} ha pedido ${service}${row.start_date ? ` (${row.start_date} a ${row.end_date})` : ""}:\n\n${row.message}\n\n${url}`,
+        subject: `Nueva solicitud en Alvelapp: ${what}`,
+        text: `${who} ha pedido ${what}${extra}:\n\n${message}\n\n${url}`,
         html: emailLayout(
-          `Nueva solicitud: ${service}`,
-          `<p><b>${escapeHtml(who)}</b></p><p>${escapeHtml(row.message).replace(/\n/g, "<br>")}</p>`,
+          `Nueva solicitud: ${what}`,
+          `<p><b>${escapeHtml(who)}</b></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
           { label: "Abrir la bandeja de solicitudes", url },
         ),
       });
@@ -96,8 +114,121 @@ export async function createServiceRequest(_: FormState, fd: FormData): Promise<
   } catch {
     // sin correo
   }
+}
+
+/**
+ * Solicitud de certificación o CIAR SIN cuenta: nombre, correo, teléfono y lo del formulario.
+ * La guarda el servidor (con la clave de servicio) tras el antiabuso; la base de datos pone el
+ * límite de envíos por correo y por IP. Quien la envía recibe una copia con una invitación a hacerse socio.
+ */
+async function createGuestRequest(service: RequestableService, fd: FormData): Promise<FormState> {
+  const admin = createAdminClient();
+  if (!admin) return { error: "notConfigured" };
+  const name = str(fd, "guest_name").slice(0, 80);
+  const email = str(fd, "guest_email").toLowerCase().slice(0, 120);
+  const phone = str(fd, "phone");
+  const message = str(fd, "message");
+  if (name.length < 2) return { error: "nameRequired" };
+  if (!EMAIL_RE.test(email)) return { error: "badEmail" };
+  if (phone && !PHONE.test(phone)) return { error: "phoneFormat" };
+  if (message.length < 10) return { error: "messageShort" };
+  if (!(await humanCheck(fd))) return { error: "robot" };
+  const row = {
+    profile_id: null,
+    service,
+    guest_name: name,
+    guest_email: email,
+    guest_ip: await clientIp(),
+    message: message.slice(0, 1000),
+    dates_text: opt(fd, "dates_text", 80),
+    place: opt(fd, "place", 80),
+    municipality_id: str(fd, "municipality_id") || null,
+    phone: phone || null,
+  };
+  const { error } = await admin.from("service_requests").insert(row);
+  if (error) return { error: requestError(error.message) };
+  await mailTeam(admin, `${service} (no socio)`, `${name} <${email}>`, row.message);
+  // Copia para quien la envía, con una invitación a hacerse socio.
+  try {
+    if (emailConfigured()) {
+      const t = await getTranslations({ locale: "es", namespace: "emails.guestRequest" });
+      const ts = await getTranslations({ locale: "es", namespace: "servicios" });
+      const svc = ts(`${service as "certificacion" | "ciar"}.title`);
+      const join = `${siteUrl()}/hazte-socio`;
+      await sendEmail({
+        to: email,
+        subject: t("subject", { service: svc }),
+        text: [t("intro", { name, service: svc }), "", row.message, "", t("next"), "", t("join"), join].join("\n"),
+        html: emailLayout(
+          t("subject", { service: svc }),
+          `<p>${escapeHtml(t("intro", { name, service: svc }))}</p>
+<blockquote style="margin:12px 0;padding:12px;border-left:4px solid #3E5C2F;background:#FBF8F1;white-space:pre-line">${escapeHtml(row.message)}</blockquote>
+<p>${escapeHtml(t("next"))}</p><p><b>${escapeHtml(t("join"))}</b></p>`,
+          { label: t("joinButton"), url: join },
+        ),
+      });
+    }
+  } catch {
+    // sin copia
+  }
+  return { ok: "sentGuest" };
+}
+
+/**
+ * Solicitar plaza en una convocatoria o en una feria. Solo socios verificados del tipo al que va
+ * dirigida; si pide «solo certificadas ecorregenerativas», hace falta tenerla. El resto de requisitos
+ * se aceptan con una casilla de declaración.
+ */
+export async function applyToCall(_: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await me();
+  if (!ctx) return { error: "notLoggedIn" };
+  const target = str(fd, "target");
+  const id = Number(fd.get("id"));
+  if ((target !== "convocatoria" && target !== "feria") || !(id > 0)) return { error: "saveFailed" };
+  const perfil = await myPerfil(ctx);
+  let destinatarios: Destinatarios | null = null;
+  let requisitos: Requisito[] = [];
+  if (target === "convocatoria") {
+    const { data } = await ctx.sb.from("announcements").select("destinatarios, requisitos, closes_at").eq("id", id).maybeSingle();
+    if (!data) return { error: "saveFailed" };
+    if (data.closes_at && data.closes_at < new Date().toISOString().slice(0, 10)) return { error: "closed" };
+    destinatarios = data.destinatarios;
+    requisitos = data.requisitos ?? [];
+  } else {
+    const { data } = await ctx.sb.from("fairs").select("*").eq("id", id).maybeSingle();
+    if (!data) return { error: "saveFailed" };
+    if (fairState(data) !== "abierta") return { error: "closed" };
+    destinatarios = data.destinatarios;
+    requisitos = data.requisitos ?? [];
+  }
+  const eco = await hasEco(ctx);
+  const p = permiso(perfil, target, { destinatarios, requisitos, eco });
+  if (!p.ok) return { error: p.motivo === "eco" ? "needsEco" : "membersOnly" };
+  // Los requisitos que no comprueba la app se aceptan con su casilla.
+  const declared = fd.getAll("declared").map(String);
+  const toDeclare = requisitos.filter((r) => r !== REQUISITO_ECO);
+  if (toDeclare.some((r) => !declared.includes(r))) return { error: "declareAll" };
+  const { error } = await ctx.sb.from("service_requests").insert({
+    profile_id: ctx.user.id,
+    service: target,
+    announcement_id: target === "convocatoria" ? id : null,
+    fair_id: target === "feria" ? id : null,
+    declared: requisitos.filter((r) => declared.includes(r) || r === REQUISITO_ECO),
+    message: str(fd, "message").slice(0, 1000),
+    phone: null,
+  });
+  if (error) return { error: requestError(error.message) };
+  await mailTeam(ctx.sb, target === "feria" ? "plaza en una feria" : "una convocatoria", perfil?.public_name ?? "", str(fd, "message") || "—");
   revalidatePath("/", "layout");
   return { ok: "sent" };
+}
+
+async function hasEco(ctx: NonNullable<Awaited<ReturnType<typeof me>>>) {
+  const [{ data: b }, { data: c }] = await Promise.all([
+    ctx.sb.from("profile_badges").select("badge").eq("profile_id", ctx.user.id).eq("badge", "eco_regenerativa").maybeSingle(),
+    ctx.sb.from("companies").select("certifications").eq("profile_id", ctx.user.id).eq("status", "publicada").maybeSingle(),
+  ]);
+  return Boolean(b) || Boolean((c?.certifications as string[] | undefined)?.includes("eco_regenerativa"));
 }
 
 export async function cancelServiceRequest(fd: FormData) {
@@ -248,7 +379,7 @@ async function removePhotos(sb: NonNullable<Awaited<ReturnType<typeof createClie
 }
 
 // =====================================================================
-// Empresas 4R
+// Empresas del Club AlVelAl (fichas que edita el equipo)
 // =====================================================================
 
 function companyFields(fd: FormData) {
@@ -277,38 +408,6 @@ function companyFields(fd: FormData) {
   } as const;
 }
 
-/** Una empresa pide aparecer en el directorio: queda pendiente hasta que el equipo la revise. */
-export async function requestCompany(_: FormState, fd: FormData): Promise<FormState> {
-  const ctx = await me();
-  if (!ctx) return { error: "notLoggedIn" };
-  const f = companyFields(fd);
-  if ("error" in f) return { error: f.error };
-  const { data: existing } = await ctx.sb
-    .from("companies")
-    .select("id, status")
-    .or(`requested_by.eq.${ctx.user.id},profile_id.eq.${ctx.user.id}`)
-    .neq("status", "rechazada")
-    .limit(1)
-    .maybeSingle();
-  if (existing) return { error: "alreadyRequested" };
-  // Si una petición anterior fue rechazada, se sustituye por la nueva.
-  await ctx.sb.from("companies").delete().eq("requested_by", ctx.user.id).eq("status", "rechazada");
-  const { error } = await ctx.sb
-    .from("companies")
-    .insert({ ...f.row, status: "pendiente", requested_by: ctx.user.id, profile_id: ctx.user.id });
-  if (error) return { error: /duplicate|unique/i.test(error.message) ? "alreadyRequested" : "saveFailed" };
-  revalidatePath("/", "layout");
-  return { ok: "sent" };
-}
-
-/** Quien pidió la ficha puede retirar la petición mientras está pendiente o si fue rechazada. */
-export async function withdrawCompanyRequest(fd: FormData) {
-  const ctx = await me();
-  if (!ctx) return;
-  await ctx.sb.from("companies").delete().eq("id", Number(fd.get("id"))).eq("requested_by", ctx.user.id).in("status", ["pendiente", "rechazada"]);
-  revalidatePath("/", "layout");
-}
-
 /** El equipo crea o edita una ficha completa. */
 export async function saveCompany(fd: FormData): Promise<SaveResult> {
   const ctx = await me();
@@ -324,8 +423,14 @@ export async function saveCompany(fd: FormData): Promise<SaveResult> {
     profile_id = data.id;
   }
   const status = str(fd, "status");
+  const id0 = Number(fd.get("id"));
+  const { data: prev } = id0 ? await ctx.sb.from("companies").select("club_since").eq("id", id0).maybeSingle() : { data: null };
+  const social = fd.getAll("social_urls").map(String).map((u) => u.trim()).filter((u) => URL_RE.test(u)).slice(0, 4);
   const row = {
     ...f.row,
+    social_urls: social,
+    // Publicada = miembro del Club AlVelAl desde ese día.
+    club_since: status === "rechazada" || status === "pendiente" ? null : (prev?.club_since ?? new Date().toISOString()),
     certifications: fd.getAll("certifications").map(String).filter((c) => (CERTIFICATIONS as readonly string[]).includes(c)),
     photos: photosFrom(fd, 4),
     profile_id,
@@ -351,7 +456,7 @@ export async function reviewCompany(fd: FormData) {
   if (status !== "publicada" && status !== "rechazada") return;
   await ctx.sb
     .from("companies")
-    .update({ status, review_note: opt(fd, "review_note", 300) })
+    .update({ status, review_note: opt(fd, "review_note", 300), ...(status === "publicada" ? { club_since: new Date().toISOString() } : { club_since: null }) })
     .eq("id", Number(fd.get("id")));
   await sendPendingNotificationEmails();
   revalidatePath("/", "layout");

@@ -24,10 +24,13 @@ export const LINE_ICONS = {
   camera: "M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM17 6.8v.4",
   facebook: "M14 8h2V4.5h-2.5A3.5 3.5 0 0010 8v2.5H8V14h2v6h3.5v-6H16l.5-3.5h-3V8.5a.5.5 0 01.5-.5z",
   play: "M4 7a3 3 0 013-3h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3zM10 9l5 3-5 3z",
+  lock: "M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13zM12 14.5v2.5",
+  ticket: "M3.5 7h17v3a2 2 0 000 4v3h-17v-3a2 2 0 000-4zM9 7v10",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z",
 } as const;
 
 export const ART_ICONS = [
-  "tablon", "alvelal", "mapa", "productos", "miespacio", "colabora", "servicios",
+  "tablon", "alvelal", "mapa", "productos", "club", "ferias", "miespacio", "colabora", "servicios",
   "convocatorias", "asesoramiento", "maquinaria", "certificacion", "ciar",
   "producto", "servicio", "empleo", "otros",
 ] as const;

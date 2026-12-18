@@ -43,6 +43,24 @@ def grain(w, h, base, dark, light, seed, amount=0.03):
     return img
 
 
+def trama(w, h, tones, seed):
+    """Tramado muy suave de 3 cremas casi iguales (barra de abajo): trama ordenada en
+    franjas diagonales anchas, más algunas motas, como los tablones de la app."""
+    rng = np.random.default_rng(seed)
+    img = np.zeros((h, w, 4))
+    img[..., 3] = 255
+    for y in range(h):
+        for x in range(w):
+            d = ((x + y) % 16) / 16.0  # franja diagonal
+            v = 0.5 + 0.5 * np.sin(d * 2 * np.pi)
+            c = tones[1] if v * 0.6 > BAYER4[y % 4, x % 4] else tones[0]
+            img[y, x, :3] = hex2rgb(c)
+    for _ in range(w * h // 40):
+        x, y = rng.integers(0, w), rng.integers(0, h)
+        img[y, x, :3] = hex2rgb(tones[2])
+    return img
+
+
 def big(img, k):
     """Ya ampliada a píxeles enteros: así el navegador no la emborrona ni hace falta pixelated."""
     return img.repeat(k, 0).repeat(k, 1)
@@ -54,4 +72,6 @@ if __name__ == "__main__":
     save(big(bands(64, 46, ["#22371A", "#2A4220", "#324D26", "#3A582C", "#436434", "#4C6F3B"], 31), 4), f"{out}/textura-cabecera.png")
     save(big(grain(48, 48, "#F3EAD6", "#E6D9BC", "#FAF4E6", 32, 0.035), 3), f"{out}/textura-fondo.png")
     save(big(grain(32, 32, "#FFFCF4", "#F4ECDB", "#FFFFFF", 33, 0.025), 3), f"{out}/textura-papel.png")
+    # Barra de abajo: crema con tramado muy suave
+    save(big(trama(32, 32, ["#F8F1E2", "#F2E9D5", "#EBE0C8"], 34), 3), f"{out}/textura-barra.png")
     print("ok")

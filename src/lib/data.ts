@@ -77,9 +77,9 @@ export type ListingFilters = {
   verif?: string;
 };
 
-/** Empresas homologadas o certificadas: salen primero dentro de su categoría. */
+/** Empresas con la certificación ecorregenerativa: salen primero dentro de su categoría. */
 export function isFeatured(l: Listing) {
-  return l.badges.includes("empresa_4r") || l.badges.includes("eco_regenerativa");
+  return l.badges.includes("eco_regenerativa");
 }
 
 function finish(list: Listing[], f: ListingFilters) {
@@ -181,7 +181,7 @@ export async function getListingsByAuthor(authorId: string): Promise<Listing[]> 
   return ((data ?? []) as ListingRow[]).map((r) => fromRow(r, photoBase()));
 }
 
-/** Teléfono del anuncio: solo lo devuelve la base de datos a quien tiene cuenta. */
+/** Teléfono que el anunciante ha decidido enseñar en el anuncio (lo ve cualquiera). */
 export async function getListingPhone(id: string): Promise<{ phone: string; whatsapp: boolean } | null> {
   const sb = await createClient();
   if (!sb) {
@@ -201,9 +201,44 @@ export async function countPendingReports(): Promise<number> {
 
 export type SessionUser = { id: string; email: string | null; profile: Profile | null };
 
+/**
+ * Cuentas de prueba para la versión SIN base de datos (solo en el ordenador, para revisar
+ * pantallas): la cookie «alvelapp-demo» elige con qué tipo de cuenta se ve la app.
+ * En la app publicada (con Supabase) esto no hace nada.
+ */
+export const DEMO_ACCOUNTS = ["colaborador", "particular", "empresa", "club", "pendiente", "admin"] as const;
+function demoSessionUser(kind: string | undefined): SessionUser | null {
+  if (!kind || !(DEMO_ACCOUNTS as readonly string[]).includes(kind)) return null;
+  const tipo = kind === "club" ? "empresa" : kind === "pendiente" ? "particular" : kind === "admin" ? "colaborador" : kind;
+  const id = `demo-${kind}`;
+  return {
+    id,
+    email: `${kind}@ejemplo.invalid`,
+    profile: {
+      id,
+      public_name: `Cuenta de prueba (${kind})`,
+      kind: tipo === "empresa" ? "entidad" : "persona",
+      municipality_id: "velez-blanco",
+      description: null,
+      member_status: kind === "pendiente" ? "pendiente" : "verificado",
+      socio_tipo: tipo as Profile["socio_tipo"],
+      socio_hasta: kind === "pendiente" ? null : "2027-12-31",
+      socio_numero: kind === "pendiente" ? null : 1000 + DEMO_ACCOUNTS.indexOf(kind as (typeof DEMO_ACCOUNTS)[number]),
+      mapa_sitio: null,
+      role: kind === "admin" ? "admin" : "usuario",
+      blocked_at: null,
+      blocked_reason: null,
+      created_at: "2026-12-01T00:00:00.000Z",
+    },
+  };
+}
+
 export async function getSessionUser(): Promise<SessionUser | null> {
   const sb = await createClient();
-  if (!sb) return null;
+  if (!sb) {
+    const { cookies } = await import("next/headers");
+    return demoSessionUser((await cookies()).get("alvelapp-demo")?.value);
+  }
   const {
     data: { user },
   } = await sb.auth.getUser();
@@ -220,20 +255,24 @@ export async function getUserSettings(uid: string): Promise<UserSettings> {
   return data ? { ...DEFAULT_USER_SETTINGS, ...data } : DEFAULT_USER_SETTINGS;
 }
 
-// Los mismos avisos de ejemplo que mete la migración 0004 (para la versión sin base de datos)
+// Avisos de ejemplo (para la versión sin base de datos). Las tres convocatorias son las
+// mismas de ejemplo que mete la migración 0012 (es_ejemplo).
+const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const DEMO_ANNOUNCEMENTS: Announcement[] = [
-  { id: 1, kind: "convocatoria", title: "Abierta convocatoria Fondo Semilla", body: "Convocatoria de prueba. Ayudas de hasta 3.000 € para poner en marcha pequeños proyectos regenerativos en fincas y pueblos del territorio: setos, compost, charcas, formación…", url: "/servicios/convocatorias", featured: true, closes_at: new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10), audience: "Fincas del territorio AlVelAl", created_at: new Date(Date.now() - 864e5).toISOString() },
+  { id: 11, kind: "convocatoria", title: "Fondo Semilla", body: "Convocatoria de ejemplo. Una ayuda pequeña para poner en marcha una práctica regenerativa en tu finca: setos, cubiertas vegetales, charcas o compost.", url: "/servicios/convocatorias", featured: true, closes_at: inDays(45), destinatarios: "particulares", requisitos: [], created_at: new Date(Date.now() - 864e5).toISOString() },
+  { id: 12, kind: "convocatoria", title: "Programa de comercialización conjunta", body: "Convocatoria de ejemplo. Apoyo para lanzar productos con la marca del territorio y llegar a nuevos canales de venta.", url: "/servicios/convocatorias", featured: false, closes_at: inDays(60), destinatarios: "empresas", requisitos: [], created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: 13, kind: "convocatoria", title: "Formación en manejo regenerativo", body: "Convocatoria de ejemplo. Plazas en un curso práctico de suelo vivo, pastoreo y agua, con visitas a fincas.", url: "/servicios/convocatorias", featured: false, closes_at: inDays(30), destinatarios: "ambos", requisitos: [], created_at: new Date(Date.now() - 4 * 864e5).toISOString() },
   { id: 2, kind: "jornada", title: "Ejemplo: jornada de poda de almendros en Vélez-Blanco", body: "Aviso de prueba. Sábado por la mañana, en una finca de un socio. Trae guantes y tijeras si tienes.", url: null, featured: true, map_kind: "evento", lat: 37.70, lng: -2.115, created_at: new Date(Date.now() - 3 * 864e5).toISOString() },
   { id: 4, kind: "aviso", title: "Ejemplo: plantamos 2.000 encinas y coscojas en la Sierra de Baza", body: "Aviso de prueba. Voluntariado, colegios y fincas socias plantaron especies autóctonas en una ladera quemada. Gracias a todas las personas que vinieron.", url: null, featured: false, map_kind: "plantacion", lat: 37.40, lng: -2.83, created_at: new Date(Date.now() - 9 * 864e5).toISOString() },
   { id: 5, kind: "aviso", title: "Ejemplo: nuevos setos vivos en fincas de Huéscar", body: "Aviso de prueba. Cuatro fincas socias han plantado 3 km de setos con romero, lavanda, retama y almendro.", url: null, featured: false, map_kind: "plantacion", lat: 37.84, lng: -2.50, created_at: new Date(Date.now() - 14 * 864e5).toISOString() },
-  { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una sembradora directa libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios.", url: "/servicios/maquinaria", featured: true, created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
+  { id: 3, kind: "aviso", title: "Ejemplo: el banco de maquinaria tiene una trituradora libre", body: "Aviso de prueba. Disponible las dos próximas semanas para socios particulares y empresa.", url: "/servicios/maquinaria", featured: true, created_at: new Date(Date.now() - 6 * 864e5).toISOString() },
 ];
 
 /** Avisos de AlVelAl (los publica el equipo desde el panel). Públicos. */
 export async function getAnnouncements(opts: { limit?: number; kind?: AnnouncementKind; sinceDays?: number } = {}): Promise<Announcement[]> {
   const sb = await createClient();
   if (!sb) {
-    const l = DEMO_ANNOUNCEMENTS.filter((a) => !opts.kind || a.kind === opts.kind);
+    const l = DEMO_ANNOUNCEMENTS.filter((a) => !opts.kind || a.kind === opts.kind).sort((a, b) => b.created_at.localeCompare(a.created_at));
     return l.slice(0, opts.limit ?? 20);
   }
   // "*" para que funcione también antes de añadir la columna kind (migración 0004)
@@ -250,6 +289,9 @@ export async function getAnnouncements(opts: { limit?: number; kind?: Announceme
     featured: Boolean(a.featured),
     closes_at: a.closes_at ?? null,
     audience: a.audience ?? null,
+    destinatarios: a.destinatarios ?? null,
+    requisitos: a.requisitos ?? [],
+    image_url: a.image_url ?? null,
     map_kind: a.map_kind ?? null,
     lat: a.lat ?? null,
     lng: a.lng ?? null,
@@ -293,7 +335,7 @@ export async function getAnnouncement(id: number): Promise<Announcement | null> 
   const { data } = await sb.from("announcements").select("*").eq("id", id).maybeSingle();
   if (!data) return null;
   const a = data as Partial<Announcement>;
-  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", featured: Boolean(a.featured), closes_at: a.closes_at ?? null, audience: a.audience ?? null, map_kind: a.map_kind ?? null, lat: a.lat ?? null, lng: a.lng ?? null, created_at: a.created_at! };
+  return { id: a.id!, title: a.title!, body: a.body ?? null, url: a.url ?? null, kind: (a.kind as AnnouncementKind) ?? "aviso", featured: Boolean(a.featured), closes_at: a.closes_at ?? null, audience: a.audience ?? null, destinatarios: a.destinatarios ?? null, requisitos: a.requisitos ?? [], image_url: a.image_url ?? null, map_kind: a.map_kind ?? null, lat: a.lat ?? null, lng: a.lng ?? null, created_at: a.created_at! };
 }
 
 export async function getNotifications(limit = 60): Promise<AppNotification[]> {

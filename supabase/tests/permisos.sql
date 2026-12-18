@@ -15,6 +15,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e5', 'prueba-bloqueada@alvelapp.invalid', '{"public_name":"Bloqueada Prueba"}'),
   ('00000000-0000-0000-0000-0000000000f6', 'prueba-f@alvelapp.invalid', '{"public_name":"Vecina F"}'),
   ('00000000-0000-0000-0000-0000000000a7', 'prueba-g@alvelapp.invalid', '{"public_name":"Vecino G"}');
+-- Desde la 0012 solo los socios tienen cuenta: las personas de prueba son socias particulares verificadas.
+update profiles set member_status = 'verificado', socio_tipo = 'particular' where id::text like '00000000-0000-0000-0000-%';
 update profiles set role = 'equipo' where id = '00000000-0000-0000-0000-0000000000c3';
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d4';
 insert into listings (id, author_id, type, category_id, title, description, municipality_id)
@@ -69,9 +71,13 @@ do $$ begin
   insert into resultados values ('Usuaria: NO puede hacerse admin', false);
 exception when others then insert into resultados values ('Usuaria: NO puede hacerse admin', true); end $$;
 do $$ begin
-  update profiles set member_status = 'verificado' where id = '00000000-0000-0000-0000-0000000000a1';
-  insert into resultados values ('Usuaria: NO puede marcarse como socia', false);
-exception when others then insert into resultados values ('Usuaria: NO puede marcarse como socia', true); end $$;
+  update profiles set member_status = 'no_socio' where id = '00000000-0000-0000-0000-0000000000a1';
+  insert into resultados values ('Usuaria: NO puede cambiarse el estado de socia', false);
+exception when others then insert into resultados values ('Usuaria: NO puede cambiarse el estado de socia', true); end $$;
+do $$ begin
+  update profiles set socio_tipo = 'empresa' where id = '00000000-0000-0000-0000-0000000000a1';
+  insert into resultados values ('Usuaria: NO puede cambiarse el tipo de socio', false);
+exception when others then insert into resultados values ('Usuaria: NO puede cambiarse el tipo de socio', true); end $$;
 update profiles set public_name = 'Hackeada' where id = '00000000-0000-0000-0000-0000000000b2';
 insert into resultados select 'Usuaria: NO puede cambiar el perfil de otra',
   (select public_name from profiles where id = '00000000-0000-0000-0000-0000000000b2') = 'Otra Prueba';
@@ -100,7 +106,8 @@ insert into resultados select 'Sin cuenta: NO ve anuncios ocultos', (select coun
 
 -- ===== Fase 2: teléfono, contacto, denuncias y bloqueos =====
 reset role; select pg_temp.como(null);
-insert into resultados select 'Sin cuenta: NO ve teléfonos', (select count(*) = 0 from listing_contacts);
+-- Desde la 0012 el teléfono que el anunciante decide enseñar se ve también sin cuenta.
+insert into resultados select 'Sin cuenta: ve el teléfono que enseña el anunciante', (select count(*) >= 1 from listing_contacts);
 insert into resultados select 'Sin cuenta: NO ve anuncios de cuentas bloqueadas', (select count(*) = 0 from listings where id = '00000000-0000-0000-0000-00000000cccc');
 do $$ begin
   insert into contact_log (listing_id, sender_id) values ('00000000-0000-0000-0000-00000000bbbb', '00000000-0000-0000-0000-0000000000a1');
