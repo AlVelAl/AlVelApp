@@ -680,6 +680,24 @@ def main(src, out_dir, proj_path):
     delante_t = ~inside & ((ii + jj) > (ni_ + nj_))
     tope = L[ni_, nj_].astype(np.int32) + np.maximum(0, np.ceil(d_in).astype(np.int32) - 1)
     L = np.where(delante_t, np.minimum(L, tope), L).astype(L.dtype)
+    # Miguel (18-12): Sierra Nevada igual que antes, pero con los picos algo más bajos para que no tapen los pueblos.
+    # Por delante de los pueblos de la sierra (dentro y fuera del territorio), lo que sube por encima de la altura de
+    # esos pueblos se queda en el 40 %. Empieza poco a poco (en 6 filas) y se suelta hacia los lados, sin cortes.
+    PUEBLOS_SIERRA = {"Lugros", "Jérez del Marquesado", "Lanteira", "Alquife", "Aldeire", "La Calahorra", "Ferreira",
+                      "Dólar", "Huéneja"}
+    ref_ = sorted(((pi_ - (pj_ - OJ)) * 80.0, (pi_ + (pj_ - OJ)) * 40.0, float(np.median(L[pi_:pi_ + na_, pj_:pj_ + nb_])))
+                  for art_, pi_, pj_, na_, nb_, lbl_ in objs if lbl_ in PUEBLOS_SIERRA)
+    if ref_:
+        rx_ = np.array([r[0] for r in ref_]); ry_ = np.array([r[1] for r in ref_]); rl_ = np.array([r[2] for r in ref_])
+        sxs_ = (ii - (jj - OJ)) * 80.0
+        sys_ = (ii + (jj - OJ)) * 40.0
+        lref_ = np.interp(sxs_, rx_, rl_)
+        filas_ = (sys_ - np.interp(sxs_, rx_, ry_)) / 40.0 - 2          # filas por delante de la fila de los pueblos
+        lado_ = np.maximum(rx_[0] - 1500 - sxs_, sxs_ - rx_[-1] - 1500).clip(min=0) / 4000.0
+        f_ = 1.0 - 0.6 * np.clip(filas_ / 6.0, 0, 1) * np.clip(1 - lado_, 0, 1)
+        baja_ = (f_ < 1.0) & (L > lref_)
+        L = np.where(baja_, np.round(lref_ + (L - lref_) * f_), L).astype(L.dtype)
+        log("Sierra Nevada: picos bajados en", int(baja_.sum()), "casillas")
     # los pueblos se asientan: el suelo de debajo, plano
     for art, i0, j0, na, nb, lbl_ in objs:
         m = L[i0:i0 + na, j0:j0 + nb]
@@ -712,7 +730,6 @@ def main(src, out_dir, proj_path):
     # (paredes rectas que no son del relieve). Ahora el tope sube cada vez más deprisa al alejarse y de lado, así que
     # se junta solo con el terreno, sin cortes
     # Miguel (17-12): delante de Dólar la sierra se rebaja más y más lejos, lo justo para que el pueblo se vea
-    L_antes_recorte = L.copy()
     BAJA_DELANTE = {"Dólar", "Huéneja"}
     for art, i0, j0, na, nb, lbl_ in objs:
         lt = int(L[i0, j0]); D = 10 * K
@@ -733,31 +750,6 @@ def main(src, out_dir, proj_path):
         m = delante & ~(occ[a0:a1, b0:b1] > 0)
         sub = L[a0:a1, b0:b1]
         sub[m] = np.minimum(sub[m], tope[m])
-    # Miguel (18-12): Sierra Nevada, con su borde en la línea que dibujó (data/mapa/sierra_nevada_borde.json). Por
-    # delante de esa línea el terreno no sube por encima de ella en pantalla, así que no tapa los pueblos. Ahí no se
-    # usan los recortes de cada pueblo (dejaban hoyos exagerados junto a Lugros y delante de Dólar y Huéneja): el
-    # terreno es el de siempre, solo que con ese techo. Pasados los extremos de la línea, el techo se va soltando.
-    with open(os.path.join(HERE, "..", "..", "data", "mapa", "sierra_nevada_borde.json"), encoding="utf-8") as f_:
-        BORDE_SIERRA = np.array(json.load(f_)["puntos"], float)
-    bx_, by_ = BORDE_SIERRA[:, 0], BORDE_SIERRA[:, 1]
-    sx_ = (ii - (jj - OJ)) * 80.0
-    sy0_ = (ii + (jj - OJ)) * 40.0
-    yb_ = np.interp(sx_, bx_, by_)
-    fuera_ = np.maximum(bx_[0] - sx_, sx_ - bx_[-1]).clip(min=0)        # cuánto se pasa de los extremos
-    # el nivel de los pueblos de la sierra (interpolado de oeste a este): la línea se cruza a esa altura, y desde ahí el
-    # techo sube despacio (1 escalón por fila, menos que lo que baja la fila en pantalla), sin paredes ni fachadas
-    PUEBLOS_SIERRA = {"Lugros", "Jérez del Marquesado", "Lanteira", "Alquife", "Aldeire", "La Calahorra", "Ferreira",
-                      "Dólar", "Huéneja", "Policar", "Cogollos de Guadix", "Albuñán"}
-    ref_ = sorted(((i0 - (j0 - OJ)) * 80.0, float(L[i0, j0])) for art, i0, j0, na, nb, lbl_ in objs if lbl_ in PUEBLOS_SIERRA)
-    if ref_:
-        Lref_ = np.interp(sx_, [r[0] for r in ref_], [r[1] for r in ref_])
-    else:
-        Lref_ = np.zeros_like(sx_)
-    filas_ = (sy0_ - (yb_ + Lref_ * LP)) / 40.0            # filas por delante de la línea (a la altura de los pueblos)
-    techo_ = np.floor(Lref_ + np.maximum(filas_, 0) + fuera_ / 80.0 * 2).astype(np.int32)
-    bajo_ = (filas_ > 0) & ~(occ > 0) & (fuera_ < 80 * 30)
-    L = np.where(bajo_, np.minimum(np.maximum(L_antes_recorte, 0), np.maximum(techo_, 0)), L).astype(L.dtype)
-    log("Sierra Nevada: techo en", int(bajo_.sum()), "casillas, rebajadas", int((bajo_ & (L < L_antes_recorte)).sum()))
     conn_c[town_mask] = 0; conn_r[town_mask] = 0; river &= ~town_mask
     # Miguel (16-12, v3): el Segura cruza la pieza de Calasparra a lo largo de su fila de delante (i = i0+na-1): entra por
     # la esquina de abajo y sale por la de la derecha. Fuera del bloque, el río del mapa llega a esas dos esquinas y
