@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { createServiceRequest } from "@/lib/actions/fase3";
 import { ADVICE_ART, ADVICE_TOPICS, type AdviceTopic, type Machine, type Municipality, type RequestableService } from "@/lib/types";
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
+import { GuestFields } from "../GuestFields";
+import { Link } from "@/i18n/navigation";
 
 /** Formulario corto para pedir un servicio de AlVelAl. Llega a la bandeja «Solicitudes» del panel. */
 export function RequestForm({
@@ -14,6 +16,7 @@ export function RequestForm({
   defaultPhone,
   defaultMachine,
   defaultTopic,
+  guest = false,
 }: {
   service: RequestableService;
   machines?: Machine[];
@@ -22,6 +25,8 @@ export function RequestForm({
   defaultPhone: string | null;
   defaultMachine?: number;
   defaultTopic?: AdviceTopic;
+  /** Sin cuenta (certificación y CIAR): nombre y correo, y antiabuso. */
+  guest?: boolean;
 }) {
   const t = useTranslations("solicitudes.form");
   const ta = useTranslations("servicios.asesoramiento.topics");
@@ -30,14 +35,20 @@ export function RequestForm({
     return (
       <div role="status" className="pixel-box flex flex-col gap-2 bg-papel p-4">
         <p className="font-pixel text-[19px] text-oliva">{t("sentTitle")}</p>
-        <p className="text-[16px]">{t("sentText")}</p>
+        <p className="text-[16px]">{t(guest ? "sentGuest" : "sentText")}</p>
+        {guest ? (
+          <p className="text-[15px]">
+            {t("joinInvite")} <Link href="/hazte-socio" className="font-bold text-oliva underline underline-offset-4">{t("joinLink")}</Link>
+          </p>
+        ) : null}
       </div>
     );
   }
   const free = machines.filter((m) => m.available);
   return (
-    <form action={action} className="pixel-box flex flex-col gap-4 bg-papel p-4">
+    <form action={action} className="pixel-box relative flex flex-col gap-4 bg-papel p-4">
       <input type="hidden" name="service" value={service} />
+      {guest ? <GuestFields /> : null}
       {service === "asesoramiento" ? (
         <fieldset className="flex flex-col gap-2">
           <legend className="pb-1.5 text-[15px] font-bold">{t("topic")}</legend>

@@ -2,10 +2,21 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { updateServiceRequest } from "@/lib/actions/fase3";
-import { REQUEST_STATUSES, type RequestStatus } from "@/lib/types";
+import { APPLICATION_STATUSES, REQUEST_STATUSES, type RequestStatus } from "@/lib/types";
 
 /** El equipo cambia el estado de una solicitud y escribe una respuesta corta. */
-export function RequestReplyForm({ id, status, reply }: { id: number; status: RequestStatus; reply: string | null }) {
+export function RequestReplyForm({
+  id,
+  status,
+  reply,
+  application = false,
+}: {
+  id: number;
+  status: RequestStatus;
+  reply: string | null;
+  /** Convocatorias y ferias: Pendiente / Aceptada / Rechazada. */
+  application?: boolean;
+}) {
   const t = useTranslations("solicitudes");
   const [state, action, pending] = useActionState(updateServiceRequest, undefined);
   return (
@@ -24,9 +35,14 @@ export function RequestReplyForm({ id, status, reply }: { id: number; status: Re
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor={`st-${id}`}>{t("admin.status")}</label>
-        <select id={`st-${id}`} name="status" defaultValue={status === "nueva" ? "en_marcha" : status} className="h-10 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]">
-          {REQUEST_STATUSES.map((s) => (
-            <option key={s} value={s}>{t(`status.${s}`)}</option>
+        <select
+          id={`st-${id}`}
+          name="status"
+          defaultValue={application ? status : status === "nueva" ? "en_marcha" : status}
+          className="h-10 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]"
+        >
+          {(application ? APPLICATION_STATUSES : REQUEST_STATUSES.filter((s) => s !== "aceptada" && s !== "rechazada")).map((s) => (
+            <option key={s} value={s}>{application ? t(`appStatus.${s === "nueva" ? "pendiente" : s}`) : t(`status.${s}`)}</option>
           ))}
         </select>
         <button className="h-10 rounded-lg bg-oliva px-4 text-[14px] font-bold text-crema" disabled={pending}>

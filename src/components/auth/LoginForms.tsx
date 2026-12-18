@@ -61,7 +61,7 @@ export function LoginForms({ next, linkError }: { next: string; linkError: boole
 
       <div className="flex flex-col items-center gap-2 pt-2 text-[15px]">
         <span>{t("noAccount")}</span>
-        <Link href="/registro" className={`${secondaryBtn} flex items-center justify-center`}>
+        <Link href="/hazte-socio" className={`${secondaryBtn} flex items-center justify-center`}>
           {t("createAccount")}
         </Link>
       </div>

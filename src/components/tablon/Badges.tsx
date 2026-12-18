@@ -3,8 +3,7 @@ import type { Badge } from "@/lib/types";
 
 const COLORS: Record<Badge, string> = {
   socio: "bg-oliva text-crema",
-  empresa_4r: "bg-ocre text-tinta",
-  eco_regenerativa: "bg-cielo-suave text-tinta",
+  eco_regenerativa: "bg-[#4F833B] text-crema",
 };
 
 export async function Badges({ badges }: { badges: Badge[] }) {

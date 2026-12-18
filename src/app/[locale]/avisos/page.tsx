@@ -14,6 +14,7 @@ import { fase3NotificationText } from "@/lib/notification-text";
 const ICON: Record<AppNotification["kind"], "star" | "heart" | "pin" | "phone" | "check" | "bell" | "mail"> = {
   solicitud: "mail",
   convocatoria: "bell",
+  club: "star",
   empresa: "star",
   anuncio: "pin",
   alvelal: "heart",
@@ -55,7 +56,7 @@ export default async function AvisosPage({ params }: { params: Promise<{ locale:
           body: d.expires_at ? t("kinds.caducidad.body", { date: formatDate(d.expires_at, lang) }) : null,
         };
       case "socio":
-        return { title: t("kinds.socio.title"), body: t("kinds.socio.body") };
+      case "club":
       case "solicitud":
       case "convocatoria":
       case "empresa":

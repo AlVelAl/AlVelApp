@@ -14,7 +14,7 @@ import type { MapGoal, MapPoint, Retorno } from "./types";
 /**
  * Todo lo que sale en el mapa del territorio, ya colocado en píxeles de la ilustración.
  * Junta: puntos de la leyenda (map_points), proyectos, noticias con lugar
- * y Empresas 4R. Si no hay base de datos, usa los datos de ejemplo.
+ * y el Club AlVelAl. Si no hay base de datos, usa los datos de ejemplo.
  */
 
 export type MapItem = {
@@ -209,7 +209,7 @@ export async function getMapItems(): Promise<MapItem[]> {
   ]);
   const out: MapItem[] = [];
   for (const p of points) {
-    // Las empresas del mapa son las mismas que las de Empresas 4R (Miguel, 15-12): salen de allí, no de los puntos sueltos.
+    // Las empresas del mapa son las mismas que las del Club AlVelAl (antes Empresas 4R): salen de allí, no de los puntos sueltos.
     if (!isMapKind(p.kind) || p.kind === "empresa") continue;
     out.push(item(`p${p.id}`, p.kind, p.title, p.summary, p.lat, p.lng, `/mapa/punto/${p.id}`, {
       photo: p.photo_url, place: muniCoords(p.municipality_id)?.name ?? null,
@@ -238,7 +238,7 @@ export async function getMapItems(): Promise<MapItem[]> {
     const m = muniCoords(c.municipality_id);
     if (!m) continue;
     const j = jitter(m.lat, m.lng, `c${c.id}`, 1.4);
-    out.push(item(`c${c.id}`, "empresa", c.name, c.summary, j.lat, j.lng, `/productos/${c.id}`, {
+    out.push(item(`c${c.id}`, "empresa", c.name, c.summary, j.lat, j.lng, `/club/${c.id}`, {
       photo: c.photos?.[0] ?? null, place: m.name,
     }));
   }
@@ -249,8 +249,8 @@ export async function getMapItems(): Promise<MapItem[]> {
   for (const d of [...DESTACADOS_FIJOS, ...EMPRESAS_MAPA]) {
     if (d.lat == null || d.lon == null || !isMapKind(d.categoria)) continue;
     const m = muniCoords(d.municipio);
-    // Las empresas asociadas llevan a su ficha de Empresas 4R
-    const href = EMPRESAS_MAPA.includes(d) ? `/productos/${d.id}` : d.enlace ?? "/mapa";
+    // Las empresas asociadas llevan a su ficha del Club AlVelAl
+    const href = EMPRESAS_MAPA.includes(d) ? `/club/${d.id}` : d.enlace ?? "/mapa";
     all.push(item(`d-${d.id}`, d.categoria, d.nombre, d.descripcion || null, d.lat, d.lon, href, {
       photo: d.foto, place: m?.name ?? null, sprite: d.sprite, cartel: d.cartel ?? null, verify: d.verificar_ubicacion,
     }));

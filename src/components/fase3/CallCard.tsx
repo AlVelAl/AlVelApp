@@ -2,7 +2,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { toggleCallReminder } from "@/lib/actions/fase3";
 import { formatDate } from "@/lib/format";
-import type { Announcement } from "@/lib/types";
+import type { Announcement, ServiceRequest } from "@/lib/types";
+import type { Viewer } from "@/lib/data-club";
+import { Requisitos } from "./Requisitos";
+import { ApplyBlock } from "./ApplyBlock";
 import { PixelIcon } from "../pixel/PixelIcon";
 
 /** Días que faltan para el cierre (0 = cierra hoy, negativo = cerrada). */
@@ -12,15 +15,19 @@ export function daysLeft(closes: string, now = new Date()) {
   return Math.round((end.getTime() - today.getTime()) / 864e5);
 }
 
-/** Convocatoria con fecha de cierre, a quién va dirigida y botón «Avísame». */
+/** Convocatoria con fecha de cierre, a quién va dirigida, requisitos, botón «Avísame» y para solicitarla. */
 export async function CallCard({
   a,
   following,
   loggedIn,
+  viewer,
+  existing,
 }: {
   a: Announcement;
   following: boolean;
   loggedIn: boolean;
+  viewer?: Viewer;
+  existing?: ServiceRequest;
 }) {
   const [t, locale] = await Promise.all([getTranslations("convocatorias"), getLocale()]);
   const left = a.closes_at ? daysLeft(a.closes_at) : null;
@@ -41,6 +48,7 @@ export async function CallCard({
       <Link href={`/noticias/${a.id}`} className="text-[18px] font-bold leading-snug underline-offset-4 hover:underline">
         {a.title}
       </Link>
+      {a.destinatarios ? <Requisitos destinatarios={a.destinatarios} requisitos={a.requisitos} /> : null}
       {a.body ? <p className="line-clamp-3 text-[15px] text-gris">{a.body}</p> : null}
       <dl className="flex flex-col gap-1 text-[15px]">
         {a.audience ? (
@@ -76,6 +84,9 @@ export async function CallCard({
             {t("remindGuest")}
           </Link>
         )
+      ) : null}
+      {!closed && a.destinatarios && viewer ? (
+        <ApplyBlock target="convocatoria" id={a.id} destinatarios={a.destinatarios} requisitos={a.requisitos} viewer={viewer} existing={existing} />
       ) : null}
     </article>
   );

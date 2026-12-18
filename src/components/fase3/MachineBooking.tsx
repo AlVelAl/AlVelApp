@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { createServiceRequest } from "@/lib/actions/fase3";
@@ -36,6 +36,7 @@ export function MachineBooking({
   municipalities,
   defaultMunicipality,
   defaultPhone,
+  lock,
 }: {
   machines: Machine[];
   busy: MachineBusy[];
@@ -44,6 +45,8 @@ export function MachineBooking({
   municipalities: Municipality[];
   defaultMunicipality: string | null;
   defaultPhone: string | null;
+  /** Si no puede reservar (no es socio particular o empresa): el candado en lugar del calendario. */
+  lock?: ReactNode;
 }) {
   const t = useTranslations("solicitudes.calendar");
   const tf = useTranslations("solicitudes.form");
@@ -170,8 +173,8 @@ export function MachineBooking({
         {!machines.length ? <p className="text-gris">{t("noMachines")}</p> : null}
       </fieldset>
 
-      {/* 2. Calendario */}
-      {machine ? (
+      {/* 2. Calendario (o el candado si no puede reservar) */}
+      {lock ? lock : machine ? (
         <section className="pixel-box flex flex-col gap-3 bg-papel p-3" aria-labelledby="cal-title">
           <h3 className="font-pixel text-[18px]">{t("step2", { name: machine.name })}</h3>
           <div className="flex items-center justify-between">
@@ -244,7 +247,7 @@ export function MachineBooking({
       ) : null}
 
       {/* 3. Datos de la reserva */}
-      {machine ? (
+      {machine && !lock ? (
         !loggedIn ? (
           <div className="flex flex-col gap-2">
             <p className="text-[16px]">{t("guest")}</p>

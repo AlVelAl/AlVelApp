@@ -2,7 +2,7 @@
 import { NEWS_MAP_KINDS } from "@/lib/mapa/kinds";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { ANNOUNCEMENT_KINDS, type ListingsMode } from "@/lib/types";
+import { DESTINATARIOS, REQUISITOS, ANNOUNCEMENT_KINDS, type ListingsMode } from "@/lib/types";
 import { sendPendingNotificationEmails } from "@/lib/notification-emails";
 import type { FormState } from "./auth";
 
@@ -99,18 +99,27 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
   const url = str(fd, "url");
   if (title.length < 3) return { error: "titleShort" };
   if (url && !/^(https?:\/\/|\/)/.test(url)) return { error: "badUrl" };
+  const image = str(fd, "image_url");
+  if (image && !/^(https?:\/\/|\/)\S+$/.test(image)) return { error: "badUrl" };
   const kind = (ANNOUNCEMENT_KINDS as string[]).includes(str(fd, "kind")) ? str(fd, "kind") : "aviso";
   const row = {
     title: title.slice(0, 120),
     body: str(fd, "body").slice(0, 1000) || null,
     url: url || null,
     created_by: ctx.user.id,
+    ...(image ? { image_url: image } : {}),
   };
   const featured = fd.get("featured") === "on";
   // Convocatorias: fecha de cierre y a quién va dirigida (migración 0007).
   const closes = str(fd, "closes_at");
   const call = kind === "convocatoria"
-    ? { closes_at: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null, audience: str(fd, "audience").slice(0, 160) || null }
+    ? {
+        closes_at: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null,
+        audience: str(fd, "audience").slice(0, 160) || null,
+        // A quién va dirigida y requisitos adicionales (migración 0012)
+        destinatarios: (DESTINATARIOS as string[]).includes(str(fd, "destinatarios")) ? str(fd, "destinatarios") : null,
+        requisitos: fd.getAll("requisitos").map(String).filter((r) => (REQUISITOS as readonly string[]).includes(r)),
+      }
     : {};
   // Mapa (migración 0009): tipo de punto y lugar
   const mapKind = str(fd, "map_kind");
@@ -120,6 +129,7 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
     : {};
   let { error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call, ...map });
   if (error && /map_kind|lat|lng/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured, ...call }));
+  if (error && /destinatarios|requisitos|image_url/.test(error.message)) return { error: "needsMigration" };
   if (error && /closes_at|audience/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind, featured }));
   // Si todavía no se han aplicado las migraciones 0004/0005, se envía sin esos datos.
   if (error && /featured/.test(error.message)) ({ error } = await ctx.sb.from("announcements").insert({ ...row, kind }));

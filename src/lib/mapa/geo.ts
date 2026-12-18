@@ -49,6 +49,6 @@ export const KIND_LINK: Partial<Record<MapKindId, string>> = {
   certificacion: "/servicios/certificacion",
   cursos: "/servicios/asesoramiento",
   centro_interpretacion: "/servicios/ciar",
-  empresa: "/productos",
+  empresa: "/club",
   restauracion: "/servicios/asesoramiento",
 };

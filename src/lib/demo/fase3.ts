@@ -61,7 +61,7 @@ export const demoCompanies: DemoCompany[] = [
     summary: "Ejemplo: almendra de secano cultivada con cubierta vegetal y pastoreo de ovejas.",
     description: "Ficha ficticia de ejemplo. Finca familiar de almendro de secano que lleva años con cubiertas vegetales, setos y pastoreo. Vende almendra en cáscara y grano.",
     products: "Almendra Guara y Marcona, en cáscara y en grano", product_types: ["almendra"],
-    municipality_id: "velez-blanco", certifications: ["empresa_4r", "socio"],
+    municipality_id: "velez-blanco", certifications: ["socio"],
     web_url: null, shop_url: null, email: null, phone: null,
   },
   {
@@ -77,7 +77,7 @@ export const demoCompanies: DemoCompany[] = [
     summary: "Ejemplo: cooperativa de cereal y harinas de trigos antiguos del altiplano.",
     description: "Ficha ficticia de ejemplo. Cooperativa que reúne a agricultores del altiplano. Muele trigo de variedades locales en molino de piedra y organiza formación.",
     products: "Harina de trigo antiguo, cereal en grano, cursos", product_types: ["cereales", "elaborados", "servicios"],
-    municipality_id: "huescar", certifications: ["eco_regenerativa", "empresa_4r", "ecologico", "socio"],
+    municipality_id: "huescar", certifications: ["eco_regenerativa", "ecologico", "socio"],
     web_url: null, shop_url: null, email: null, phone: null,
   },
   {
@@ -85,7 +85,7 @@ export const demoCompanies: DemoCompany[] = [
     summary: "Ejemplo: vino monastrell de viñas viejas en vaso, de secano.",
     description: "Ficha ficticia de ejemplo. Pequeña bodega que trabaja viñas viejas con cubiertas y sin herbicidas.",
     products: "Vino tinto monastrell, cajas de 6 botellas", product_types: ["vino"],
-    municipality_id: "bullas", certifications: ["empresa_4r", "ecologico", "socio"],
+    municipality_id: "bullas", certifications: ["ecologico", "socio"],
     web_url: null, shop_url: null, email: null, phone: null,
   },
   {
@@ -98,15 +98,4 @@ export const demoCompanies: DemoCompany[] = [
   },
 ];
 
-/** Convocatoria de ejemplo que cierra pronto (la otra ya existe desde la migración 0004). */
-export const demoCallsExtra = {
-  title: "Ejemplo: Fondo Semilla para pequeños proyectos regenerativos",
-  body: "Convocatoria de prueba. Ayudas de hasta 3.000 € para poner en marcha pequeños proyectos en fincas y pueblos: setos, compost, charcas, formación…",
-  audience: "Socios y socias de AlVelAl con finca en el territorio",
-  closesInDays: 4,
-};
-export const demoCallSetos = {
-  title: "Ejemplo: abierta la convocatoria de ayudas para setos y biodiversidad",
-  audience: "Fincas del territorio AlVelAl",
-  closesInDays: 45,
-};
+

@@ -6,7 +6,7 @@ import { getListingsByAuthor } from "./data";
 import { EMPRESAS_MAPA } from "./mapa/datos";
 import type { Company, Listing, ProductType, Machine, MachineBusy, Project, Retorno, ServiceRequest } from "./types";
 
-/** Datos de la Fase 3: maquinaria, solicitudes, proyectos y Empresas 4R. */
+/** Datos de la Fase 3: maquinaria, solicitudes, proyectos y empresas del Club AlVelAl. */
 
 const DAY = 864e5;
 
@@ -125,7 +125,7 @@ export async function getProject(id: number): Promise<Project | null> {
   return { ...p, photos: (p.photos ?? []).map(photoUrl) };
 }
 
-// ---------- Empresas 4R ----------
+// ---------- Empresas del Club AlVelAl ----------
 
 function demoCompanyList(): Company[] {
   return demoCompanies.map(({ demoAuthor, ...c }, i) => ({
@@ -135,6 +135,7 @@ function demoCompanyList(): Company[] {
     profile_id: demoAuthor,
     status: "publicada",
     review_note: null,
+    club_since: "2026-12-01T00:00:00.000Z",
     created_at: new Date(Date.now() - (i + 1) * 10 * DAY).toISOString(),
   }));
 }
@@ -150,13 +151,14 @@ function guessTypes(text: string): ProductType[] {
   if (/bodega|vino|viñ/.test(t)) out.push("vino");
   if (/aromatic|esencial|lavanda/.test(t)) out.push("aromaticas");
   if (/pate|crema|pistach/.test(t)) out.push("elaborados");
+  if (/cortijo|casa rural|alojamiento/.test(t)) out.push("alojamiento");
   return out.length ? out : ["otros"];
 }
 
 /**
- * Las empresas asociadas que salen en el mapa (data/mapa/empresas.json) son también Empresas 4R:
- * así el directorio y el mapa enseñan las mismas (lo pidió Miguel el 15-12). Ids negativos para
- * no chocar con las de la base de datos; su ficha va por slug.
+ * Las empresas asociadas que salen en el mapa (data/mapa/empresas.json) son también miembros del
+ * Club AlVelAl: así el Club y el mapa enseñan las mismas (lo pidió Miguel el 15-12). Ids negativos
+ * para no chocar con las de la base de datos; su ficha va por slug.
  */
 export function mapCompanyList(): Company[] {
   return EMPRESAS_MAPA.map((e, i) => ({
@@ -169,7 +171,7 @@ export function mapCompanyList(): Company[] {
     products: null,
     product_types: guessTypes(`${e.nombre} ${e.descripcion}`),
     municipality_id: e.municipio,
-    certifications: ["empresa_4r", "socio"],
+    certifications: ["socio"],
     web_url: e.enlace && e.enlace.startsWith("http") ? e.enlace : null,
     shop_url: null,
     email: null,
@@ -178,6 +180,7 @@ export function mapCompanyList(): Company[] {
     profile_id: null,
     status: "publicada",
     review_note: null,
+    club_since: "2026-12-01T00:00:00.000Z",
     created_at: "2026-12-01T00:00:00.000Z",
   }));
 }
@@ -235,18 +238,15 @@ export async function getCompanyByProfile(profileId: string): Promise<{ id: numb
   return data ?? null;
 }
 
-/** Petición de ficha que ha hecho esta persona (si la hay). */
-export async function getMyCompanyRequest(uid: string): Promise<Company | null> {
+/** Ficha del Club de esta cuenta (publicada o no), si la tiene. */
+export async function getMyCompany(uid: string): Promise<Company | null> {
   const sb = await createClient();
-  if (!sb) return null;
-  const { data } = await sb
-    .from("companies")
-    .select("*")
-    .or(`requested_by.eq.${uid},profile_id.eq.${uid}`)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return data ? withPhotos(data as Company) : null;
+  if (!sb) {
+    // Versión sin base de datos: la cuenta de prueba «club» es la Finca El Chaparral.
+    return uid === "demo-club" ? { ...demoCompanyList()[0], profile_id: uid } : null;
+  }
+  const { data } = await sb.from("companies").select("*").eq("profile_id", uid).maybeSingle();
+  return data ? { ...withPhotos(data as Company), photo_paths: (data as Company).photos ?? [] } : null;
 }
 
 /** Anuncios activos de la empresa en el tablón. */

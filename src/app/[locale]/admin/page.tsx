@@ -3,9 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getMunicipalities, getSessionUser } from "@/lib/data";
 import { setBlocked, setMemberStatus, setRole, toggleBadge } from "@/lib/actions/admin";
 import { municipalityName } from "@/lib/format";
-import type { Badge, Profile } from "@/lib/types";
+import { SOCIO_CUOTA, SOCIO_TIPOS, type Badge, type Profile } from "@/lib/types";
+import { reviewUpgrade, setSocioTipo } from "@/lib/actions/club";
+import { getPendingUpgrades } from "@/lib/data-club";
 
-const BADGES: Badge[] = ["socio", "empresa_4r", "eco_regenerativa"];
+const BADGES: Badge[] = ["socio", "eco_regenerativa"];
 const select = "h-10 rounded-lg border-[1.5px] border-linea bg-papel px-2 text-[14px]";
 const saveBtn = "h-10 bg-tinta px-3 text-[14px] font-bold text-crema";
 
@@ -16,16 +18,18 @@ export default async function AdminUsers({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string; estado?: string }>;
+  searchParams: Promise<{ q?: string; estado?: string; tipo?: string }>;
 }) {
   setRequestLocale((await params).locale);
   const sp = await searchParams;
-  const [t, tb, me, municipalities, sb] = await Promise.all([
+  const [t, tb, tsoc, me, municipalities, sb, upgrades] = await Promise.all([
     getTranslations("admin.users"),
     getTranslations("badges"),
+    getTranslations("socios"),
     getSessionUser(),
     getMunicipalities(),
     createClient(),
+    getPendingUpgrades(),
   ]);
   if (!sb || !me?.profile) return null;
   const isAdmin = me.profile.role === "admin";
@@ -37,17 +41,43 @@ export default async function AdminUsers({
     .limit(200);
   if (sp.q) query = query.ilike("public_name", `%${sp.q.replace(/[%,()]/g, " ")}%`);
   if (sp.estado) query = query.eq("member_status", sp.estado);
+  if (sp.tipo && (SOCIO_TIPOS as readonly string[]).includes(sp.tipo)) query = query.eq("socio_tipo", sp.tipo);
   const { data } = await query;
   const rows = (data ?? []) as Row[];
 
   return (
     <section className="flex flex-col gap-4">
+      {upgrades.length ? (
+        <div id="cambios" className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ocre bg-ocre-suave p-3">
+          <h2 className="font-pixel text-[17px]">{t("upgradesTitle", { count: upgrades.length })}</h2>
+          <ul className="flex flex-col gap-2">
+            {upgrades.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center gap-2 text-[15px]">
+                <span className="min-w-0 flex-1">
+                  <b>{u.profiles?.public_name ?? "—"}</b>: {tsoc(`tiposCorto.${u.from_tipo}`)} → {tsoc(`tiposCorto.${u.to_tipo}`)} · {t("diff", { euros: u.diferencia })}
+                </span>
+                <form action={reviewUpgrade} className="flex gap-2">
+                  <input type="hidden" name="id" value={u.id} />
+                  <button name="status" value="aprobada" className="h-9 rounded-lg bg-oliva px-3 text-[14px] font-bold text-crema">{t("upgradeApprove")}</button>
+                  <button name="status" value="rechazada" className="h-9 rounded-lg border-[1.5px] border-tierra bg-papel px-3 text-[14px] font-bold text-tierra">{t("upgradeReject")}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <form className="flex flex-wrap gap-2">
         <input name="q" defaultValue={sp.q} placeholder={t("search")} aria-label={t("search")} className="h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-linea bg-papel px-3" />
         <select name="estado" defaultValue={sp.estado ?? ""} aria-label={t("memberStatus")} className="h-11 rounded-xl border-[1.5px] border-linea bg-papel px-2">
           <option value="">{t("allStatuses")}</option>
           {(["no_socio", "pendiente", "verificado"] as const).map((s) => (
             <option key={s} value={s}>{t(`status.${s}`)}</option>
+          ))}
+        </select>
+        <select name="tipo" defaultValue={sp.tipo ?? ""} aria-label={t("socioTipo")} className="h-11 rounded-xl border-[1.5px] border-linea bg-papel px-2">
+          <option value="">{t("allTypes")}</option>
+          {SOCIO_TIPOS.map((s) => (
+            <option key={s} value={s}>{tsoc(`tiposCorto.${s}`)}</option>
           ))}
         </select>
         <button className="h-11 bg-tinta px-4 font-bold text-crema">{t("filter")}</button>
@@ -60,7 +90,7 @@ export default async function AdminUsers({
             <li key={r.id} className="pixel-box flex flex-col gap-3 bg-papel p-3">
               <div>
                 <p className="font-bold">
-                  {r.public_name} <span className="font-normal text-gris">· {t(`kind.${r.kind}`)}</span>
+                  {r.public_name} <span className="font-normal text-gris">· {tsoc(`tipos.${r.socio_tipo}`)}{r.socio_numero ? ` · Nº ${r.socio_numero}` : ""}</span>
                   {r.blocked_at ? <span className="ml-2 bg-tierra px-1.5 text-[12px] text-crema">{t("blocked")}</span> : null}
                 </p>
                 <p className="text-[14px] text-gris">
@@ -76,6 +106,20 @@ export default async function AdminUsers({
                       <option key={s} value={s}>{t(`status.${s}`)}</option>
                     ))}
                   </select>
+                  <button className={saveBtn}>{t("save")}</button>
+                </form>
+                <form action={setSocioTipo} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <label className="sr-only" htmlFor={`st-${r.id}`}>{t("socioTipo")}</label>
+                  <select id={`st-${r.id}`} name="socio_tipo" defaultValue={r.socio_tipo} className={select}>
+                    {SOCIO_TIPOS.map((s) => (
+                      <option key={s} value={s}>{tsoc(`tiposCorto.${s}`)} ({SOCIO_CUOTA[s]} €)</option>
+                    ))}
+                  </select>
+                  <label className="flex items-center gap-1 text-[13px] text-gris">
+                    {t("validUntil")}
+                    <input type="date" name="socio_hasta" defaultValue={r.socio_hasta ?? ""} className={select} />
+                  </label>
                   <button className={saveBtn}>{t("save")}</button>
                 </form>
                 {isAdmin ? (

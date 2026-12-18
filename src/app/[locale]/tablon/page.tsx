@@ -6,7 +6,9 @@ import { Filters } from "@/components/tablon/Filters";
 import { ListingCard } from "@/components/tablon/ListingCard";
 import { FilterTransition, PendingResults } from "@/components/tablon/FilterTransition";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { getCategories, getListings, getMunicipalities, isFeatured, type ListingFilters } from "@/lib/data";
+import { getCategories, getListings, getMunicipalities, getSessionUser, isFeatured, type ListingFilters } from "@/lib/data";
+import { Candado } from "@/components/Candado";
+import { permiso } from "@/lib/permisos";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "sections" });
@@ -27,31 +29,37 @@ export default async function TablonPage({
   const filters: ListingFilters = {
     tipo: one("tipo"), cat: one("cat"), sub: one("sub"), muni: one("muni"), comarca: one("comarca"), q: one("q"), verif: one("verif"),
   };
-  const [t, ts, categories, municipalities, listings] = await Promise.all([
+  const [t, ts, categories, municipalities, listings, user] = await Promise.all([
     getTranslations("tablon"),
     getTranslations("sections"),
     getCategories(),
     getMunicipalities(),
     getListings(filters),
+    getSessionUser(),
   ]);
+  const publicar = permiso(user?.profile ?? null, "publicar_anuncio");
 
   return (
     <>
       <SectionHeader bubble="tablon" title={ts("tablon.long")} subtitle={t("subtitle")} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-5">
-        {/* Botón de publicar: algo más llamativo y, al pasar el ratón, se ilumina el borde */}
-        <Link
-          href="/tablon/publicar"
-          className="publicar-anuncio group pixel-box flex items-center gap-4 border-[#B8862C] bg-[linear-gradient(180deg,#E6B552_0%,#D9A441_100%)] px-4 py-3.5 text-tinta"
-        >
-          <span className="flex flex-1 flex-col gap-1">
-            <span className="font-pixel text-[18px] leading-tight">{t("publishCta.title")}</span>
-            <span className="text-[15px]">{t("publishCta.text")}</span>
-          </span>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-tinta transition-transform duration-150 group-hover:scale-110">
-            <PixelIcon name="plus" px={3} color="#F7F2E8" />
-          </span>
-        </Link>
+        {/* Botón de publicar (solo socios): algo más llamativo y, al pasar el ratón, se ilumina el borde */}
+        {publicar.ok ? (
+          <Link
+            href="/tablon/publicar"
+            className="publicar-anuncio group pixel-box flex items-center gap-4 border-[#B8862C] bg-[linear-gradient(180deg,#E6B552_0%,#D9A441_100%)] px-4 py-3.5 text-tinta"
+          >
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="font-pixel text-[18px] leading-tight">{t("publishCta.title")}</span>
+              <span className="text-[15px]">{t("publishCta.text")}</span>
+            </span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-tinta transition-transform duration-150 group-hover:scale-110">
+              <PixelIcon name="plus" px={3} color="#F7F2E8" />
+            </span>
+          </Link>
+        ) : (
+          <Candado motivo={publicar.motivo} para={publicar.para} accion={t("publishCta.title")} grande />
+        )}
 
         <FilterTransition>
         <Suspense>

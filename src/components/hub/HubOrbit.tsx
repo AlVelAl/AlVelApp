@@ -16,7 +16,8 @@ const OPEN_RADIUS = 0.53;
 const OPEN_SCALE = 0.6;
 const OPEN_OPACITY = 0.3;
 const SUB_RADIUS = 0.34;
-const SUB_ANGLES = [-90, -18, 54, 126, 198];
+// Un ángulo por servicio, repartidos en círculo empezando arriba
+const SUB_ANGLES = SERVICES.map((_, i) => -90 + (360 / SERVICES.length) * i);
 const SUB_SPHERE = 0.21;
 const OPEN_MS = 650;
 
@@ -246,8 +247,15 @@ export function HubOrbit({
       {/* La asociación, en el centro, con el logo de AlVelAl */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div ref={center} className="relative aspect-square" style={{ width: `${CENTER * 100}%` }}>
-          <Link
-            href={CENTRO.href}
+          <a
+            href="#asociacion"
+            onClick={(e) => {
+              const el = document.getElementById("asociacion");
+              if (!el) return;
+              e.preventDefault();
+              const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              el.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" });
+            }}
             draggable={false}
             tabIndex={open ? -1 : undefined}
             className={`group absolute inset-0 block rounded-full ${open ? "pointer-events-none" : "pointer-events-auto"}`}
@@ -259,9 +267,9 @@ export function HubOrbit({
             </div>
             {logo}
             <span className={`${label} bg-oliva text-[15px] text-crema`} data-intro-menu style={fade}>
-              {t(`${CENTRO.id}.short`)}
+              AlVelAl
             </span>
-          </Link>
+          </a>
         </div>
       </div>
 

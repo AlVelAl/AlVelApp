@@ -29,7 +29,7 @@ export type Municipality = {
   province: string;
 };
 
-export type Badge = "socio" | "empresa_4r" | "eco_regenerativa";
+export type Badge = "socio" | "eco_regenerativa";
 
 export type Listing = {
   id: string;
@@ -77,6 +77,17 @@ export type AppSettings = BoardLimits & {
 export const CONTACT_FIELDS = ["web_url", "contact_email", "contact_phone", "instagram_url", "facebook_url", "youtube_url"] as const;
 export type AssociationContact = Record<(typeof CONTACT_FIELDS)[number], string>;
 
+// ---------- Socios ----------
+/** Solo los socios tienen cuenta. Cada cuenta es de un tipo de socio. */
+export type SocioTipo = "colaborador" | "particular" | "empresa";
+export const SOCIO_TIPOS: SocioTipo[] = ["colaborador", "particular", "empresa"];
+/** Cuota anual de cada tipo (se muestra en la app, pero no se cobra desde ella). */
+export const SOCIO_CUOTA: Record<SocioTipo, number> = { colaborador: 20, particular: 40, empresa: 100 };
+
+/** «Tu sitio en el mapa»: lo que elige cada tipo de socio (todavía no se pinta en el mapa). */
+export const FINCA_TIPOS = ["cereal", "olivar", "almendral", "ganadera", "mixta"] as const;
+export const CASILLA_TIPOS = ["tienda", "nave", "alojamiento", "obrador"] as const;
+
 export type Profile = {
   id: string;
   public_name: string;
@@ -84,6 +95,16 @@ export type Profile = {
   municipality_id: string | null;
   description: string | null;
   member_status: MemberStatus;
+  /** Tipo de socio (toda cuenta tiene uno). */
+  socio_tipo: SocioTipo;
+  /** Fecha hasta la que vale la cuota (AAAA-MM-DD). De momento no caduca nada solo. */
+  socio_hasta?: string | null;
+  /** Número de socio: se lo pone la base de datos al verificarlo. */
+  socio_numero?: number | null;
+  /** Tipo de finca o de casilla de empresa elegido en «Tu sitio en el mapa». */
+  mapa_sitio?: string | null;
+  avatar?: string | null;
+  show_on_map?: boolean;
   role: Role;
   blocked_at: string | null;
   blocked_reason: string | null;
@@ -125,7 +146,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   phone_default: null,
 };
 
-export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio" | "solicitud" | "convocatoria" | "empresa";
+export type NotificationKind = "anuncio" | "alvelal" | "caducidad" | "contacto" | "socio" | "solicitud" | "convocatoria" | "empresa" | "club";
 
 export type AnnouncementKind = "aviso" | "convocatoria" | "jornada";
 export const ANNOUNCEMENT_KINDS: AnnouncementKind[] = ["aviso", "convocatoria", "jornada"];
@@ -139,8 +160,14 @@ export type Announcement = {
   featured: boolean;
   /** Convocatorias: último día para presentarse (AAAA-MM-DD). */
   closes_at?: string | null;
-  /** Convocatorias: a quién va dirigida. */
+  /** Convocatorias: a quién va dirigida (texto libre, de antes). */
   audience?: string | null;
+  /** Convocatorias: qué tipo de socio puede solicitarla. */
+  destinatarios?: Destinatarios | null;
+  /** Convocatorias: requisitos adicionales. */
+  requisitos?: Requisito[];
+  /** Imagen de la noticia (enlace), opcional. */
+  image_url?: string | null;
   /** Mapa (Fase 4): tipo de punto y lugar, si la noticia sale en el mapa. */
   map_kind?: string | null;
   lat?: number | null;
@@ -156,6 +183,8 @@ export type AppNotification = {
   data: {
     type?: ListingType; title?: string; municipality?: string; expires_at?: string;
     service?: RequestableService; status?: string; reply?: string | null; closes_at?: string; name?: string; note?: string | null;
+    /** Avisos del Club: qué se ha revisado. */
+    what?: "solicitud" | "descuento" | "cambio_socio";
   };
   url: string | null;
   created_at: string;
@@ -164,11 +193,28 @@ export type AppNotification = {
 
 // ---------- Fase 3 ----------
 
-/** Servicios que se pueden pedir desde la app. */
-export type RequestableService = "asesoramiento" | "maquinaria" | "certificacion" | "ciar";
-export const REQUESTABLE_SERVICES: RequestableService[] = ["asesoramiento", "maquinaria", "certificacion", "ciar"];
-export type RequestStatus = "nueva" | "en_marcha" | "resuelta";
-export const REQUEST_STATUSES: RequestStatus[] = ["nueva", "en_marcha", "resuelta"];
+/** Servicios que se pueden pedir desde la app (convocatoria y feria = solicitar plaza). */
+export type RequestableService = "asesoramiento" | "maquinaria" | "certificacion" | "ciar" | "convocatoria" | "feria";
+export const REQUESTABLE_SERVICES: RequestableService[] = ["asesoramiento", "maquinaria", "certificacion", "ciar", "convocatoria", "feria"];
+/** Los que se piden con el formulario de servicio (no con el de solicitar plaza). */
+export const FORM_SERVICES: RequestableService[] = ["asesoramiento", "maquinaria", "certificacion", "ciar"];
+/** Se pueden pedir sin cuenta. */
+export const GUEST_SERVICES: RequestableService[] = ["certificacion", "ciar"];
+export type RequestStatus = "nueva" | "en_marcha" | "resuelta" | "aceptada" | "rechazada";
+export const REQUEST_STATUSES: RequestStatus[] = ["nueva", "en_marcha", "resuelta", "aceptada", "rechazada"];
+/** Estados de una solicitud de plaza (convocatoria o feria): pendiente, aceptada o rechazada. */
+export const APPLICATION_STATUSES: RequestStatus[] = ["nueva", "aceptada", "rechazada"];
+
+/** A quién va dirigida una convocatoria o una feria. Los colaboradores no pueden solicitar ninguna. */
+export type Destinatarios = "particulares" | "empresas" | "ambos";
+export const DESTINATARIOS: Destinatarios[] = ["particulares", "empresas", "ambos"];
+/** Requisitos adicionales de convocatorias y ferias. */
+export const REQUISITOS = [
+  "solo_vegetal", "solo_animal", "solo_aromaticas", "solo_turismo", "solo_eco_regenerativa", "solo_ecologico",
+] as const;
+export type Requisito = (typeof REQUISITOS)[number];
+/** Requisito que comprueba la app (y la base de datos): no basta con declararlo. */
+export const REQUISITO_ECO: Requisito = "solo_eco_regenerativa";
 
 export type Machine = {
   id: number;
@@ -181,7 +227,15 @@ export type Machine = {
 
 export type ServiceRequest = {
   id: number;
-  profile_id: string;
+  /** null = solicitud sin cuenta (certificación o CIAR). */
+  profile_id: string | null;
+  guest_name?: string | null;
+  guest_email?: string | null;
+  /** Convocatoria o feria a la que se pide plaza. */
+  announcement_id?: number | null;
+  fair_id?: number | null;
+  /** Requisitos que la persona declara cumplir. */
+  declared?: string[] | null;
   service: RequestableService;
   machine_id: number | null;
   message: string;
@@ -225,12 +279,13 @@ export type Project = {
   created_at: string;
 };
 
+/** Categorías de empresa (Club AlVelAl). */
 export const PRODUCT_TYPES = [
   "aceite", "almendra", "vino", "cereales", "huerta", "ganaderia", "miel", "aromaticas",
-  "elaborados", "turismo", "servicios", "otros",
+  "elaborados", "turismo", "alojamiento", "restauracion", "servicios", "otros",
 ] as const;
 export type ProductType = (typeof PRODUCT_TYPES)[number];
-export const CERTIFICATIONS = ["eco_regenerativa", "empresa_4r", "ecologico", "socio"] as const;
+export const CERTIFICATIONS = ["eco_regenerativa", "ecologico", "socio"] as const;
 export type Certification = (typeof CERTIFICATIONS)[number];
 export type CompanyStatus = "pendiente" | "publicada" | "rechazada";
 
@@ -252,10 +307,91 @@ export type Company = {
   status: CompanyStatus;
   review_note: string | null;
   created_at: string;
-  /** Solo las empresas asociadas que vienen del mapa (data/mapa/empresas.json): su ficha va en /productos/<slug>. */
+  /** Solo las empresas asociadas que vienen del mapa (data/mapa/empresas.json): su ficha va en /club/<slug>. */
   slug?: string;
   /** Clave de su punto en el mapa, para el enlace «Ver en el mapa» (si tiene sitio). */
   mapKey?: string | null;
+  /** Desde cuándo es miembro del Club AlVelAl. */
+  club_since?: string | null;
+  /** Redes sociales (enlaces). */
+  social_urls?: string[];
+  /** Solo en Mi espacio: las fotos como ruta dentro del almacén (para poder quitarlas). */
+  photo_paths?: string[];
+};
+
+// ---------- Club AlVelAl ----------
+export const DISCOUNT_KINDS = ["porcentaje", "dos_por_uno", "regalo", "precio_socio", "envio_gratis", "experiencia", "otra"] as const;
+export type DiscountKind = (typeof DISCOUNT_KINDS)[number];
+export type DiscountStatus = "pendiente" | "publicado" | "rechazado";
+
+export type Discount = {
+  id: number;
+  company_id: number;
+  title: string;
+  kind: DiscountKind;
+  value: string | null;
+  conditions: string | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  redeem: string | null;
+  status: DiscountStatus;
+  paused: boolean;
+  review_note: string | null;
+  created_at: string;
+  /** Datos de ejemplo (se sustituirán por los reales). */
+  example?: boolean;
+};
+
+/** Vale del talonario: el descuento con su empresa. */
+export type Voucher = Discount & { company: Company };
+
+export type ClubApplicationStatus = "pendiente" | "aprobada" | "rechazada";
+export type ClubApplication = {
+  id: number;
+  profile_id: string;
+  trade_name: string;
+  legal_name: string | null;
+  cif: string | null;
+  category: string;
+  municipality_id: string | null;
+  address: string | null;
+  web_url: string | null;
+  social: string | null;
+  contact_name: string;
+  phone: string | null;
+  email: string;
+  benefit_kinds: string[];
+  first_benefit: string | null;
+  eco: "si" | "no" | "en_proceso";
+  status: ClubApplicationStatus;
+  review_note: string | null;
+  created_at: string;
+};
+
+export type Exclusion = { id: number; label: string; position: number };
+
+// ---------- Asistencia a ferias ----------
+export type FairState = "abierta" | "proximamente" | "pasada";
+export const FAIR_STATES: FairState[] = ["abierta", "proximamente", "pasada"];
+export type Fair = {
+  id: number;
+  name: string;
+  place: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  apply_from: string | null;
+  apply_until: string | null;
+  description: string | null;
+  offer: string | null;
+  seats: number | null;
+  url: string | null;
+  destinatarios: Destinatarios;
+  requisitos: Requisito[];
+  /** Estado puesto a mano por el equipo (si no, sale de las fechas). */
+  state_override: FairState | null;
+  published: boolean;
+  example?: boolean;
+  created_at: string;
 };
 
 /** Días ocupados de una máquina (sin datos de quién la tiene). */

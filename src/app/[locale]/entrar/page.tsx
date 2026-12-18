@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SectionHeader } from "@/components/SectionHeader";
 import { LoginForms } from "@/components/auth/LoginForms";
-import { Notice } from "@/components/ui/Notice";
+import { DemoCuentas } from "@/components/socios/DemoCuentas";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default async function LoginPage({
@@ -22,7 +22,7 @@ export default async function LoginPage({
         {isSupabaseConfigured ? (
           <LoginForms next={sp.next ?? "/mi-espacio"} linkError={sp.error === "link"} />
         ) : (
-          <Notice title={t("demoTitle")}>{t("demoText")}</Notice>
+          <DemoCuentas next={sp.next ?? "/mi-espacio"} />
         )}
       </main>
     </>

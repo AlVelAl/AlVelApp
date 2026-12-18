@@ -2,7 +2,7 @@ import type { Retorno } from "../types";
 
 /**
  * Las cosas que salen en el mapa, según la leyenda del mapa «AlVelAl 2026»,
- * más las que vienen de otras partes de la app (proyectos, noticias, empresas 4R).
+ * más las que vienen de otras partes de la app (proyectos, noticias, empresas del Club).
  * Cada una tiene su icono en public/art/mapa/iconos/<id>.png.
  */
 export type MapKindId =

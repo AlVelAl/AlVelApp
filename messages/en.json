@@ -29,10 +29,6 @@
       "short": "Map",
       "long": "AlVelAl Territory"
     },
-    "productos": {
-      "short": "4R businesses",
-      "long": "4R businesses"
-    },
     "miespacio": {
       "short": "My space",
       "long": "My space"
@@ -44,6 +40,10 @@
     "servicios": {
       "short": "Services",
       "long": "AlVelAl services"
+    },
+    "club": {
+      "short": "AlVelAl Club",
+      "long": "AlVelAl Club"
     }
   },
   "hub": {
@@ -56,7 +56,8 @@
     "mySpace": "My space",
     "createAccount": "Create account",
     "join": "Become a member",
-    "donate": "Support / Donate"
+    "donate": "Support / Donate",
+    "signIn": "Sign in"
   },
   "comingSoon": {
     "title": "Coming soon!",
@@ -79,20 +80,16 @@
         "Your avatar strolling near your municipality (never your exact location)"
       ]
     },
-    "productos": {
-      "subtitle": "The showcase of regenerative businesses",
-      "phase": "This directory arrives in Phase 3. It will include:",
+    "club": {
+      "subtitle": "Member discounts",
+      "phase": "Coming soon:",
       "items": [
-        "Profiles of member, 4R-approved and certified businesses",
-        "A link to each business's online shop",
-        "Their active listings on the board",
-        "Highlights: product of the month, campaigns…"
+        "Voucher book"
       ]
     }
   },
   "badges": {
     "socio": "Member",
-    "empresa_4r": "4R approved",
     "eco_regenerativa": "Eco-regenerative"
   },
   "tablon": {
@@ -153,7 +150,7 @@
       "manage": "Renew or pause",
       "demoContact": "Messages are not sent in the demo version.",
       "call": "Call",
-      "companyLink": "See their 4R Businesses profile"
+      "companyLink": "See their AlVelAl Club page"
     },
     "publish": {
       "heading": "Post a listing",
@@ -217,8 +214,16 @@
         "dailyLimit": "You have reached today's message limit. You can write more tomorrow.",
         "ownListing": "You can't message yourself.",
         "unavailable": "This listing is no longer available.",
-        "sendFailed": "It couldn't be sent. Please try again in a while."
-      }
+        "sendFailed": "It couldn't be sent. Please try again in a while.",
+        "nameRequired": "Write your name (at least 2 letters).",
+        "badEmail": "That email doesn't look valid.",
+        "robot": "We couldn't confirm you're not a robot. Please try again.",
+        "blocked": "This email can't send messages."
+      },
+      "sentGuest": "Message sent! We've sent a copy to your email. They'll reply to you there.",
+      "joinInvite": "Want to post too?",
+      "joinLink": "Become a member from €20/year",
+      "privacyNoteGuest": "The person who posted will see your name and email so they can reply. You won't see theirs. We'll send you a copy of your message."
     },
     "report": {
       "open": "Report listing",
@@ -238,14 +243,15 @@
         "demo": "Reports are not sent in the demo version.",
         "notLoggedIn": "Sign in to report.",
         "reasonRequired": "Pick a reason.",
-        "reportFailed": "It couldn't be sent. Please try again in a while."
+        "reportFailed": "It couldn't be sent. Please try again in a while.",
+        "membersOnly": "Only members can report listings."
       }
     }
   },
   "auth": {
     "signInTitle": "Sign in",
     "signInSubtitle": "Access your Alvelapp account",
-    "signUpTitle": "Create account",
+    "signUpTitle": "Become a member",
     "signUpSubtitle": "Free. To post, get in touch and have your own space.",
     "demoTitle": "Accounts are coming soon",
     "demoText": "This is the test version with sample data. You'll be able to create an account as soon as the database is connected.",
@@ -261,9 +267,9 @@
     "sendMagicLink": "Send me the link",
     "magicLinkHelp": "We'll email you a link to sign in without a password.",
     "magicLinkSent": "Done! Check your email and tap the link to sign in.",
-    "noAccount": "Don't have an account yet?",
+    "noAccount": "Not a member yet?",
     "haveAccount": "Already have an account?",
-    "createAccount": "Create account",
+    "createAccount": "Become a member",
     "checkEmail": "Account created! We've sent you an email to confirm it.",
     "kind": {
       "label": "Who are you?",
@@ -291,7 +297,8 @@
       "municipalityRequired": "Choose your municipality.",
       "weakPassword": "The password is too short or too simple.",
       "alreadyRegistered": "There's already an account with that email. Try signing in.",
-      "signUpFailed": "We couldn't create the account. Please try again."
+      "signUpFailed": "We couldn't create the account. Please try again.",
+      "pickSocioTipo": "Choose what type of member you want to be."
     }
   },
   "miespacio": {
@@ -381,7 +388,18 @@
       "text": "Language, notifications, phone, password and your data"
     },
     "myRequests": "My requests",
-    "avatarTitle": "Your avatar on the map"
+    "avatarTitle": "Your avatar on the map",
+    "pendingText": "You signed up as {tipo} (€{cuota} a year). The AlVelAl team will tell you how to pay the fee and, once confirmed, you'll have everything for your member type.",
+    "basics": "Your details",
+    "basicsName": "Name",
+    "basicsType": "Member type",
+    "basicsEmail": "Email",
+    "carneTitle": "Your membership card",
+    "carneClub": "See AlVelAl Club discounts",
+    "mapaTitle": "Your place on the map",
+    "upgradeTitle": "Want to change your member type?",
+    "upgradePending": "You've asked to change member type",
+    "upgradeText": "You only pay the fee difference."
   },
   "admin": {
     "title": "Management panel",
@@ -405,10 +423,11 @@
       "pending": "{count} pending",
       "announcements": "Notices",
       "requests": "Requests",
-      "companies": "Businesses",
       "projects": "Projects",
       "machines": "Machinery",
-      "map": "Map"
+      "map": "Map",
+      "club": "AlVelAl Club",
+      "fairs": "Fairs"
     },
     "users": {
       "search": "Search by name",
@@ -437,7 +456,14 @@
       "block": "Block",
       "unblock": "Unblock",
       "blockReason": "Reason for blocking (optional)",
-      "blockedReason": "Blocked. Reason: {reason}"
+      "blockedReason": "Blocked. Reason: {reason}",
+      "upgradesTitle": "Member type changes to confirm ({count})",
+      "diff": "difference: €{euros}",
+      "upgradeApprove": "Paid: change",
+      "upgradeReject": "Reject",
+      "socioTipo": "Member type",
+      "allTypes": "All types",
+      "validUntil": "Valid until"
     },
     "listings": {
       "help": "You can hide a listing that breaks the rules, or show it again. Reports have their own tab. «Feature on home» shows the listing in the featured box on the home screen.",
@@ -538,7 +564,8 @@
         "titleShort": "The title is too short.",
         "badUrl": "The link must start with https://",
         "saveFailed": "Couldn't send it.",
-        "notLoggedIn": "Sign in first."
+        "notLoggedIn": "Sign in first.",
+        "needsMigration": "The members and Club SQL file still needs to be pasted in Supabase."
       },
       "kindLabel": "Type",
       "kinds": {
@@ -549,7 +576,9 @@
       "featuredLabel": "Feature on the home screen",
       "featuredOn": "★ Featured",
       "featuredOff": "☆ Feature",
-      "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown."
+      "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown.",
+      "imageLabel": "Image (link, optional)",
+      "imageHelp": "Shown on the news card on the home page."
     },
     "testEmail": {
       "title": "Test emails",
@@ -591,7 +620,12 @@
       "intro": "{name} wrote to you about your listing “{title}” on Alvelapp:",
       "phone": "Their phone: {phone}",
       "replyHint": "To reply, answer this email or write to {email}.",
-      "viewListing": "View listing"
+      "viewListing": "View listing",
+      "guestNote": "This person is not an AlVelAl member: they wrote without an account from the website.",
+      "copySubject": "Copy of your message about “{title}”",
+      "copyIntro": "You wrote about the listing “{title}” on Alvelapp. This is your message; the poster will reply to this email:",
+      "joinInvite": "Want to post too? Become a member from €20/year.",
+      "joinLink": "Become a member"
     },
     "expiry": {
       "subject": "Your listing “{title}” expires soon",
@@ -604,6 +638,13 @@
       "footer": "You get this because you asked for alerts by email. You can turn it off in",
       "settings": "Settings",
       "open": "See it in Alvelapp"
+    },
+    "guestRequest": {
+      "subject": "We've received your request: {service}",
+      "intro": "Hi {name}. We've received your “{service}” request on Alvelapp. This is your message:",
+      "next": "The AlVelAl team will write to you at this email.",
+      "join": "Did you know members get discounts, services and much more? Become a member from €20/year.",
+      "joinButton": "Become a member"
     }
   },
   "avisos": {
@@ -627,7 +668,8 @@
       "socio": "Membership",
       "solicitud": "Request",
       "convocatoria": "Call",
-      "empresa": "4R Businesses"
+      "empresa": "AlVelAl Club",
+      "club": "AlVelAl Club"
     },
     "kinds": {
       "anuncio": {
@@ -644,7 +686,9 @@
       },
       "socio": {
         "title": "You're now an AlVelAl member!",
-        "body": "The team has confirmed your membership. Your member area is in My space."
+        "body": "The team has confirmed your fee. Your membership card is in My space.",
+        "staffTitle": "New member sign-up: {name}",
+        "staffBody": "Signed up as {tipo} member. Confirm the fee and verify the account."
       },
       "solicitud": {
         "title": "Your {service} request: {status}",
@@ -653,23 +697,56 @@
           "asesoramiento": "advice",
           "maquinaria": "machinery",
           "certificacion": "certification",
-          "ciar": "CIAR visit"
+          "ciar": "CIAR visit",
+          "convocatoria": "call",
+          "feria": "place at a fair"
         },
         "status": {
           "nueva": "received",
           "en_marcha": "in progress",
-          "resuelta": "resolved"
-        }
+          "resuelta": "resolved",
+          "aceptada": "accepted",
+          "rechazada": "not accepted"
+        },
+        "staffTitle": "New {service} request: {name}",
+        "staffBody": "Open it in the panel's request inbox.",
+        "staffGuest": "Sent by someone without an account (non-member). Reply by email."
       },
       "convocatoria": {
         "title": "The call “{title}” closes soon",
         "body": "Last day to apply: {date}."
       },
       "empresa": {
-        "published": "“{name}” is now in 4R Businesses!",
-        "publishedBody": "Your profile is now visible in the directory.",
-        "rejected": "“{name}” was not published in 4R Businesses",
+        "published": "“{name}” is now in the AlVelAl Club!",
+        "publishedBody": "Your page is now visible in the Club.",
+        "rejected": "“{name}” hasn't been published in the AlVelAl Club",
         "rejectedBody": "Write to the AlVelAl team if you want to know more."
+      },
+      "club": {
+        "staff": {
+          "solicitud": "{name} wants to join the AlVelAl Club",
+          "descuento": "Discount to review: “{name}”",
+          "cambio_socio": "{name} wants to change member type"
+        },
+        "staffBody": "Review it in the panel.",
+        "solicitud": {
+          "ok": "“{name}” is now part of the AlVelAl Club!",
+          "okBody": "You can now edit your Club profile and create discounts in My space.",
+          "no": "“{name}” hasn't joined the AlVelAl Club",
+          "noBody": "Write to the AlVelAl team if you'd like to know more."
+        },
+        "descuento": {
+          "ok": "Your discount “{name}” is published",
+          "okBody": "Members can now see it in the Club voucher book.",
+          "no": "Your discount “{name}” wasn't published",
+          "noBody": "See the team's note in My space."
+        },
+        "cambio_socio": {
+          "ok": "You're now a {name} member",
+          "okBody": "The team has confirmed payment of the difference.",
+          "no": "Your member type change wasn't made",
+          "noBody": "Write to the AlVelAl team if you'd like to know more."
+        }
       }
     }
   },
@@ -752,7 +829,7 @@
     "subtitle": "Join the regeneration of the highlands",
     "intro": "AlVelAl keeps going thanks to the people who support it. You can become a member or make a one-off contribution.",
     "joinTitle": "Become a member",
-    "joinText": "Be part of the association, take part in its decisions and access the members' area.",
+    "joinText": "From €20 a year. Join the association and get your Alvelapp account: post on the board, Club discounts, services and more.",
     "donateTitle": "Support / Donate",
     "donateText": "A contribution, big or small, helps sustain the projects on the ground.",
     "opens": "Opens in a new page"
@@ -831,7 +908,7 @@
         "Requirements and steps to obtain it",
         "Support throughout the process",
         "Certified products: with history, roots and a positive impact on the land",
-        "Your company featured on the board and in 4R Companies"
+        "Your business highlighted with a green glow in the AlVelAl Club"
       ],
       "logoAlt": "Ecoregenerative agriculture seal"
     },
@@ -898,7 +975,18 @@
     },
     "otherWayTitle": "Rather talk it through?",
     "otherWayText": "You can also contact the AlVelAl team by email or phone.",
-    "callsHowText": "Full rules and how to apply are in each call's link. If you have questions, write to the AlVelAl team."
+    "callsHowText": "Full rules and how to apply are in each call's link. If you have questions, write to the AlVelAl team.",
+    "ferias": {
+      "title": "Trade fair attendance",
+      "label": "Fairs",
+      "short": "Take your product to fairs with AlVelAl",
+      "text": "AlVelAl attends trade fairs and offers its individual and business members a spot on its stand to present their products.",
+      "points": [
+        "Open, upcoming and past fairs",
+        "Places, dates and what AlVelAl offers at each one",
+        "Request your place from the app and follow it in My space"
+      ]
+    }
   },
   "alvelalNews": {
     "title": "AlVelAl news",
@@ -956,7 +1044,11 @@
       "services": "Services",
       "colabora": "Support",
       "members": "Members' area"
-    }
+    },
+    "newsTitle": "Latest news",
+    "allNews": "See all news",
+    "discoverTitle": "Discover what we do",
+    "discoverText": "Projects, farms, the territory and much more on the AlVelAl website."
   },
   "solicitudes": {
     "title": {
@@ -1020,14 +1112,26 @@
         "busyDates": "Someone just asked for those days. Pick others.",
         "pastDates": "You cannot book days that have passed.",
         "machineUnavailable": "That machine is not available right now.",
-        "pickTopic": "Pick the kind of advice."
+        "pickTopic": "Pick the kind of advice.",
+        "nameRequired": "Write your name (at least 2 letters).",
+        "badEmail": "That email doesn't look valid.",
+        "robot": "We couldn't confirm you're not a robot. Please try again.",
+        "membersOnly": "This service is for members only.",
+        "blocked": "This email or account can't send requests.",
+        "alreadyApplied": "You've already requested it.",
+        "notConfigured": "It can't be sent without an account right now. Please write to AlVelAl."
       },
-      "topic": "What about?"
+      "topic": "What about?",
+      "sentGuest": "We've sent a copy to your email. The AlVelAl team will write to you there.",
+      "joinInvite": "Want more? Members get discounts and services.",
+      "joinLink": "Become a member from €20/year"
     },
     "status": {
       "nueva": "Received",
       "en_marcha": "In progress",
-      "resuelta": "Resolved"
+      "resuelta": "Resolved",
+      "aceptada": "Accepted",
+      "rechazada": "Rejected"
     },
     "machines": {
       "title": "Machines in the bank",
@@ -1058,7 +1162,9 @@
       "saved": "Saved!",
       "error": "Could not save.",
       "notifyHelp": "When you save, the person gets a notification with the status and your answer.",
-      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase."
+      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase.",
+      "guest": "Non-member",
+      "declared": "Declares they meet:"
     },
     "machinesAdmin": {
       "intro": "The machines in the bank. Members see in a calendar which days each one is free. Untick “Available” when one is under repair: it cannot be requested until you tick it again.",
@@ -1108,6 +1214,15 @@
     "topicLabel": {
       "agricultura_regenerativa": "Regenerative agriculture",
       "zonas_naturales": "Natural areas"
+    },
+    "app": {
+      "convocatoria": "Call",
+      "feria": "Trade fair attendance"
+    },
+    "appStatus": {
+      "pendiente": "Pending",
+      "aceptada": "Accepted",
+      "rechazada": "Rejected"
     }
   },
   "convocatorias": {
@@ -1131,27 +1246,13 @@
       "closes": "Last day to apply",
       "audience": "Who is it for?",
       "audiencePlaceholder": "E.g. Members with a farm in the territory",
-      "help": "With a closing date, people can tap “Remind me” and get a notification 5 days before."
+      "help": "With a closing date, people can tap “Remind me” and get a notification 5 days before.",
+      "destinatarios": "Who can apply from the app?",
+      "noApply": "No one (information only)",
+      "requisitos": "Extra requirements"
     }
   },
   "empresas": {
-    "subtitle": "The territory's regenerative businesses",
-    "intro": "Producers, makers and businesses that care for soil, water and landscape. Find what they make and where they are.",
-    "filters": {
-      "search": "Search business or product",
-      "type": "What do they make?",
-      "allTypes": "Everything",
-      "municipality": "Municipality",
-      "allMunicipalities": "All",
-      "apply": "Search",
-      "clear": "Clear filters"
-    },
-    "count": "{count, plural, =0 {No businesses} one {# business} other {# businesses}}",
-    "none": "There are no businesses in the directory yet.",
-    "noneFiltered": "No businesses match those filters.",
-    "joinTitle": "Do you run a regenerative business?",
-    "joinText": "Ask to be listed. The AlVelAl team reviews every profile before publishing it.",
-    "joinButton": "List my business in 4R Businesses",
     "certLink": "Learn about the eco-regenerative certification",
     "types": {
       "aceite": "Olive oil",
@@ -1165,11 +1266,12 @@
       "elaborados": "Processed food",
       "turismo": "Tourism",
       "servicios": "Services",
-      "otros": "Other"
+      "otros": "Other",
+      "alojamiento": "Accommodation",
+      "restauracion": "Restaurants"
     },
     "certs": {
-      "eco_regenerativa": "Eco-regenerative seal",
-      "empresa_4r": "4R approved",
+      "eco_regenerativa": "Regenerative",
       "ecologico": "Organic",
       "socio": "AlVelAl member"
     },
@@ -1183,58 +1285,6 @@
       "seeOnMap": "See on the map",
       "noListings": "No active notices on the board right now.",
       "sealAlt": "Eco-regenerative agriculture seal"
-    },
-    "form": {
-      "subtitle": "Ask for your profile in the directory",
-      "intro": "Fill in your business details. The AlVelAl team will review it and, if it fits, publish it. Your board notices will show on your profile.",
-      "name": "Business name",
-      "summary": "In one sentence, what do you do?",
-      "summaryPlaceholder": "E.g. Olive oil from regenerative groves in the Sierra de María.",
-      "products": "What do you make or sell?",
-      "productsPlaceholder": "E.g. Extra virgin olive oil in jugs and bottles",
-      "types": "Product type",
-      "description": "Tell us more (optional)",
-      "descriptionPlaceholder": "How you work, since when, what makes you different…",
-      "municipality": "Municipality",
-      "web": "Website",
-      "shop": "Online shop",
-      "email": "Contact email",
-      "phone": "Contact phone",
-      "help": "Seals and certifications are added by the AlVelAl team after checking them.",
-      "send": "Send request",
-      "sending": "Sending…",
-      "sentTitle": "Request sent!",
-      "sentText": "The AlVelAl team will review it and notify you.",
-      "guest": "You need an Alvelapp account to ask for a profile (ideally an organisation or business account).",
-      "signIn": "Sign in or create an account",
-      "seeStatus": "See it in My space",
-      "demoTitle": "Not available in the test version",
-      "demoText": "Requests will work once the database is connected.",
-      "errors": {
-        "notLoggedIn": "Please sign in.",
-        "nameShort": "The name is too short.",
-        "summaryShort": "Tell us a bit more in the sentence (at least 10 characters).",
-        "badUrl": "Links must start with https://",
-        "badEmail": "That email does not look right.",
-        "phoneFormat": "The phone can only contain numbers and spaces.",
-        "alreadyRequested": "You already have a profile requested or published. See it in My space.",
-        "saveFailed": "It could not be sent. Please try again."
-      }
-    },
-    "mine": {
-      "title": "My business in 4R Businesses",
-      "status": {
-        "pendiente": "Waiting for review",
-        "publicada": "Published",
-        "rechazada": "Not published"
-      },
-      "note": "Note from the team: {note}",
-      "view": "See my profile",
-      "withdraw": "Withdraw request",
-      "requestAgain": "Ask again",
-      "editHelp": "To change anything on your profile, write to the AlVelAl team.",
-      "invite": "Does your business work regeneratively? Ask to be listed in 4R Businesses.",
-      "request": "Ask for my profile"
     }
   },
   "proyectos": {
@@ -1299,10 +1349,10 @@
       }
     },
     "companies": {
-      "intro": "The 4R Businesses directory. Review requests sent from the app, or create profiles directly.",
-      "new": "New business",
+      "intro": "AlVelAl Club businesses. You can create and edit their pages.",
+      "new": "New Club business",
       "editTitle": "Edit business",
-      "back": "Businesses",
+      "back": "AlVelAl Club",
       "edit": "Edit",
       "view": "View",
       "delete": "Delete",
@@ -1517,6 +1567,444 @@
         "abuelo": "Grandpa",
         "ciclista": "Cyclist"
       }
+    }
+  },
+  "socios": {
+    "candado": {
+      "para": {
+        "todos": "For members",
+        "particular_empresa": "For individual and business members",
+        "particular": "For individual members",
+        "empresa": "For business members",
+        "colaborador": "For supporting members",
+        "colaborador_particular": "For supporting and individual members",
+        "colaborador_empresa": "For supporting and business members"
+      },
+      "motivo": {
+        "pendiente": "Your membership request is waiting to be verified",
+        "eco": "Only for members with the regenerative certification",
+        "club": "Only for AlVelAl Club businesses",
+        "bloqueado": "Your account is blocked. Please write to AlVelAl."
+      },
+      "cta": {
+        "hazteSocio": "Become a member",
+        "pendiente": "See my request",
+        "tipo": "Change my membership type",
+        "eco": "Request the certification",
+        "club": "Apply to join the Club"
+      }
+    },
+    "title": "Become a member",
+    "subtitle": "Choose your fee and sign up",
+    "intro": "To have an Alvelapp account you need to be an AlVelAl member. Choose the type that fits you best: the team confirms the fee payment and verifies your account.",
+    "visitorNote": "Without being a member you can see the whole app, write to board listings and request the regenerative certification or the CIAR.",
+    "year": "year",
+    "pick": "I want to be a {tipo}",
+    "tipos": {
+      "colaborador": "Supporting member",
+      "particular": "Individual member",
+      "empresa": "Business member"
+    },
+    "tiposCorto": {
+      "colaborador": "Supporting",
+      "particular": "Individual",
+      "empresa": "Business"
+    },
+    "tiposHint": {
+      "colaborador": "You support AlVelAl and enjoy the community.",
+      "particular": "You have a farm, livestock or land in the territory.",
+      "empresa": "You run a business in the territory."
+    },
+    "filas": {
+      "verTodo": "See everything and write to listings",
+      "publicar": "Post listings on the board",
+      "asesoramiento": "Request advice",
+      "descuentos": "Use AlVelAl Club discounts",
+      "maquinaria": "Book from the machinery bank",
+      "convocatorias": "Calls and trade fair attendance",
+      "club": "Join the Club with your business and publish discounts"
+    },
+    "mapa": {
+      "colaborador": "Your avatar on the map",
+      "particular": "Your farm type on the map",
+      "empresa": "Your tile on the map"
+    },
+    "signUpTitle": "Member sign-up",
+    "pickTipo": "What type of member do you want to be?",
+    "pickTipoFirst": "First choose the member type",
+    "join": "Sign me up (€{cuota} a year)",
+    "payNote": "Nothing is paid here. After signing up, the AlVelAl team will tell you how to pay the fee and will verify your account. Until then it shows as pending.",
+    "checkEmail": "Sign-up received! We've sent you an email to confirm your address. Then the team will verify your fee.",
+    "pendingTitle": "Your request is pending",
+    "pendingText": "You signed up as {tipo}. As soon as the team confirms the fee, you'll have everything for your member type.",
+    "goMiEspacio": "Go to My space",
+    "upgrade": {
+      "title": "Move to a higher type",
+      "current": "You are now a {tipo}.",
+      "diff": "You pay the difference: €{euros}",
+      "howPay": "The team will tell you how to pay the difference. Once confirmed, your member type will change.",
+      "send": "Request the change",
+      "sent": "Requested! The team will write to you so you can pay the difference.",
+      "pending": "You asked to become {tipo}. You pay the difference: €{euros}. The team is reviewing it.",
+      "withdraw": "Withdraw the request",
+      "top": "You already have the highest member type.",
+      "error": "It couldn't be sent. Please try again."
+    },
+    "errors": {
+      "notLoggedIn": "You need to sign in.",
+      "notVerified": "Your account isn't verified yet.",
+      "saveFailed": "It couldn't be saved. Please try again.",
+      "alreadyRequested": "You already have a pending request.",
+      "membersOnly": "Members only.",
+      "excluded": "That activity can't be part of the AlVelAl Club.",
+      "pickCategory": "Choose your business activity.",
+      "nameShort": "Write the name (at least 2 letters).",
+      "summaryShort": "Write a little more.",
+      "contactShort": "Write a contact person.",
+      "badEmail": "That email doesn't look valid.",
+      "phoneFormat": "Write a valid phone number.",
+      "badUrl": "A link isn't valid (it must start with https://).",
+      "declareExcluded": "You must confirm your activity isn't on the excluded list.",
+      "acceptRules": "You must accept the Club rules.",
+      "titleShort": "Write a title (at least 3 letters).",
+      "pickKind": "Choose the type of benefit.",
+      "badDates": "The end date is before the start date."
+    },
+    "demo": {
+      "title": "Test version",
+      "text": "There are no real accounts here. Choose which sample account to see the app with.",
+      "visitante": "No account (visitor)",
+      "go": "See the app like this",
+      "cuentas": {
+        "colaborador": "Supporting member",
+        "particular": "Individual member",
+        "empresa": "Business member",
+        "club": "AlVelAl Club business",
+        "pendiente": "Member pending verification",
+        "admin": "AlVelAdmin"
+      }
+    }
+  },
+  "carne": {
+    "title": "Membership card",
+    "name": "Name",
+    "type": "Member type",
+    "number": "Member number",
+    "validUntil": "Valid until {date}",
+    "qr": "QR code to check the card",
+    "help": "Show it at AlVelAl Club businesses to use your discount.",
+    "tipos": {
+      "colaborador": "Supporting member",
+      "particular": "Individual member",
+      "empresa": "Business member"
+    },
+    "checkTitle": "Check card",
+    "checkSubtitle": "AlVelAl members",
+    "valid": "Verified member",
+    "invalid": "Card not valid",
+    "invalidText": "This card doesn't belong to a verified AlVelAl member (or it has expired).",
+    "checkHelp": "If they're a verified member, apply the AlVelAl Club discount."
+  },
+  "mapaSitio": {
+    "helpParticular": "Choose what type of farm you have. It will appear on the territory map, in your municipality.",
+    "helpEmpresa": "Choose the tile that represents you. It will appear on the territory map, in your municipality.",
+    "choose": "Choose an option",
+    "soon": "Coming soon to the map: we save it and will draw it very soon.",
+    "saved": "Saved!",
+    "error": "It couldn't be saved.",
+    "save": "Save",
+    "opciones": {
+      "cereal": "Cereal",
+      "olivar": "Olive grove",
+      "almendral": "Almond grove",
+      "ganadera": "Livestock",
+      "mixta": "Mixed",
+      "tienda": "Shop",
+      "nave": "Warehouse or workshop",
+      "alojamiento": "Rural accommodation",
+      "obrador": "Food workshop"
+    }
+  },
+  "club": {
+    "kinds": {
+      "porcentaje": "Percentage off",
+      "dos_por_uno": "2 for 1",
+      "regalo": "Gift",
+      "precio_socio": "Member price",
+      "envio_gratis": "Free shipping",
+      "experiencia": "Experience or visit",
+      "otra": "Other benefit"
+    },
+    "mine": {
+      "title": "AlVelAl Club",
+      "badge": "AlVelAl Club business",
+      "memberText": "Your business is part of the AlVelAl Club. Members see your discounts in the voucher book.",
+      "viewFicha": "See my Club page",
+      "editProfile": "Edit the Club profile",
+      "discounts": "Your discounts",
+      "noDiscounts": "You have no discounts yet. Create the first one.",
+      "new": "+ Create a discount",
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "remove": "Remove",
+      "paused": "Paused",
+      "example": "(example)",
+      "note": "Team note: {note}",
+      "status": {
+        "pendiente": "Pending review",
+        "publicado": "Published",
+        "rechazado": "Not published"
+      },
+      "appPending": "You've asked for {name} to join the AlVelAl Club. The team is reviewing it.",
+      "withdraw": "Withdraw the application",
+      "appRejected": "The team hasn't approved your application.",
+      "invite": "If your business is in the territory, it can join the AlVelAl Club and offer discounts to members.",
+      "request": "Apply to join the AlVelAl Club"
+    },
+    "form": {
+      "title": "Discount title",
+      "titlePlaceholder": "E.g. 10% off olive oil",
+      "kind": "Type of benefit",
+      "value": "Value (optional)",
+      "valuePlaceholder": "E.g. 10%, 2×1, €15",
+      "conditions": "Conditions (optional)",
+      "conditionsPlaceholder": "E.g. Minimum purchase €20. Not combinable.",
+      "from": "From (optional)",
+      "until": "Until (optional)",
+      "redeem": "How to redeem",
+      "redeemDefault": "Showing the AlVelAl membership card",
+      "reviewNote": "The AlVelAl team reviews every new or changed discount before publishing it.",
+      "create": "Send for review",
+      "saveChanges": "Save changes",
+      "sentReview": "Sent! The team will review it before publishing.",
+      "saved": "Saved!"
+    },
+    "perfil": {
+      "summary": "Summary (one sentence)",
+      "description": "Description",
+      "category": "Activity",
+      "municipality": "Municipality",
+      "web": "Website",
+      "email": "Contact email",
+      "phone": "Phone",
+      "social": "Social media",
+      "photos": "Logo and photos (up to {max})",
+      "logo": "Logo",
+      "removePhoto": "Remove",
+      "photosHelp": "The first one is the logo.",
+      "saved": "Saved!",
+      "save": "Save the profile"
+    },
+    "subtitle": "Member discounts at local businesses",
+    "intro": "AlVelAl Club businesses offer benefits to members. Pick a voucher and show your membership card to use it.",
+    "haveCard": "Your membership card is in My space",
+    "lockAction": "Use the discounts",
+    "eco": "Regenerative",
+    "example": "Example",
+    "exampleNote": "This is a sample discount: it will be replaced by the real one when the business publishes it.",
+    "until": "Until {date}",
+    "noEnd": "No end date",
+    "back": "All of the AlVelAl Club",
+    "filters": {
+      "cat": "Category",
+      "comarca": "District",
+      "muni": "Municipality",
+      "tipo": "Type of benefit",
+      "all": "All",
+      "allF": "All",
+      "eco": "Only regenerative businesses",
+      "apply": "Search",
+      "clear": "Clear filters",
+      "title": "Filter vouchers",
+      "active": "filtered"
+    },
+    "count": "{count, plural, =0 {No vouchers} one {# voucher} other {# vouchers}}",
+    "none": "There are no Club discounts yet.",
+    "noneFiltered": "No vouchers match those filters.",
+    "joinTitle": "Do you run a business in the territory?",
+    "joinText": "If you're a business member, your business can join the AlVelAl Club and offer discounts to members. The team reviews each application.",
+    "joinButton": "Apply to join the AlVelAl Club",
+    "ficha": {
+      "discounts": "Their member discounts",
+      "noDiscounts": "No published discounts right now."
+    },
+    "vale": {
+      "kind": "Benefit:",
+      "conditions": "Conditions:",
+      "validity": "Valid:",
+      "fromTo": "from {from} to {to}",
+      "from": "from {date}",
+      "redeem": "How to redeem:",
+      "seeCompany": "See {name}'s page",
+      "use": "Use discount",
+      "useHelp": "Show this screen at the business: they check the QR to confirm you're a member."
+    },
+    "apply": {
+      "subtitle": "For business members",
+      "intro": "Tell us about your business and the first benefit you'd offer members. The AlVelAl team reviews each application.",
+      "already": "Your business is already part of the AlVelAl Club.",
+      "manage": "Manage it in My space",
+      "company": "Your business",
+      "tradeName": "Trade name",
+      "legalName": "Legal name (optional)",
+      "cif": "Tax ID (optional)",
+      "category": "Activity or category",
+      "pickCategory": "Choose your activity",
+      "allowed": "Activities",
+      "excludedGroup": "Activities excluded from the Club",
+      "excludedWarning": "That activity is excluded from the AlVelAl Club, so the application can't be sent.",
+      "municipality": "Municipality",
+      "address": "Address (optional)",
+      "web": "Website (optional)",
+      "social": "Social media (optional)",
+      "contact": "Contact",
+      "contactName": "Contact person",
+      "phone": "Phone (optional)",
+      "email": "Email",
+      "benefits": "Benefits for members",
+      "benefitKinds": "What kind of benefits would you offer?",
+      "firstBenefit": "Tell us about the first benefit",
+      "firstBenefitPlaceholder": "E.g. 10% off all products when showing the membership card.",
+      "eco": "Do you have the regenerative certification?",
+      "ecoOpts": {
+        "si": "Yes",
+        "no": "No",
+        "en_proceso": "In progress"
+      },
+      "excludedTitle": "These can't join the Club:",
+      "declare": "I declare my activity is not on the list of excluded activities.",
+      "rules": "I accept the AlVelAl Club rules.",
+      "mockNote": "Provisional form: fields may change.",
+      "send": "Send application",
+      "sentTitle": "Application sent!",
+      "sentText": "The AlVelAl team will review it and notify you in the bell. You can follow it in My space."
+    },
+    "admin": {
+      "intro": "The AlVelAl Club: business applications to join, new or changed discounts to review, member businesses and the list of excluded activities.",
+      "appsTitle": "Applications to join ({count})",
+      "noApps": "No pending applications.",
+      "kinds": "Benefits:",
+      "firstBenefit": "First benefit:",
+      "eco": "Regenerative certification:",
+      "ecoOpts": {
+        "si": "Yes",
+        "no": "No",
+        "en_proceso": "In progress"
+      },
+      "approve": "Approve: joins the Club",
+      "discountsTitle": "Discounts to review ({count})",
+      "noDiscounts": "No pending discounts.",
+      "redeem": "How to redeem:",
+      "publish": "Publish",
+      "membersTitle": "Businesses ({count})",
+      "exclusionsTitle": "Activities excluded from the Club",
+      "exclusionsHelp": "Anyone choosing one of these activities can't send the application.",
+      "exclusion": "Excluded activity",
+      "save": "Save",
+      "newExclusion": "Add excluded activity…",
+      "add": "Add"
+    }
+  },
+  "guest": {
+    "name": "Your name",
+    "email": "Your email",
+    "phone": "Your phone (optional)"
+  },
+  "requisitos": {
+    "destinatarios": {
+      "particulares": "Individuals only",
+      "empresas": "Businesses only",
+      "ambos": "Individuals and businesses"
+    },
+    "r": {
+      "solo_vegetal": "Plant production only",
+      "solo_animal": "Animal production only",
+      "solo_aromaticas": "Aromatic plants only",
+      "solo_turismo": "Tourism only",
+      "solo_eco_regenerativa": "Certified regenerative only",
+      "solo_ecologico": "Certified organic products only"
+    }
+  },
+  "apply": {
+    "openCall": "Apply for this call",
+    "openFeria": "Request a place",
+    "declare": "I meet: {req}",
+    "message": "Message for the team (optional)",
+    "messagePlaceholder": "Tell us what you'd bring or why you're interested.",
+    "send": "Send request",
+    "sent": "Request sent! You'll see how it's going in My space.",
+    "already": "You've already applied:",
+    "status": {
+      "pendiente": "Pending",
+      "aceptada": "Accepted",
+      "rechazada": "Rejected"
+    },
+    "errors": {
+      "notLoggedIn": "Sign in with your member account.",
+      "closed": "The deadline has passed.",
+      "needsEco": "The regenerative certification is required.",
+      "membersOnly": "It's not for your member type.",
+      "declareAll": "Tick all the requirement boxes.",
+      "alreadyApplied": "You've already applied.",
+      "blocked": "Your account is blocked.",
+      "saveFailed": "It couldn't be sent. Please try again.",
+      "dailyLimit": "You've sent many requests today. Try tomorrow."
+    }
+  },
+  "ferias": {
+    "tabsLabel": "Fairs by status",
+    "tabs": {
+      "abierta": "Open",
+      "proximamente": "Coming soon",
+      "pasada": "Past"
+    },
+    "states": {
+      "abierta": "Open",
+      "proximamente": "Coming soon",
+      "pasada": "Past"
+    },
+    "none": {
+      "abierta": "No fairs are open for applications right now.",
+      "proximamente": "No fairs announced yet.",
+      "pasada": "No past fairs yet."
+    },
+    "example": "Example",
+    "place": "Place:",
+    "dates": "Dates:",
+    "deadline": "Deadline to request a place:",
+    "seats": "Places:",
+    "tbc": "To be confirmed",
+    "offer": "What AlVelAl offers:",
+    "official": "Official fair website",
+    "admin": {
+      "intro": "The trade fairs AlVelAl attends. The status (open, coming soon, past) comes from the application and fair dates; you can set it manually.",
+      "new": "+ New fair",
+      "edit": "Edit",
+      "delete": "Delete fair",
+      "manual": "manual",
+      "hidden": "Hidden",
+      "requests": "Place requests ({count})",
+      "noRequests": "No one has requested a place yet.",
+      "name": "Name",
+      "place": "Place",
+      "tbc": "To be confirmed",
+      "startsOn": "Starts",
+      "endsOn": "Ends",
+      "applyFrom": "Apply from",
+      "applyUntil": "Apply until",
+      "seats": "Places",
+      "url": "Official website",
+      "description": "Description",
+      "offer": "What AlVelAl offers",
+      "destinatarios": "Who is it for?",
+      "requisitos": "Requirements",
+      "state": "Status",
+      "stateAuto": "Automatic (by dates)",
+      "published": "Published (members can see it)",
+      "saved": "Saved!",
+      "save": "Save",
+      "create": "Create fair"
     }
   }
 }

@@ -36,6 +36,9 @@
 html {
   -webkit-tap-highlight-color: transparent;
 }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 
 body {
   color: var(--color-tinta);
@@ -321,4 +324,28 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .mapa-ui .resalte-hito::before { animation: none; }
   .mapa-ui .resalte-linea { animation: none; }
+}
+
+/* Barra de abajo: el crema de siempre con un tramado pixel art muy suave (2–3 cremas casi iguales) */
+.barra-abajo {
+  background: #f8f1e2 url("/art/textura-barra.png") repeat;
+  background-size: 96px 96px;
+}
+
+/* Vales del Club AlVelAl: papel con borde pixel, troquel de agujeros y, si es ecorregenerativa, brillo verde */
+.vale {
+  background: var(--color-papel) url("/art/textura-papel.png");
+  border: 2px solid var(--color-linea);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 0 rgb(122 86 52 / 0.3);
+}
+.vale-troquel {
+  background:
+    radial-gradient(circle at 50% 6px, var(--color-crema) 3px, transparent 3.5px) 0 0 / 10px 12px repeat-y,
+    linear-gradient(90deg, transparent 4px, var(--color-linea) 4px 6px, transparent 6px);
+  background-color: transparent;
+}
+.vale-eco {
+  border-color: #4f833b;
+  box-shadow: 0 3px 0 0 rgb(79 131 59 / 0.45), 0 0 0 3px rgb(123 191 90 / 0.45), 0 0 18px 2px rgb(123 191 90 / 0.55);
 }

@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { HomeButton } from "@/components/HomeButton";
 import type { MapAvatar, MapItem } from "@/lib/data-mapa";
 import { MAP_SAFE, MAP_TILES, conV } from "@/lib/mapa/projection";
 import { SpriteImg } from "./sprites";
@@ -544,7 +543,7 @@ export function MapaVivo({
     if (mobile) setPanel(null);
   };
 
-  // Desde la ficha de una empresa 4R («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
+  // Desde la ficha de una empresa del Club («Ver en el mapa»): /mapa?punto=<clave> abre ese punto
   const irA = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (irA.current === undefined) irA.current = new URLSearchParams(window.location.search).get("punto");
@@ -943,7 +942,6 @@ export function MapaVivo({
               style={{ background: GRUPO_COLOR.noticias, boxShadow: `0 0 0 2px ${INK}` }}>{news.length}</span>
           ) : null}
         </button>
-        <HomeButton variant="mapa" />
       </div>
 
       {/* Izquierda: zoom */}

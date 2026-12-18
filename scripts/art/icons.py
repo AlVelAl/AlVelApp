@@ -390,6 +390,65 @@ def icon_vacio():
     return canvas()
 
 
+def icon_club():
+    """Vale de descuento troquelado (talonario del Club AlVelAl)."""
+    img = canvas()
+    shadow(img, 12, 21.5, 10, 1.4)
+    xs, ys = grid()
+    body = poly([(1.5, 7.5), (22, 3.5), (22.5, 16.5), (2, 20.5)])
+    body &= ~ellipse(1.8, 14, 2, 2) & ~ellipse(22.3, 10, 2, 2)
+    stub = body & (xs < 8.5 - (ys - 12) * 0.2)
+    paint(img, body & ~stub, CREAM, lift=0.15)
+    paint(img, stub, ORANGE, lift=0.05)
+    # troquel: puntos entre la matriz y el vale
+    for y in range(6, 20, 2):
+        x = int(8.5 - (y - 12) * 0.2)
+        if body[y, x]:
+            img[y, x, :3] = hex2rgb("#7C6A50")
+    # estrella en la matriz
+    for (y, x) in [(11, 5), (12, 4), (12, 5), (12, 6), (13, 5)]:
+        img[y, x, :3] = hex2rgb("#FFF3D6")
+    # signo de porcentaje grande
+    ball(img, 12.5, 8.8, 2, TERRA, outline=False)
+    ball(img, 18, 14.2, 2, TERRA, outline=False)
+    for i in range(8):
+        x, y = 18 - i, 7 + i * 1.0
+        for dx in (0, 1):
+            img[int(y), x + dx, :3] = hex2rgb("#93391F"); img[int(y), x + dx, 3] = 255
+    return img
+
+
+def icon_ferias():
+    """Estand de feria con toldo de rayas y banderines."""
+    img = canvas()
+    shadow(img, 12, 22, 10, 1.4)
+    xs, ys = grid()
+    # banderines
+    for i, cx in enumerate((4, 8, 12, 16, 20)):
+        tri = poly([(cx - 1.8, 2), (cx + 1.8, 2), (cx, 5)])
+        paint(img, tri, [RED, GOLD, SKYG, LIME, RED][i], outline=False, flat=True)
+    img[1, 2:22, :3] = hex2rgb("#6E4A2C"); img[1, 2:22, 3] = 255
+    # mostrador
+    paint(img, rect(4, 13, 20, 21), WOOD)
+    paint(img, rect(3, 12, 21, 14), BOX, outline=False)
+    # postes
+    paint(img, rect(4, 9, 5.5, 13), STEEL, outline=False)
+    paint(img, rect(18.5, 9, 20, 13), STEEL, outline=False)
+    # toldo de rayas
+    awning = poly([(2, 10), (22, 10), (20.5, 6), (3.5, 6)])
+    stripes = ((xs.astype(int) // 3) % 2 == 0)
+    paint(img, awning & stripes, RED, outline=False)
+    paint(img, awning & ~stripes, CREAM, outline=False)
+    for x in range(2, 22):
+        if (x // 3) % 2 == 0:
+            img[10, x, :3] = hex2rgb("#A1342A"); img[10, x, 3] = 255
+    # productos en el mostrador
+    ball(img, 8, 11.3, 1.4, ORANGE, outline=False)
+    ball(img, 12, 11.3, 1.4, LIME, outline=False)
+    ball(img, 16, 11.3, 1.4, GOLD, outline=False)
+    return img
+
+
 def sphere(palette, icon, n=38):
     """Burbuja del inicio con su icono dentro."""
     base, light, shade = palette
@@ -444,15 +503,22 @@ SECTIONS = {
     "agricultura-regenerativa": (("#C9B27A", "#EFE3C2", "#9C8450"), icon_agricultura_regenerativa),
     "certificacion": (("#D7E3B5", "#F3F7E6", "#A9BC7E"), icon_certificacion),
     "ciar": (("#D9A98C", "#F1D9C9", "#B07A5C"), icon_ciar),
+    "club": (("#E59A72", "#F5C9B0", "#BF6E46"), icon_club),
+    "ferias": (("#E8A0B4", "#F7D4DE", "#C06A84"), icon_ferias),
 }
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
 
 if __name__ == "__main__":
     out = sys.argv[1]
+    solo = set(sys.argv[2:])  # opcional: solo estas (p. ej. «club ferias»)
     for name, (pal, fn) in SECTIONS.items():
+        if solo and name not in solo:
+            continue
         ic = fn()
         save(ic, f"{out}/icono-{name}.png")
         save(sphere(pal, ic), f"{out}/burbuja-{name}.png")
     for name, fn in CATEGORIES.items():
+        if solo:
+            break
         save(fn(), f"{out}/icono-{name}.png")
     print("ok")

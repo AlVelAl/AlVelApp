@@ -8,6 +8,7 @@ import { CATEGORY_STYLE, DEFAULT_STYLE, TYPE_STYLE } from "@/components/tablon/s
 import { getCategories, getListing, getListingPhone, getMunicipalities, getSessionUser } from "@/lib/data";
 import { ContactForm } from "@/components/tablon/ContactForm";
 import { ReportForm } from "@/components/tablon/ReportForm";
+import { puede } from "@/lib/permisos";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getCompanyByProfile } from "@/lib/data-fase3";
 import { categoryName, formatDate, municipalityName, subcategoryName, timeAgo } from "@/lib/format";
@@ -36,10 +37,11 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const muni = municipalityName(municipalities, l.municipality_id);
   const waText = encodeURIComponent(t("detail.whatsappText", { title: l.title }));
   const isMine = user?.id === l.author_id;
-  const phone = user || !isSupabaseConfigured ? await getListingPhone(l.id) : null;
+  // El teléfono que el anunciante decide enseñar lo ve cualquiera, también sin cuenta.
+  const phone = await getListingPhone(l.id);
   const tel = phone?.phone.replace(/[^0-9+]/g, "") ?? "";
   const telIntl = tel.startsWith("+") ? tel.slice(1) : tel.length === 9 ? `34${tel}` : tel;
-  // Puente con Empresas 4R: si quien publica tiene ficha de empresa, se enlaza.
+  // Puente con el Club AlVelAl: si quien publica tiene ficha de empresa, se enlaza.
   const company = l.author ? await getCompanyByProfile(l.author_id) : null;
 
   return (
@@ -124,7 +126,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               <span className="text-[13px] text-gris">{t(`detail.kind.${l.author.kind}`)}</span>
               <Badges badges={l.badges} />
               {company ? (
-                <Link href={`/productos/${company.id}`} className="flex items-center gap-1.5 self-start text-[14px] font-bold text-oliva underline underline-offset-4">
+                <Link href={`/club/${company.id}`} className="flex items-center gap-1.5 self-start text-[14px] font-bold text-oliva underline underline-offset-4">
                   <PixelIcon name="star" px={1.5} color="#3E5C2F" />
                   {t("detail.companyLink")}
                 </Link>
@@ -151,15 +153,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           <section className="flex flex-col gap-3">
             {!isSupabaseConfigured ? (
               <p className="text-center text-[14px] text-gris">{t("detail.demoContact")}</p>
-            ) : user ? (
-              <ContactForm listingId={l.id} myEmail={user.email ?? ""} />
             ) : (
-              <Link
-                href={`/entrar?next=/tablon/${l.id}`}
-                className="pixel-box flex h-14 items-center justify-center gap-2 bg-oliva text-center font-bold text-[15px] text-crema"
-              >
-                {t("detail.loginToContact")}
-              </Link>
+              <ContactForm listingId={l.id} myEmail={user?.email ?? null} />
             )}
 
             {phone ? (
@@ -181,7 +176,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               </div>
             ) : null}
 
-            {user && isSupabaseConfigured ? <ReportForm listingId={l.id} /> : null}
+            {puede(user?.profile ?? null, "denunciar_anuncio") && isSupabaseConfigured ? <ReportForm listingId={l.id} /> : null}
           </section>
         )}
       </main>

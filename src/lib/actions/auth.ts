@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { emailConfigured, emailLayout, escapeHtml, sendEmail, siteUrl } from "@/lib/email";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -48,7 +49,10 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   if (fd.get("privacy") !== "on") return { error: "privacyRequired" };
   const publicName = String(fd.get("public_name") ?? "").trim();
   const municipality = String(fd.get("municipality_id") ?? "");
-  const kind = fd.get("kind") === "entidad" ? "entidad" : "persona";
+  // Crear una cuenta es hacerse socio: hay que elegir el tipo de socio.
+  const socioTipo = String(fd.get("socio_tipo") ?? "");
+  if (!["colaborador", "particular", "empresa"].includes(socioTipo)) return { error: "pickSocioTipo" };
+  const kind = socioTipo === "empresa" ? "entidad" : "persona";
   if (publicName.length < 2) return { error: "nameRequired" };
   if (!municipality) return { error: "municipalityRequired" };
 
@@ -57,7 +61,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     password: String(fd.get("password") ?? ""),
     options: {
       emailRedirectTo: `${await origin()}/auth/callback?next=/mi-espacio`,
-      data: { public_name: publicName, kind, municipality_id: municipality, age_confirmed: true, privacy_accepted: true },
+      data: { public_name: publicName, kind, socio_tipo: socioTipo, municipality_id: municipality, age_confirmed: true, privacy_accepted: true },
     },
   });
   if (error) {
@@ -65,8 +69,34 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     if (/registered|exists/i.test(error.message)) return { error: "alreadyRegistered" };
     return { error: "signUpFailed" };
   }
+  // La petición de alta le llega al equipo (además del aviso en su campanita).
+  try {
+    const { data: s } = await sb.from("app_settings").select("contact_email").eq("id", 1).maybeSingle();
+    if (s?.contact_email && emailConfigured()) {
+      const url = `${siteUrl()}/admin?estado=pendiente`;
+      await sendEmail({
+        to: s.contact_email,
+        subject: `Nueva solicitud de socio (${socioTipo}): ${publicName}`,
+        text: `${publicName} se ha dado de alta como socio ${socioTipo} y está pendiente de verificar.\n\n${url}`,
+        html: emailLayout(`Nueva solicitud de socio: ${socioTipo}`, `<p><b>${escapeHtml(publicName)}</b> se ha dado de alta como socio <b>${socioTipo}</b> y está pendiente de verificar.</p>`, { label: "Abrir la lista de socios", url }),
+      });
+    }
+  } catch {
+    // sin correo: el equipo lo ve en el panel
+  }
   if (!data.session) return { ok: "checkEmail" };
   redirect({ href: "/mi-espacio", locale: await getLocale() });
+}
+
+/** Solo en la versión sin base de datos: elegir con qué cuenta de prueba se ve la app. */
+export async function setDemoAccount(fd: FormData) {
+  if (await createClient()) return;
+  const { cookies } = await import("next/headers");
+  const v = String(fd.get("cuenta") ?? "");
+  const jar = await cookies();
+  if (v) jar.set("alvelapp-demo", v, { path: "/" });
+  else jar.delete("alvelapp-demo");
+  redirect({ href: String(fd.get("next") ?? "/") || "/", locale: await getLocale() });
 }
 
 export async function signOut() {

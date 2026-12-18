@@ -7,9 +7,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { demoMunicipalities } from "../src/lib/demo/municipalities";
 import { demoCategories } from "../src/lib/demo/categories";
-import { buildDemoListings, DEMO_EXPIRING_ID, DEMO_REPORTS } from "../src/lib/demo/listings";
+import { buildDemoListings } from "../src/lib/demo/listings";
 import { demoSettings } from "../src/lib/data-defaults";
-import { demoCallSetos, demoCallsExtra, demoCompanies, demoMachines, demoProjects } from "../src/lib/demo/fase3";
+import { demoCompanies, demoMachines, demoProjects } from "../src/lib/demo/fase3";
 
 const q = (v: string | null | undefined) => (v == null ? "null" : `'${v.replace(/'/g, "''")}'`);
 const arr = (a: string[]) => `array[${a.map(q).join(",")}]::text[]`;
@@ -65,14 +65,6 @@ for (const l of listings) {
   }
 }
 
-out.push("", "-- Fase 2: un anuncio a punto de caducar y un par de denuncias para enseñar el panel");
-const soon = listings.find((l) => l.id === DEMO_EXPIRING_ID)!;
-out.push(`update listings set expires_at = now() + interval '3 days' where id = '${uuid(soon.id)}';`);
-for (const r of DEMO_REPORTS) {
-  out.push(
-    `insert into reports (listing_id, reporter_id, reason, comment) values ('${uuid(r.listing)}', '${uuid(r.reporter)}', ${q(r.reason)}, ${q(r.comment)}) on conflict (listing_id, reporter_id) do nothing;`,
-  );
-}
 out.push("", "-- Los datos de ejemplo no cuentan como actividad del equipo.", "delete from activity_log where actor_id is null;", "", "commit;", "");
 writeFileSync("supabase/seed.sql", out.join("\n"));
 
@@ -88,6 +80,7 @@ const m7 = readFileSync("supabase/migrations/0007_fase3.sql", "utf8");
 const m8 = readFileSync("supabase/migrations/0008_calendario_maquinaria.sql", "utf8");
 const m9 = readFileSync("supabase/migrations/0009_mapa.sql", "utf8");
 const m10 = readFileSync("supabase/migrations/0010_servicios_diciembre.sql", "utf8");
+const m12 = readFileSync("supabase/migrations/0012_socios_club.sql", "utf8");
 // Puntos de ejemplo del mapa (los genera scripts/art/mapa_puntos.py)
 const seedMapa = readFileSync("supabase/seed-mapa.sql", "utf8") + "\ndelete from activity_log where actor_id is null and table_name in ('map_points', 'map_goals');";
 
@@ -112,13 +105,7 @@ const f3 = [
     (c) => `    insert into companies (name, summary, description, products, product_types, municipality_id, certifications, web_url, shop_url, email, phone, profile_id, status) values (${q(c.name)}, ${q(c.summary)}, ${q(c.description)}, ${q(c.products)}, ${arr(c.product_types)}, (select id from municipalities where id = ${q(c.municipality_id)}), ${arr(c.certifications)}, ${q(c.web_url)}, ${q(c.shop_url)}, ${q(c.email)}, ${q(c.phone)}, ${c.demoAuthor ? `(select id from profiles where id = '${uuid(c.demoAuthor)}')` : "null"}, 'publicada');`,
   ),
   "  end if;",
-  "  -- Convocatorias de ejemplo con fecha de cierre (sin mandar avisos a nadie).",
-  `  update announcements set closes_at = current_date + ${demoCallSetos.closesInDays}, audience = ${q(demoCallSetos.audience)} where title = ${q(demoCallSetos.title)} and closes_at is null;`,
-  `  if not exists (select 1 from announcements where title = ${q(demoCallsExtra.title)}) then`,
-  "    alter table announcements disable trigger notify_announcement;",
-  `    insert into announcements (title, body, url, kind, featured, closes_at, audience) values (${q(demoCallsExtra.title)}, ${q(demoCallsExtra.body)}, '/servicios/convocatorias', 'convocatoria', true, current_date + ${demoCallsExtra.closesInDays}, ${q(demoCallsExtra.audience)});`,
-  "    alter table announcements enable trigger notify_announcement;",
-  "  end if;",
+  "  -- (Las convocatorias de ejemplo las mete la migración 0012.)",
   "end $$;",
   "-- Los datos de ejemplo no cuentan como actividad del equipo.",
   "delete from activity_log where actor_id is null and table_name in ('machines', 'projects', 'companies');",
@@ -172,5 +159,9 @@ writeFileSync(
 writeFileSync(
   "supabase/pegar-servicios-diciembre.sql",
   [header("los cambios de Servicios del 15-12 (0010): convocatoria Fondo Semilla y esparcidora en vez de tractores. Para el proyecto que ya tiene la 0009"), m10].join(sep),
+);
+writeFileSync(
+  "supabase/pegar-socios-club.sql",
+  [header("los socios (tipos y permisos), el Club AlVelAl, la Asistencia a ferias y el contacto sin cuenta (0012). Para el proyecto que ya tiene la 0011 (maquinaria)"), m12].join(sep),
 );
 console.log(`seed.sql: ${demoMunicipalities.length} municipios, ${listings.length} anuncios, ${authors.size} autores`);

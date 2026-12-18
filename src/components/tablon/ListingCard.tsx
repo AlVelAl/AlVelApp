@@ -15,7 +15,7 @@ export async function ListingCard({
   listing: Listing;
   categories: Category[];
   municipalities: Municipality[];
-  /** Empresa homologada o certificada, dentro de su categoría. */
+  /** Empresa certificada, dentro de su categoría. */
   featured?: boolean;
 }) {
   const locale = await getLocale();

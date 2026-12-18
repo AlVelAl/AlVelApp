@@ -12,22 +12,40 @@ export function fase3NotificationText(
   t: T,
   locale: string,
 ): { title: string; body: string | null } | null {
-  const d = n.data ?? {};
+  const d = (n.data ?? {}) as Record<string, string | boolean | undefined> & { staff?: boolean; guest?: boolean };
+  const v = (k: string) => (typeof d[k] === "string" ? (d[k] as string) : "");
   switch (n.kind) {
     case "solicitud": {
-      const service = t(`solicitud.services.${d.service ?? "asesoramiento"}`);
-      const status = t(`solicitud.status.${d.status ?? "en_marcha"}`);
-      return { title: t("solicitud.title", { service, status }), body: d.reply || t("solicitud.body") };
+      const service = t(`solicitud.services.${v("service") || "asesoramiento"}`);
+      if (d.staff) {
+        // Aviso para el equipo: ha llegado una solicitud nueva (con o sin cuenta).
+        return { title: t("solicitud.staffTitle", { service, name: v("name") }), body: t(d.guest ? "solicitud.staffGuest" : "solicitud.staffBody") };
+      }
+      const status = t(`solicitud.status.${v("status") || "en_marcha"}`);
+      return { title: t("solicitud.title", { service, status }), body: v("reply") || t("solicitud.body") };
     }
     case "convocatoria":
       return {
-        title: t("convocatoria.title", { title: d.title ?? "" }),
-        body: d.closes_at ? t("convocatoria.body", { date: formatDate(`${d.closes_at}T12:00:00`, locale) }) : null,
+        title: t("convocatoria.title", { title: v("title") }),
+        body: v("closes_at") ? t("convocatoria.body", { date: formatDate(`${v("closes_at")}T12:00:00`, locale) }) : null,
       };
     case "empresa":
-      return d.status === "publicada"
-        ? { title: t("empresa.published", { name: d.name ?? "" }), body: d.note || t("empresa.publishedBody") }
-        : { title: t("empresa.rejected", { name: d.name ?? "" }), body: d.note || t("empresa.rejectedBody") };
+      return v("status") === "publicada"
+        ? { title: t("empresa.published", { name: v("name") }), body: v("note") || t("empresa.publishedBody") }
+        : { title: t("empresa.rejected", { name: v("name") }), body: v("note") || t("empresa.rejectedBody") };
+    case "club": {
+      const what = v("what") || "solicitud";
+      if (d.staff) return { title: t(`club.staff.${what}`, { name: v("name") }), body: t("club.staffBody") };
+      const status = v("status");
+      const ok = status === "aprobada" || status === "publicado";
+      return {
+        title: t(`club.${what}.${ok ? "ok" : "no"}`, { name: v("name") }),
+        body: v("note") || t(`club.${what}.${ok ? "okBody" : "noBody"}`),
+      };
+    }
+    case "socio":
+      if (d.staff) return { title: t("socio.staffTitle", { name: v("name") }), body: t("socio.staffBody", { tipo: v("tipo") }) };
+      return { title: t("socio.title"), body: t("socio.body") };
     default:
       return null;
   }

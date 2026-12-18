@@ -11,6 +11,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000003b2', 'f3-otra@alvelapp.invalid', '{"public_name":"Otra F3"}'),
   ('00000000-0000-0000-0000-0000000003c3', 'f3-equipo@alvelapp.invalid', '{"public_name":"Equipo F3"}'),
   ('00000000-0000-0000-0000-0000000003e5', 'f3-bloqueada@alvelapp.invalid', '{"public_name":"Bloqueada F3"}');
+-- Desde la 0012 solo los socios tienen cuenta: las personas de prueba son socias particulares verificadas.
+update profiles set member_status = 'verificado', socio_tipo = 'particular' where id::text like '00000000-0000-0000-0000-%';
 update profiles set role = 'equipo' where id = '00000000-0000-0000-0000-0000000003c3';
 update profiles set blocked_at = now() where id = '00000000-0000-0000-0000-0000000003e5';
 insert into projects (id, title, summary, published) values
@@ -82,18 +84,16 @@ do $$ begin
   insert into resultados values ('Usuaria: NO puede subir fotos de proyectos', false);
 exception when others then insert into resultados values ('Usuaria: NO puede subir fotos de proyectos', true); end $$;
 
--- Pide su ficha de empresa: queda pendiente y sin sellos aunque intente ponérselos.
-insert into companies (id, name, summary, status, certifications, requested_by, profile_id) values
-  (900003, 'Mi empresa', 'Una empresa que pide aparecer', 'pendiente', array['eco_regenerativa'], '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003a1');
-insert into resultados select 'Usuaria: puede pedir su ficha, sin sellos', (select status = 'pendiente' and certifications = '{}' from companies where id = 900003);
+-- Desde la 0012 las fichas no se piden aquí (ahora se pide entrar en el Club AlVelAl):
+-- nadie que no sea del equipo puede crear una ficha.
 do $$ begin
-  insert into companies (name, summary, status, requested_by, profile_id) values ('Me publico sola', 'Intento publicar directamente', 'publicada', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003a1');
-  insert into resultados values ('Usuaria: NO puede publicarse sola', false);
-exception when others then insert into resultados values ('Usuaria: NO puede publicarse sola', true); end $$;
-do $$ begin
-  insert into companies (name, summary, requested_by, profile_id) values ('Para otra cuenta', 'A nombre de otra cuenta', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003b2');
-  insert into resultados values ('Usuaria: NO puede pedir ficha para otra cuenta', false);
-exception when others then insert into resultados values ('Usuaria: NO puede pedir ficha para otra cuenta', true); end $$;
+  insert into companies (name, summary, status, requested_by, profile_id) values ('Me publico sola', 'Intento publicar directamente', 'pendiente', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003a1');
+  insert into resultados values ('Usuaria: NO puede crear fichas de empresa', false);
+exception when others then insert into resultados values ('Usuaria: NO puede crear fichas de empresa', true); end $$;
+reset role;
+insert into companies (id, name, summary, status, requested_by, profile_id) values
+  (900003, 'Mi empresa', 'Una empresa que pide aparecer', 'pendiente', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003a1');
+select pg_temp.como('00000000-0000-0000-0000-0000000003a1');
 update companies set status = 'publicada' where id = 900003;
 insert into resultados select 'Usuaria: NO puede aprobar su propia ficha', (select status = 'pendiente' from companies where id = 900003);
 

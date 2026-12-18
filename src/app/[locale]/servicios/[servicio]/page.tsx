@@ -12,6 +12,12 @@ import { ADVICE_ART, ADVICE_TOPICS, REQUESTABLE_SERVICES, type AdviceTopic, type
 import { RequestForm } from "@/components/fase3/RequestForm";
 import { CallCard, daysLeft } from "@/components/fase3/CallCard";
 import { setNotifyCalls } from "@/lib/actions/fase3";
+import { Candado } from "@/components/Candado";
+import { FairCard } from "@/components/fase3/FairCard";
+import { getFairs, getMyApplications, getViewer } from "@/lib/data-club";
+import { fairState } from "@/lib/fair-state";
+import { permiso } from "@/lib/permisos";
+import { FAIR_STATES, type FairState } from "@/lib/types";
 
 export async function generateMetadata({
   params,
@@ -44,10 +50,10 @@ export default async function ServicioPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; servicio: string }>;
-  searchParams: Promise<{ tema?: string }>;
+  searchParams: Promise<{ tema?: string; tab?: string }>;
 }) {
   const { locale, servicio } = await params;
-  const { tema } = await searchParams;
+  const { tema, tab } = await searchParams;
   setRequestLocale(locale);
   const s = SERVICES.find((x) => x.id === servicio);
   if (!s) notFound();
@@ -70,6 +76,19 @@ export default async function ServicioPage({
     s.id === "maquinaria" ? getMachineBusy() : Promise.resolve([]),
   ]);
   const tc = await getTranslations("convocatorias");
+  const tfe = await getTranslations("ferias");
+  const conLista = s.id === "convocatorias" || s.id === "ferias";
+  const [viewer, myApps, fairs] = await Promise.all([
+    getViewer(),
+    conLista ? getMyApplications(user?.id) : Promise.resolve([]),
+    s.id === "ferias" ? getFairs() : Promise.resolve([]),
+  ]);
+  const fairTab: FairState = (FAIR_STATES as readonly string[]).includes(tab ?? "") ? (tab as FairState) : "abierta";
+  // Maquinaria y asesoramiento: solo para los socios que toca (candado para el resto).
+  const perm = s.id === "maquinaria" || s.id === "asesoramiento" ? permiso(viewer.perfil, s.id) : ({ ok: true } as const);
+  const lock = perm.ok ? null : <Candado motivo={perm.motivo} para={perm.para} accion={tr(`title.${s.id as RequestableService}`)} grande />;
+  // Certificación y CIAR: también sin cuenta.
+  const guestOk = s.id === "certificacion" || s.id === "ciar";
   const requestBlock = requestable ? (
     <section id="solicitar" className="flex scroll-mt-4 flex-col gap-3 border-t-[1.5px] border-linea pt-5">
       <h2 className="font-pixel text-[21px]">{tr(`title.${s.id as RequestableService}`)}</h2>
@@ -82,11 +101,14 @@ export default async function ServicioPage({
             busy={busy}
             loggedIn={Boolean(user?.profile)}
             blocked={Boolean(user?.profile?.blocked_at)}
+            lock={lock}
             municipalities={municipalities}
             defaultMunicipality={user?.profile?.municipality_id ?? null}
             defaultPhone={userSettings?.phone_default ?? null}
           />
         </>
+      ) : lock ? (
+        lock
       ) : user?.profile ? (
         user.profile.blocked_at ? (
           <p className="rounded-xl bg-tierra-suave p-3 text-[15px]">{tr("blocked")}</p>
@@ -100,14 +122,9 @@ export default async function ServicioPage({
             defaultTopic={(ADVICE_TOPICS as readonly string[]).includes(tema ?? "") ? (tema as AdviceTopic) : undefined}
           />
         )
-      ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-[16px]">{tr("guest")}</p>
-          <Link href={`/entrar?next=/servicios/${s.id}`} className="self-start rounded-xl bg-oliva px-4 py-2.5 font-bold text-crema">
-            {tr("signIn")}
-          </Link>
-        </div>
-      )}
+      ) : guestOk ? (
+        <RequestForm service={s.id as RequestableService} municipalities={municipalities} defaultMunicipality={null} defaultPhone={null} guest />
+      ) : null}
     </section>
   ) : null;
   const points = t.raw(`${s.id}.points`) as string[];
@@ -220,7 +237,14 @@ export default async function ServicioPage({
             {calls.length ? (
               sortCalls(calls).map((a) =>
                 a.closes_at || a.audience ? (
-                  <CallCard key={a.id} a={a} following={following.includes(a.id)} loggedIn={Boolean(user)} />
+                  <CallCard
+                    key={a.id}
+                    a={a}
+                    following={following.includes(a.id)}
+                    loggedIn={Boolean(user)}
+                    viewer={viewer}
+                    existing={myApps.find((r) => r.announcement_id === a.id)}
+                  />
                 ) : (
                   <AnnouncementCard key={a.id} a={a} />
                 ),
@@ -229,6 +253,31 @@ export default async function ServicioPage({
               <p className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel p-4 text-center text-gris">
                 {t("convocatorias.none")}
               </p>
+            )}
+          </section>
+        ) : null}
+
+        {s.id === "ferias" ? (
+          <section className="flex flex-col gap-3">
+            <nav aria-label={tfe("tabsLabel")} className="grid grid-cols-3 gap-2">
+              {FAIR_STATES.map((st) => (
+                <Link
+                  key={st}
+                  href={`/servicios/ferias?tab=${st}`}
+                  scroll={false}
+                  aria-current={fairTab === st ? "page" : undefined}
+                  className={`pixel-tab flex h-11 items-center justify-center px-2 text-center text-[15px] font-bold ${fairTab === st ? "pixel-tab-on" : ""}`}
+                >
+                  {tfe(`tabs.${st}`)} ({fairs.filter((f) => fairState(f) === st).length})
+                </Link>
+              ))}
+            </nav>
+            {fairs.filter((f) => fairState(f) === fairTab).length ? (
+              fairs
+                .filter((f) => fairState(f) === fairTab)
+                .map((f) => <FairCard key={f.id} f={f} viewer={viewer} existing={myApps.find((r) => r.fair_id === f.id)} />)
+            ) : (
+              <p className="rounded-xl border-[1.5px] border-dashed border-linea bg-papel p-4 text-center text-gris">{tfe(`none.${fairTab}`)}</p>
             )}
           </section>
         ) : null}
@@ -284,7 +333,7 @@ export default async function ServicioPage({
               {t("ciar.write")} · {t("ciar.email")}
             </a>
           </section>
-        ) : (
+        ) : s.id === "ferias" ? null : (
           <section className="flex flex-col gap-2 border-t-[1.5px] border-linea pt-5">
             <h2 className="font-pixel text-[19px]">{t(requestable ? "otherWayTitle" : "howTitle")}</h2>
             <p className="text-[16px]">{t(requestable ? "otherWayText" : s.id === "convocatorias" ? "callsHowText" : "howText")}</p>

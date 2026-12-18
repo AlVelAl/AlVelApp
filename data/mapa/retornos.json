@@ -128,7 +128,7 @@
         },
         {
           "id": "empresas_4r",
-          "nombre": "Empresas homologadas 4R",
+          "nombre": "Empresas del Club AlVelAl",
           "unidad": "empresas",
           "valor": 23,
           "hitos": [
@@ -245,7 +245,7 @@
         },
         {
           "id": "evaluaciones",
-          "nombre": "Evaluaciones 4R en fincas",
+          "nombre": "Evaluaciones de los 4 retornos en fincas",
           "unidad": "evaluaciones",
           "valor": 127,
           "hitos": [
