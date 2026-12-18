@@ -56,7 +56,7 @@ export default async function AvisosPage({ params }: { params: Promise<{ locale:
           body: d.expires_at ? t("kinds.caducidad.body", { date: formatDate(d.expires_at, lang) }) : null,
         };
       case "socio":
-        return { title: t("kinds.socio.title"), body: t("kinds.socio.body") };
+      case "club":
       case "solicitud":
       case "convocatoria":
       case "empresa":

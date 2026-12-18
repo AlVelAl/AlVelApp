@@ -685,7 +685,9 @@
       },
       "socio": {
         "title": "¡Ya eres socio de AlVelAl!",
-        "body": "El equipo ha confirmado tu alta. Tienes tu área de socio en Mi espacio."
+        "body": "El equipo ha confirmado tu cuota. Tienes tu carné de socio en Mi espacio.",
+        "staffTitle": "Nueva alta de socio: {name}",
+        "staffBody": "Se ha dado de alta como socio {tipo}. Confirma la cuota y verifica su cuenta."
       },
       "solicitud": {
         "title": "Tu solicitud de {service}: {status}",
@@ -694,23 +696,56 @@
           "asesoramiento": "asesoramiento",
           "maquinaria": "maquinaria",
           "certificacion": "certificación",
-          "ciar": "visita al CIAR"
+          "ciar": "visita al CIAR",
+          "convocatoria": "convocatoria",
+          "feria": "plaza en una feria"
         },
         "status": {
           "nueva": "recibida",
           "en_marcha": "en marcha",
-          "resuelta": "resuelta"
-        }
+          "resuelta": "resuelta",
+          "aceptada": "aceptada",
+          "rechazada": "no aceptada"
+        },
+        "staffTitle": "Nueva solicitud de {service}: {name}",
+        "staffBody": "Ábrela en la bandeja de solicitudes del panel.",
+        "staffGuest": "La ha enviado alguien sin cuenta (no socio). Respóndele por correo."
       },
       "convocatoria": {
         "title": "La convocatoria «{title}» cierra pronto",
         "body": "Último día para presentarse: {date}."
       },
       "empresa": {
-        "published": "¡«{name}» ya está en Empresas 4R!",
-        "publishedBody": "Tu ficha ya es visible en el directorio.",
-        "rejected": "«{name}» no se ha publicado en Empresas 4R",
+        "published": "¡«{name}» ya está en el Club AlVelAl!",
+        "publishedBody": "Tu ficha ya es visible en el Club.",
+        "rejected": "«{name}» no se ha publicado en el Club AlVelAl",
         "rejectedBody": "Escribe al equipo de AlVelAl si quieres saber más."
+      },
+      "club": {
+        "staff": {
+          "solicitud": "{name} pide entrar en el Club AlVelAl",
+          "descuento": "Descuento por revisar: «{name}»",
+          "cambio_socio": "{name} pide cambiar de tipo de socio"
+        },
+        "staffBody": "Revísalo en el panel.",
+        "solicitud": {
+          "ok": "¡«{name}» ya forma parte del Club AlVelAl!",
+          "okBody": "Ya puedes editar tu perfil del Club y crear descuentos en Mi espacio.",
+          "no": "«{name}» no ha entrado en el Club AlVelAl",
+          "noBody": "Escribe al equipo de AlVelAl si quieres saber más."
+        },
+        "descuento": {
+          "ok": "Tu descuento «{name}» ya está publicado",
+          "okBody": "Los socios ya lo ven en el talonario del Club.",
+          "no": "Tu descuento «{name}» no se ha publicado",
+          "noBody": "Mira la nota del equipo en Mi espacio."
+        },
+        "cambio_socio": {
+          "ok": "Ya eres socio {name}",
+          "okBody": "El equipo ha confirmado el pago de la diferencia.",
+          "no": "No se ha hecho tu cambio de tipo de socio",
+          "noBody": "Escribe al equipo de AlVelAl si quieres saber más."
+        }
       }
     }
   },

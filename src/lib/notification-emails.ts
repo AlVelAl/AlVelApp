@@ -7,7 +7,7 @@ import { emailConfigured, emailLayout, escapeHtml, sendEmail, sendEmailBatch, si
 
 type Pending = {
   id: number;
-  kind: "anuncio" | "alvelal" | "socio" | "solicitud" | "convocatoria" | "empresa";
+  kind: "anuncio" | "alvelal" | "socio" | "solicitud" | "convocatoria" | "empresa" | "club";
   title: string | null;
   body: string | null;
   data: AppNotification["data"] | null;
@@ -42,13 +42,10 @@ export async function sendPendingNotificationEmails(): Promise<{ sent: number; e
     if (n.kind === "anuncio") {
       title = t(`anuncio.${n.data?.type === "busco" ? "busco" : "ofrezco"}`, { title: n.data?.title ?? "" });
       body = n.data?.municipality ? te("where", { municipality: n.data.municipality }) : "";
-    } else if (n.kind === "solicitud" || n.kind === "convocatoria" || n.kind === "empresa") {
+    } else if (n.kind === "solicitud" || n.kind === "convocatoria" || n.kind === "empresa" || n.kind === "club" || n.kind === "socio") {
       const x = fase3NotificationText({ kind: n.kind, data: n.data ?? {} }, (k, v) => t(k as "socio.title", v as never), "es")!;
       title = x.title;
       body = x.body ?? "";
-    } else if (n.kind === "socio") {
-      title = t("socio.title");
-      body = t("socio.body");
     } else {
       title = n.title ?? "AlVelAl";
       body = n.body ?? "";

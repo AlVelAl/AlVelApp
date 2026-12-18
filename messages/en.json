@@ -685,7 +685,9 @@
       },
       "socio": {
         "title": "You're now an AlVelAl member!",
-        "body": "The team has confirmed your membership. Your member area is in My space."
+        "body": "The team has confirmed your fee. Your membership card is in My space.",
+        "staffTitle": "New member sign-up: {name}",
+        "staffBody": "Signed up as {tipo} member. Confirm the fee and verify the account."
       },
       "solicitud": {
         "title": "Your {service} request: {status}",
@@ -694,23 +696,56 @@
           "asesoramiento": "advice",
           "maquinaria": "machinery",
           "certificacion": "certification",
-          "ciar": "CIAR visit"
+          "ciar": "CIAR visit",
+          "convocatoria": "call",
+          "feria": "place at a fair"
         },
         "status": {
           "nueva": "received",
           "en_marcha": "in progress",
-          "resuelta": "resolved"
-        }
+          "resuelta": "resolved",
+          "aceptada": "accepted",
+          "rechazada": "not accepted"
+        },
+        "staffTitle": "New {service} request: {name}",
+        "staffBody": "Open it in the panel's request inbox.",
+        "staffGuest": "Sent by someone without an account (non-member). Reply by email."
       },
       "convocatoria": {
         "title": "The call “{title}” closes soon",
         "body": "Last day to apply: {date}."
       },
       "empresa": {
-        "published": "“{name}” is now in 4R Businesses!",
-        "publishedBody": "Your profile is now visible in the directory.",
-        "rejected": "“{name}” was not published in 4R Businesses",
+        "published": "“{name}” is now in the AlVelAl Club!",
+        "publishedBody": "Your page is now visible in the Club.",
+        "rejected": "“{name}” hasn't been published in the AlVelAl Club",
         "rejectedBody": "Write to the AlVelAl team if you want to know more."
+      },
+      "club": {
+        "staff": {
+          "solicitud": "{name} wants to join the AlVelAl Club",
+          "descuento": "Discount to review: “{name}”",
+          "cambio_socio": "{name} wants to change member type"
+        },
+        "staffBody": "Review it in the panel.",
+        "solicitud": {
+          "ok": "“{name}” is now part of the AlVelAl Club!",
+          "okBody": "You can now edit your Club profile and create discounts in My space.",
+          "no": "“{name}” hasn't joined the AlVelAl Club",
+          "noBody": "Write to the AlVelAl team if you'd like to know more."
+        },
+        "descuento": {
+          "ok": "Your discount “{name}” is published",
+          "okBody": "Members can now see it in the Club voucher book.",
+          "no": "Your discount “{name}” wasn't published",
+          "noBody": "See the team's note in My space."
+        },
+        "cambio_socio": {
+          "ok": "You're now a {name} member",
+          "okBody": "The team has confirmed payment of the difference.",
+          "no": "Your member type change wasn't made",
+          "noBody": "Write to the AlVelAl team if you'd like to know more."
+        }
       }
     }
   },
