@@ -192,6 +192,8 @@ export async function applyToCall(_: FormState, fd: FormData): Promise<FormState
     const { data } = await ctx.sb.from("announcements").select("destinatarios, requisitos, closes_at").eq("id", id).maybeSingle();
     if (!data) return { error: "saveFailed" };
     if (data.closes_at && data.closes_at < new Date().toISOString().slice(0, 10)) return { error: "closed" };
+    // Sin destinatarios, la convocatoria es solo informativa: no se solicita desde la app.
+    if (!data.destinatarios) return { error: "saveFailed" };
     destinatarios = data.destinatarios;
     requisitos = data.requisitos ?? [];
   } else {

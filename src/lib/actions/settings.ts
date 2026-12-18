@@ -117,7 +117,7 @@ export async function createAnnouncement(_: FormState, fd: FormData): Promise<Fo
         closes_at: /^\d{4}-\d{2}-\d{2}$/.test(closes) ? closes : null,
         audience: str(fd, "audience").slice(0, 160) || null,
         // A quién va dirigida y requisitos adicionales (migración 0012)
-        destinatarios: (DESTINATARIOS as string[]).includes(str(fd, "destinatarios")) ? str(fd, "destinatarios") : "ambos",
+        destinatarios: (DESTINATARIOS as string[]).includes(str(fd, "destinatarios")) ? str(fd, "destinatarios") : null,
         requisitos: fd.getAll("requisitos").map(String).filter((r) => (REQUISITOS as readonly string[]).includes(r)),
       }
     : {};

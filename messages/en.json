@@ -423,10 +423,11 @@
       "pending": "{count} pending",
       "announcements": "Notices",
       "requests": "Requests",
-      "companies": "Businesses",
       "projects": "Projects",
       "machines": "Machinery",
-      "map": "Map"
+      "map": "Map",
+      "club": "AlVelAl Club",
+      "fairs": "Fairs"
     },
     "users": {
       "search": "Search by name",
@@ -455,7 +456,14 @@
       "block": "Block",
       "unblock": "Unblock",
       "blockReason": "Reason for blocking (optional)",
-      "blockedReason": "Blocked. Reason: {reason}"
+      "blockedReason": "Blocked. Reason: {reason}",
+      "upgradesTitle": "Member type changes to confirm ({count})",
+      "diff": "difference: €{euros}",
+      "upgradeApprove": "Paid: change",
+      "upgradeReject": "Reject",
+      "socioTipo": "Member type",
+      "allTypes": "All types",
+      "validUntil": "Valid until"
     },
     "listings": {
       "help": "You can hide a listing that breaks the rules, or show it again. Reports have their own tab. «Feature on home» shows the listing in the featured box on the home screen.",
@@ -556,7 +564,8 @@
         "titleShort": "The title is too short.",
         "badUrl": "The link must start with https://",
         "saveFailed": "Couldn't send it.",
-        "notLoggedIn": "Sign in first."
+        "notLoggedIn": "Sign in first.",
+        "needsMigration": "The members and Club SQL file still needs to be pasted in Supabase."
       },
       "kindLabel": "Type",
       "kinds": {
@@ -567,7 +576,9 @@
       "featuredLabel": "Feature on the home screen",
       "featuredOn": "★ Featured",
       "featuredOff": "☆ Feature",
-      "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown."
+      "featuredHelp": "Featured notices rotate one after another in the box on the home screen. If none is featured, the latest 3 are shown.",
+      "imageLabel": "Image (link, optional)",
+      "imageHelp": "Shown on the news card on the home page."
     },
     "testEmail": {
       "title": "Test emails",
@@ -1115,7 +1126,9 @@
       "saved": "Saved!",
       "error": "Could not save.",
       "notifyHelp": "When you save, the person gets a notification with the status and your answer.",
-      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase."
+      "notMigrated": "The Phase 3 SQL file still has to be pasted in Supabase.",
+      "guest": "Non-member",
+      "declared": "Declares they meet:"
     },
     "machinesAdmin": {
       "intro": "The machines in the bank. Members see in a calendar which days each one is free. Untick “Available” when one is under repair: it cannot be requested until you tick it again.",
@@ -1197,7 +1210,10 @@
       "closes": "Last day to apply",
       "audience": "Who is it for?",
       "audiencePlaceholder": "E.g. Members with a farm in the territory",
-      "help": "With a closing date, people can tap “Remind me” and get a notification 5 days before."
+      "help": "With a closing date, people can tap “Remind me” and get a notification 5 days before.",
+      "destinatarios": "Who can apply from the app?",
+      "noApply": "No one (information only)",
+      "requisitos": "Extra requirements"
     }
   },
   "empresas": {
@@ -1366,10 +1382,10 @@
       }
     },
     "companies": {
-      "intro": "The 4R Businesses directory. Review requests sent from the app, or create profiles directly.",
-      "new": "New business",
+      "intro": "AlVelAl Club businesses. You can create and edit their pages.",
+      "new": "New Club business",
       "editTitle": "Edit business",
-      "back": "Businesses",
+      "back": "AlVelAl Club",
       "edit": "Edit",
       "view": "View",
       "delete": "Delete",
@@ -1894,6 +1910,31 @@
       "send": "Send application",
       "sentTitle": "Application sent!",
       "sentText": "The AlVelAl team will review it and notify you in the bell. You can follow it in My space."
+    },
+    "admin": {
+      "intro": "The AlVelAl Club: business applications to join, new or changed discounts to review, member businesses and the list of excluded activities.",
+      "appsTitle": "Applications to join ({count})",
+      "noApps": "No pending applications.",
+      "kinds": "Benefits:",
+      "firstBenefit": "First benefit:",
+      "eco": "Regenerative certification:",
+      "ecoOpts": {
+        "si": "Yes",
+        "no": "No",
+        "en_proceso": "In progress"
+      },
+      "approve": "Approve: joins the Club",
+      "discountsTitle": "Discounts to review ({count})",
+      "noDiscounts": "No pending discounts.",
+      "redeem": "How to redeem:",
+      "publish": "Publish",
+      "membersTitle": "Businesses ({count})",
+      "exclusionsTitle": "Activities excluded from the Club",
+      "exclusionsHelp": "Anyone choosing one of these activities can't send the application.",
+      "exclusion": "Excluded activity",
+      "save": "Save",
+      "newExclusion": "Add excluded activity…",
+      "add": "Add"
     }
   },
   "guest": {
@@ -1966,6 +2007,35 @@
     "seats": "Places:",
     "tbc": "To be confirmed",
     "offer": "What AlVelAl offers:",
-    "official": "Official fair website"
+    "official": "Official fair website",
+    "admin": {
+      "intro": "The trade fairs AlVelAl attends. The status (open, coming soon, past) comes from the application and fair dates; you can set it manually.",
+      "new": "+ New fair",
+      "edit": "Edit",
+      "delete": "Delete fair",
+      "manual": "manual",
+      "hidden": "Hidden",
+      "requests": "Place requests ({count})",
+      "noRequests": "No one has requested a place yet.",
+      "name": "Name",
+      "place": "Place",
+      "tbc": "To be confirmed",
+      "startsOn": "Starts",
+      "endsOn": "Ends",
+      "applyFrom": "Apply from",
+      "applyUntil": "Apply until",
+      "seats": "Places",
+      "url": "Official website",
+      "description": "Description",
+      "offer": "What AlVelAl offers",
+      "destinatarios": "Who is it for?",
+      "requisitos": "Requirements",
+      "state": "Status",
+      "stateAuto": "Automatic (by dates)",
+      "published": "Published (members can see it)",
+      "saved": "Saved!",
+      "save": "Save",
+      "create": "Create fair"
+    }
   }
 }

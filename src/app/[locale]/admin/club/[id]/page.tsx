@@ -36,14 +36,14 @@ export default async function AdminCompanyEdit({ params }: { params: Promise<{ l
   }
   return (
     <section className="flex flex-col gap-4">
-      <Link href="/admin/empresas" className="font-bold text-oliva">← {t("back")}</Link>
+      <Link href="/admin/club" className="font-bold text-oliva">← {t("back")}</Link>
       <h2 className="font-pixel text-xl">{c ? t("editTitle") : t("new")}</h2>
       <StaffPhotoForm
         action={saveCompany}
         folder="empresas"
         maxPhotos={4}
         initialPhotos={(c?.photos ?? []).map((x) => ({ path: x, url: photoUrl(x) }))}
-        backHref="/admin/empresas"
+        backHref="/admin/club"
       >
         {c ? <input type="hidden" name="id" value={c.id} /> : null}
         <label className={labelCls}>

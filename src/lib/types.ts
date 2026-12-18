@@ -307,7 +307,7 @@ export type Company = {
   status: CompanyStatus;
   review_note: string | null;
   created_at: string;
-  /** Solo las empresas asociadas que vienen del mapa (data/mapa/empresas.json): su ficha va en /productos/<slug>. */
+  /** Solo las empresas asociadas que vienen del mapa (data/mapa/empresas.json): su ficha va en /club/<slug>. */
   slug?: string;
   /** Clave de su punto en el mapa, para el enlace «Ver en el mapa» (si tiene sitio). */
   mapKey?: string | null;

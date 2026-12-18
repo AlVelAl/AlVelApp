@@ -423,10 +423,11 @@
       "pending": "{count} pendientes",
       "announcements": "Avisos",
       "requests": "Solicitudes",
-      "companies": "Empresas",
       "projects": "Proyectos",
       "machines": "Maquinaria",
-      "map": "Mapa"
+      "map": "Mapa",
+      "club": "Club AlVelAl",
+      "fairs": "Ferias"
     },
     "users": {
       "search": "Buscar por nombre",
@@ -455,7 +456,14 @@
       "block": "Bloquear",
       "unblock": "Desbloquear",
       "blockReason": "Motivo del bloqueo (opcional)",
-      "blockedReason": "Bloqueada. Motivo: {reason}"
+      "blockedReason": "Bloqueada. Motivo: {reason}",
+      "upgradesTitle": "Cambios de tipo de socio por confirmar ({count})",
+      "diff": "diferencia: {euros} €",
+      "upgradeApprove": "Pagado: cambiar",
+      "upgradeReject": "Rechazar",
+      "socioTipo": "Tipo de socio",
+      "allTypes": "Todos los tipos",
+      "validUntil": "Válido hasta"
     },
     "listings": {
       "help": "Puedes ocultar un anuncio que incumpla las condiciones o volver a mostrarlo. Las denuncias tienen su propia pestaña. Con «Destacar en el inicio» el anuncio sale en el rectángulo de destacados del inicio.",
@@ -556,7 +564,8 @@
         "titleShort": "El título es demasiado corto.",
         "badUrl": "El enlace tiene que empezar por https://",
         "saveFailed": "No se ha podido enviar.",
-        "notLoggedIn": "Entra en tu cuenta."
+        "notLoggedIn": "Entra en tu cuenta.",
+        "needsMigration": "Falta pegar el archivo SQL de socios y Club en Supabase."
       },
       "kindLabel": "Tipo",
       "kinds": {
@@ -567,7 +576,9 @@
       "featuredLabel": "Destacar en el inicio",
       "featuredOn": "★ Destacado",
       "featuredOff": "☆ Destacar",
-      "featuredHelp": "Los avisos destacados van pasando uno tras otro en el rectángulo del inicio. Si no hay ninguno destacado, salen los 3 últimos."
+      "featuredHelp": "Los avisos destacados van pasando uno tras otro en el rectángulo del inicio. Si no hay ninguno destacado, salen los 3 últimos.",
+      "imageLabel": "Imagen (enlace, opcional)",
+      "imageHelp": "Sale en la tarjeta de la noticia en el inicio."
     },
     "testEmail": {
       "title": "Probar los correos",
@@ -1115,7 +1126,9 @@
       "saved": "¡Guardado!",
       "error": "No se ha podido guardar.",
       "notifyHelp": "Al guardar, la persona recibe un aviso con el estado y tu respuesta.",
-      "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase."
+      "notMigrated": "Falta pegar el archivo SQL de la Fase 3 en Supabase.",
+      "guest": "No socio",
+      "declared": "Declara que cumple:"
     },
     "machinesAdmin": {
       "intro": "Las máquinas del banco. Los socios ven en un calendario qué días está libre cada una. Quita «Disponible» si una está en reparación: no se podrá pedir hasta que la vuelvas a marcar.",
@@ -1197,7 +1210,10 @@
       "closes": "Último día para presentarse",
       "audience": "¿A quién va dirigida?",
       "audiencePlaceholder": "Ej. Socios con finca en el territorio",
-      "help": "Con fecha de cierre, la gente puede pulsar «Avísame» y le llegará un aviso 5 días antes."
+      "help": "Con fecha de cierre, la gente puede pulsar «Avísame» y le llegará un aviso 5 días antes.",
+      "destinatarios": "¿Quién puede solicitarla desde la app?",
+      "noApply": "Nadie (solo informativa)",
+      "requisitos": "Requisitos adicionales"
     }
   },
   "empresas": {
@@ -1366,10 +1382,10 @@
       }
     },
     "companies": {
-      "intro": "El directorio de Empresas 4R. Revisa las peticiones que llegan desde la app, o crea fichas directamente.",
-      "new": "Nueva empresa",
+      "intro": "Las empresas del Club AlVelAl. Puedes crear y editar sus fichas.",
+      "new": "Nueva empresa del Club",
       "editTitle": "Editar empresa",
-      "back": "Empresas",
+      "back": "Club AlVelAl",
       "edit": "Editar",
       "view": "Ver",
       "delete": "Borrar",
@@ -1894,6 +1910,31 @@
       "send": "Enviar solicitud",
       "sentTitle": "¡Solicitud enviada!",
       "sentText": "El equipo de AlVelAl la revisará y te avisará en la campanita. Puedes ver cómo va en Mi espacio."
+    },
+    "admin": {
+      "intro": "El Club AlVelAl: solicitudes de empresas para entrar, descuentos nuevos o cambiados por revisar, empresas miembro y la lista de actividades excluidas.",
+      "appsTitle": "Solicitudes para entrar ({count})",
+      "noApps": "No hay solicitudes pendientes.",
+      "kinds": "Ventajas:",
+      "firstBenefit": "Primera ventaja:",
+      "eco": "Certificación ecorregenerativa:",
+      "ecoOpts": {
+        "si": "Sí",
+        "no": "No",
+        "en_proceso": "En proceso"
+      },
+      "approve": "Aprobar: entra en el Club",
+      "discountsTitle": "Descuentos por revisar ({count})",
+      "noDiscounts": "No hay descuentos pendientes.",
+      "redeem": "Cómo se canjea:",
+      "publish": "Publicar",
+      "membersTitle": "Empresas ({count})",
+      "exclusionsTitle": "Actividades excluidas del Club",
+      "exclusionsHelp": "Quien elija una de estas actividades no podrá enviar la solicitud.",
+      "exclusion": "Actividad excluida",
+      "save": "Guardar",
+      "newExclusion": "Añadir actividad excluida…",
+      "add": "Añadir"
     }
   },
   "guest": {
@@ -1966,6 +2007,35 @@
     "seats": "Plazas:",
     "tbc": "Por confirmar",
     "offer": "Qué ofrece AlVelAl:",
-    "official": "Web oficial de la feria"
+    "official": "Web oficial de la feria",
+    "admin": {
+      "intro": "Las ferias a las que va AlVelAl. El estado (abierta, próximamente, pasada) sale de las fechas del plazo y de la feria; puedes fijarlo a mano.",
+      "new": "+ Nueva feria",
+      "edit": "Editar",
+      "delete": "Borrar feria",
+      "manual": "a mano",
+      "hidden": "Oculta",
+      "requests": "Solicitudes de plaza ({count})",
+      "noRequests": "Nadie ha pedido plaza todavía.",
+      "name": "Nombre",
+      "place": "Lugar",
+      "tbc": "Por confirmar",
+      "startsOn": "Empieza",
+      "endsOn": "Termina",
+      "applyFrom": "Plazo: desde",
+      "applyUntil": "Plazo: hasta",
+      "seats": "Plazas",
+      "url": "Web oficial",
+      "description": "Descripción",
+      "offer": "Qué ofrece AlVelAl",
+      "destinatarios": "¿A quién va dirigida?",
+      "requisitos": "Requisitos",
+      "state": "Estado",
+      "stateAuto": "Automático (por las fechas)",
+      "published": "Publicada (la ven los socios)",
+      "saved": "¡Guardada!",
+      "save": "Guardar",
+      "create": "Crear feria"
+    }
   }
 }
