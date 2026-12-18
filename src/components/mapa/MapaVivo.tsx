@@ -175,7 +175,8 @@ export function MapaVivo({
     if (process.env.NODE_ENV === "production" && !window.location.search.includes("pruebas")) return;
     (window as unknown as { __mapaIr: (x: number, y: number, s: number) => void }).__mapaIr = (x, y, s2) =>
       setView(clamp({ s: s2, x: size.w / 2 - x * s2, y: size.h / 2 - y * s2 }));
-  }, [clamp, size]);
+    (window as unknown as { __towns: MapTown[] }).__towns = towns;
+  }, [clamp, size, towns]);
 
   useEffect(() => {
     const el = stage.current;

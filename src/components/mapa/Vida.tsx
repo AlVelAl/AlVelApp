@@ -95,11 +95,12 @@ const dibujoVeh = (coche: string, dir: string): { a: CocheSp; src: string } | nu
 /** Dirección del dibujo según el lado por el que sale: SE = i+, SO = j+, NO = i−, NE = j−. */
 const DIR_BIT: Record<number, string> = { 1: "NO", 2: "SE", 4: "NE", 8: "SO" };
 /** Por cada clase de vía: casillas de vía por coche (la jerarquía se tiene que notar), velocidad relativa,
- *  parte de todoterrenos y lo que se aparta del centro hacia su carril derecho (píxeles del mapa; 0 = centrado). */
+ *  parte de todoterrenos y lo que se aparta del centro hacia su carril derecho (píxeles del mapa; 0 = centrado).
+ *  Miguel (18-12): había muy pocos (unos 60 en todo el mapa); ahora unos 2,5 veces más, sin saturar. */
 const TRAFICO: Record<number, { casillas: number; vel: number; todoterreno: number; carril: number }> = {
-  [T.AUTOVIA]: { casillas: 25, vel: 1.25, todoterreno: 0.12, carril: 13 },
-  [T.CARRETERA]: { casillas: 120, vel: 1, todoterreno: 0.3, carril: 8 },
-  [T.LOCAL]: { casillas: 400, vel: 0.55, todoterreno: 0.85, carril: 0 },
+  [T.AUTOVIA]: { casillas: 12, vel: 1.25, todoterreno: 0.12, carril: 13 },
+  [T.CARRETERA]: { casillas: 45, vel: 1, todoterreno: 0.3, carril: 8 },
+  [T.LOCAL]: { casillas: 160, vel: 0.55, todoterreno: 0.85, carril: 0 },
 };
 /** En un cruce o rotonda, probabilidad de seguir por la misma clase de vía. */
 const SEGUIR_CLASE = 0.8;
@@ -706,7 +707,57 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       fallos: number; quieto: number; px: number; py: number };
     let tecs: Tec[] = [];
     const prev = new Int32Array(NI * NJ).fill(-1);
-    const esTecVia = (k: number) => TEC_VIAS.has(S!.typ[k]);
+    const esTecVia = (k: number) => TEC_VIAS.has(S!.typ[k]) && (!red || red[k] === 1);
+    // Miguel (18-12): que puedan ir por todo el mapa. La red de vías está hecha de trozos (y algún tramo suelto sin
+    // salida), así que se busca el trozo grande por el que se puede ir y volver de cualquier casilla a cualquier otra,
+    // y los técnicos solo aparecen y van a casillas de ese trozo: siempre hay camino y nunca se quedan encerrados.
+    let red: Uint8Array | null = null;
+    let redVias: number[] = [];     // casillas de carretera, autovía o camino del trozo grande (no de pueblo)
+    const calculaRed = () => {
+      const N = NI * NJ, todas: number[] = [];
+      for (let k = 0; k < N; k++) { const t = S!.typ[k]; if (ROAD.has(t) || t === T.CAMINO) todas.push(k); }
+      if (!todas.length) return;
+      const alcance = (sem: number, atras: boolean) => {
+        const v = new Uint8Array(N), pila = [sem]; v[sem] = 1;
+        while (pila.length) {
+          const k = pila.pop()!;
+          for (const bit of [1, 2, 4, 8]) {
+            let n: number;
+            if (!atras) n = paso(k, bit);
+            else {       // hacia atrás: casillas desde las que se pasa a k
+              const i = Math.floor(k / NJ), j = k % NJ, [di, dj] = STEP[bit];
+              n = dentro(i + di, j + dj) ? idx(i + di, j + dj) : -1;
+              if (n >= 0 && paso(n, OPP[bit]) !== k) n = -1;
+            }
+            if (n >= 0 && !v[n]) { v[n] = 1; pila.push(n); }
+          }
+        }
+        return v;
+      };
+      let mejor: Uint8Array | null = null, nMejor = 0;
+      for (let n = 0; n < 6; n++) {
+        const sem = todas[Math.floor(R() * todas.length)];
+        if (mejor && mejor[sem]) continue;
+        const f = alcance(sem, false), b = alcance(sem, true), m = new Uint8Array(N);
+        let c = 0;
+        for (let k = 0; k < N; k++) if (f[k] && b[k]) { m[k] = 1; c++; }
+        if (c > nMejor) { mejor = m; nMejor = c; }
+      }
+      red = mejor;
+      redVias = todas.filter((k) => red![k] === 1);
+    };
+    /** Una casilla al azar del trozo grande, lejos de los pueblos (y, si se pide, lejos de (x, y)). */
+    const casillaAlAzar = (lejosDe?: { x: number; y: number }) => {
+      for (let n = 0; n < 200 && redVias.length; n++) {
+        const k = redVias[Math.floor(R() * redVias.length)];
+        if (cercaPueblo(k)) continue;
+        if (lejosDe) { const p = centro(S!, Math.floor(k / NJ), k % NJ); if (Math.hypot(p.x - lejosDe.x, p.y - lejosDe.y) < 3000) continue; }
+        return k;
+      }
+      return redVias.length ? redVias[Math.floor(R() * redVias.length)] : -1;
+    };
+    /** Sus sitios, al día (los puntos del mapa pueden llegar después de que arranque). */
+    const destinosDe = (e: Tec) => (tecRef.current ?? []).find((t) => t.id === e.t.id)?.destinos ?? e.t.destinos;
     /** ¿Hay alguna casilla de pueblo a menos de r casillas? (los pueblos tapan la vía de al lado con su dibujo) */
     const cercaPueblo = (k: number, r = 3) => {
       const i0 = Math.floor(k / NJ), j0 = k % NJ;
@@ -735,6 +786,15 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     // coge si no hay otra forma de llegar.
     const coste = new Float64Array(NI * NJ).fill(Infinity);
     const costeCasilla = (t: number) => t === T.AUTOVIA ? 12 : t === T.CAMINO ? 1.2 : 1;
+    /** La casilla a la que se puede pasar desde k hacia el lado bit (-1 si no se puede). */
+    const paso = (k: number, bit: number) => {
+      const i = Math.floor(k / NJ), j = k % NJ, [di, dj] = STEP[bit], ni = i + di, nj = j + dj;
+      if (!dentro(ni, nj)) return -1;
+      const enPueblo = S!.typ[k] === T.PUEBLO, bk = bitsDe(i, j), n = idx(ni, nj), tn = S!.typ[n];
+      if (tn === T.PUEBLO) return enPueblo || (bk & bit) !== 0 ? n : -1;
+      if (ROAD.has(tn) || tn === T.CAMINO) return enPueblo || (bk & bit) !== 0 || (bitsDe(ni, nj) & OPP[bit]) !== 0 ? n : -1;
+      return -1;
+    };
     const rutaTec = (a: number, b: number): number[] => {
       if (a < 0 || b < 0) return [];
       const vistos: number[] = [a]; coste[a] = 0; prev[a] = a;
@@ -756,15 +816,10 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
         const [c, k] = saca();
         if (c > coste[k]) continue;
         if (k === b) { ok = true; break; }
-        const i = Math.floor(k / NJ), j = k % NJ, tk = S!.typ[k], enPueblo = tk === T.PUEBLO, bk = bitsDe(i, j);
         for (const bit of [1, 2, 4, 8]) {
-          const [di, dj] = STEP[bit], ni = i + di, nj = j + dj;
-          if (!dentro(ni, nj)) continue;
-          const n = idx(ni, nj), tn = S!.typ[n];
-          let pasa = false;
-          if (tn === T.PUEBLO) pasa = enPueblo || (bk & bit) !== 0;
-          else if (ROAD.has(tn) || tn === T.CAMINO) pasa = enPueblo || (bk & bit) !== 0 || (bitsDe(ni, nj) & OPP[bit]) !== 0;
-          if (!pasa) continue;
+          const n = paso(k, bit);
+          if (n < 0) continue;
+          const tn = S!.typ[n];
           const nc = c + (tn === T.PUEBLO ? 25 : costeCasilla(tn));
           if (nc >= coste[n]) continue;
           if (coste[n] === Infinity) vistos.push(n);
@@ -776,14 +831,18 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
       for (const k of vistos) { prev[k] = -1; coste[k] = Infinity; }
       return out.reverse();
     };
-    if (MEDIR) Object.assign(window, { __rutaTec: rutaTec, __cercana: cercana, __cercaPueblo: cercaPueblo });
+    if (MEDIR) Object.assign(window, { __rutaTec: rutaTec, __cercana: cercana, __cercaPueblo: cercaPueblo, __tecObjs: () => tecs, __casillaDe: (x: number, y: number) => casillaDe(S!, x, y), __typ: (k: number) => S!.typ[k], __NJ: NJ });
     const nuevoViaje = (e: Tec) => {
       // de los sitios a los que puede ir, uno de los más cercanos (así no tarda diez minutos en cruzar el mapa)
-      const ds = e.t.destinos;
+      // y de vez en cuando (o si no tiene sitios), a cualquier punto de la red, para que recorra todo el mapa
+      const ds = destinosDe(e);
       const cand = Array.from({ length: Math.min(8, ds.length) }, () => ds[Math.floor(R() * ds.length)])
         .map((d) => ({ d, k: Math.hypot(d[0] - e.x, d[1] - e.y) })).filter((o) => o.k > 1500).sort((p, q) => p.k - q.k);
-      for (const { d } of cand) {
-        const r = rutaTec(e.c, cercana(d[0], d[1]));
+      const metas = R() < 0.3 || !cand.length ? [casillaAlAzar(e)] : [];
+      for (const { d } of cand) metas.push(cercana(d[0], d[1]));
+      metas.push(casillaAlAzar(e));
+      for (const m of metas) {
+        const r = rutaTec(e.c, m);
         if (r.length > 3) { e.ruta = r; e.k = 0; e.f = 0; e.fallos = 0; e.quieto = 0; return; }
       }
       e.ruta = []; e.espera = 2;
@@ -791,19 +850,16 @@ export function Vida({ view, size, fijos, rutas, zl, estraperlo, iconoRuta, glob
     };
     /** Lo pone en otro de sus sitios (cuando se ha quedado sin camino o atascado). */
     const saltaTec = (e: Tec) => {
-      const ds = e.t.destinos;
-      for (let n = 0; n < 12 && ds.length; n++) {
-        const d = ds[Math.floor(R() * ds.length)], c = cercana(d[0], d[1]);
-        if (c < 0 || cercaPueblo(c)) continue;
-        const p = centro(S!, Math.floor(c / NJ), c % NJ);
-        Object.assign(e, { c, x: p.x, y: p.y, lv: S!.lev[c], ruta: [], k: 0, f: 0, espera: 1 + R() * 2, fallos: 0, quieto: 0, px: p.x, py: p.y });
-        return;
-      }
+      const c = casillaAlAzar();
+      if (c < 0) return;
+      const p = centro(S!, Math.floor(c / NJ), c % NJ);
+      Object.assign(e, { c, x: p.x, y: p.y, lv: S!.lev[c], ruta: [], k: 0, f: 0, espera: 1 + R() * 2, fallos: 0, quieto: 0, px: p.x, py: p.y });
     };
     const creaTecs = () => {
+      // Miguel (18-12): al cargar el mapa, cada uno aparece en un punto al azar de la red y arranca desde ahí
+      calculaRed();
       tecs = (tecRef.current ?? []).map((t) => {
-        const d = t.destinos[Math.floor(R() * Math.max(1, t.destinos.length))] ?? [0, 0];
-        const c = cercana(d[0], d[1]);
+        const c = casillaAlAzar();
         const e: Tec = { t, ruta: [], k: 0, f: 0, espera: R() * 3, dir: "SE", x: 0, y: 0, lv: 0, c, fallos: 0, quieto: 0, px: 0, py: 0 };
         if (c >= 0) { const p = centro(S!, Math.floor(c / NJ), c % NJ); e.x = p.x; e.y = p.y; e.lv = S!.lev[c]; }
         return e;

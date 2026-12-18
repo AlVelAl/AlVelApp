@@ -633,6 +633,9 @@ def main(src, out_dir, proj_path):
     # Miguel (17-12): pueblos que se apartan unas casillas (di, dj) de su sitio. Dólar y Huéneja, hacia el SO (+j),
     # fuera de la autovía (que pasa por j ≈ 790-793); la sierra de delante se rebaja para que se vean (BAJA_DELANTE)
     MUEVE_PUEBLO = {"Dólar": (0, 3), "Huéneja": (0, 9)}
+    # Miguel (18-12): Macael y Olula del Río quedaban enterrados (el terreno de al lado, más alto que el pueblo, tapaba
+    # parte del dibujo). Se suben y el terreno de alrededor sube en rampa hasta ellos, sin escalón ni corte en el borde
+    SUBE_PUEBLO = {"Macael", "Olula del Río", "Tíjola", "Bayarque"}
     for s, name, la, ln, size, art in plan:
         p0, q0 = tile_of(la, ln)
         p0 += MUEVE_PUEBLO.get(name, (0, 0))[0]; q0 += MUEVE_PUEBLO.get(name, (0, 0))[1]
@@ -680,6 +683,19 @@ def main(src, out_dir, proj_path):
         # Miguel (14-12): el pueblo, al mismo nivel que el terreno de alrededor, como una baldosa más. Los pueblos
         # movidos a una ladera (17-12) se asientan abajo, para que no queden subidos en un pedestal
         L[i0:i0 + na, j0:j0 + nb] = int(np.percentile(m, 10) if lbl_ in MUEVE_PUEBLO else np.median(m))
+        if lbl_ in SUBE_PUEBLO:
+            # a la altura de lo más alto que tiene pegado (2 casillas alrededor), y una rampa de 1 escalón por casilla
+            anillo = L[max(0, i0 - 2):i0 + na + 2, max(0, j0 - 2):j0 + nb + 2]
+            lt = max(int(L[i0, j0]), int(anillo.max()))
+            log("sube pueblo:", lbl_, (i0, j0, na, nb), "de", int(L[i0, j0]), "a", lt)
+            L[i0:i0 + na, j0:j0 + nb] = lt
+            R_ = 10
+            a0, a1, b0, b1 = max(0, i0 - R_), min(NI, i0 + na + R_), max(0, j0 - R_), min(NJ, j0 + nb + R_)
+            si, sj = np.mgrid[a0:a1, b0:b1]
+            dd = np.maximum(np.maximum(np.maximum(i0 - si, si - (i0 + na - 1)), 0), np.maximum(np.maximum(j0 - sj, sj - (j0 + nb - 1)), 0))
+            sub = L[a0:a1, b0:b1]
+            libre = ~(occ[a0:a1, b0:b1] > 0)
+            sub[libre] = np.maximum(sub[libre], (lt - dd[libre]).astype(sub.dtype))
     # alrededor del pueblo, una casilla a su mismo nivel (si el desnivel es pequeño): sin escalones ni peana recortada
     for art, i0, j0, na, nb, _ in objs:
         lt = int(L[i0, j0])
