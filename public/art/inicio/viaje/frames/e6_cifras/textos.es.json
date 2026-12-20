@@ -1,0 +1,36 @@
+[
+ {
+  "texto": "En AlVelAl creemos que una visión a largo plazo es fundamental, ya que la restauración del paisaje tarda hasta una generación.",
+  "desde": 46,
+  "hasta": 101,
+  "lleno_desde": 55,
+  "lleno_hasta": 92,
+  "x": 480,
+  "y": 70,
+  "tam": 36,
+  "color": [
+   255,
+   255,
+   255
+  ],
+  "ancho": 700,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Eso no quita que estemos muy orgullosos de los logros que hemos conseguido hasta ahora.",
+  "desde": 46,
+  "hasta": 101,
+  "lleno_desde": 77,
+  "lleno_hasta": 92,
+  "x": 480,
+  "y": 210,
+  "tam": 32,
+  "color": [
+   232,
+   182,
+   74
+  ],
+  "ancho": 620,
+  "centro_vertical": false
+ }
+]

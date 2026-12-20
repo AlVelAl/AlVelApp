@@ -1,0 +1,36 @@
+[
+ {
+  "texto": "Nada de esto sería posible sin el apoyo de cientos de personas que creen en este territorio. Y por eso, el próximo capítulo de esta historia también queremos escribirlo contigo.",
+  "desde": 69,
+  "hasta": 174,
+  "lleno_desde": 87,
+  "lleno_hasta": 160,
+  "x": 480,
+  "y": 136,
+  "tam": 32,
+  "color": [
+   255,
+   255,
+   255
+  ],
+  "ancho": 700,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Hay muchas formas de formar parte del cambio: elige la tuya y súmate a esta comunidad.",
+  "desde": 97,
+  "hasta": 174,
+  "lleno_desde": 115,
+  "lleno_hasta": 160,
+  "x": 480,
+  "y": 300,
+  "tam": 28,
+  "color": [
+   232,
+   182,
+   74
+  ],
+  "ancho": 560,
+  "centro_vertical": false
+ }
+]

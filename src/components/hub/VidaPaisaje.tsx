@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { encajeAlto, encajeAncho } from "@/lib/paisaje-geo";
 
 /**
  * Lo que se mueve en el paisaje del inicio:
@@ -14,9 +15,11 @@ import { useEffect, useRef, useState } from "react";
 // Datos de las dos versiones del paisaje (salen de scripts/art/landscape.py):
 // a y b son las hileras entre las que va el tractor; t, cuánto se acerca a la de delante;
 // xmin, dónde empieza el campo en esa calle (a la izquierda está el encinar).
+// rebano.n = 0: desde el 20-12 las ovejas vienen pintadas en el propio fondo (con el cortijo y la
+// mesa), igual que en el recorrido del inicio; las animadas se quitan para que no haya dos rebaños.
 const VARIANTES = {
-  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6, xmin: 44, rebano: { ri: 6, x: 372, ancho: 20, t0: 0.3, t1: 0.75, n: 7 } },
-  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65, xmin: 30, rebano: { ri: 11, x: 198, ancho: 10, t0: 0.08, t1: 0.32, n: 4 } },
+  ancho: { w: 480, h: 270, hz: 172, a: { ry: 233.31, ri: 9 }, b: { ry: 247.92, ri: 10 }, t: 0.6, xmin: 44, rebano: { ri: 6, x: 372, ancho: 20, t0: 0.3, t1: 0.75, n: 0 } },
+  alto: { w: 240, h: 440, hz: 290, a: { ry: 383.75, ri: 11 }, b: { ry: 405.49, ri: 12 }, t: 0.65, xmin: 30, rebano: { ri: 11, x: 198, ancho: 10, t0: 0.08, t1: 0.32, n: 0 } },
 };
 const TRACTOR = { w: 12, h: 11 }; // tamaño del dibujo en píxeles del paisaje
 const VELOCIDAD = 3.5; // píxeles del paisaje por segundo
@@ -80,9 +83,8 @@ export function VidaPaisaje() {
       v = ancho.matches ? VARIANTES.ancho : VARIANTES.alto;
       W = el.clientWidth;
       H = el.clientHeight;
-      scale = Math.max(W / v.w, H / v.h); // como object-cover
-      offX = (W - v.w * scale) / 2; // centrado en horizontal
-      offY = H - v.h * scale; // pegado abajo
+      // Igual que el fondo (src/lib/paisaje-geo.ts)
+      ({ scale, offX, offY } = ancho.matches ? encajeAncho(W, H, v.w, v.h) : encajeAlto(W, H, v.w, v.h));
       setU(scale);
     };
     measure();
