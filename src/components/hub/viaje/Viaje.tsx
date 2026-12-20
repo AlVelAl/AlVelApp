@@ -849,26 +849,14 @@ function Diapositiva({ m, d, els, mascaras, luces }: { m: Manifest; d: { s: numb
   );
 }
 
-/** Fija el orden de aparición de las bolas del menú: centro, «Apóyanos» y luego las demás en el sentido de las agujas del reloj. */
+/** Orden en que vuelven las bolas del menú al final del recorrido (Miguel, 20-12). */
+const ORDEN_BOLAS = ["centro", "colabora", "tablon", "servicios", "mapa", "club", "miespacio"];
+
 function ordenarBolas(capa: HTMLElement) {
-  const bolas = Array.from(capa.querySelectorAll<HTMLElement>("[data-viaje-bola]"));
-  const centro = bolas.find((b) => b.dataset.viajeBola === "centro");
-  const medio = (b: HTMLElement) => {
-    const r = b.getBoundingClientRect();
-    return [r.left + r.width / 2, r.top + r.height / 2];
-  };
-  const [cx, cy] = centro ? medio(centro) : [0, 0];
-  // Con la y hacia abajo, el ángulo crece en el sentido de las agujas del reloj
-  const angulo = (b: HTMLElement) => {
-    const [x, y] = medio(b);
-    return Math.atan2(y - cy, x - cx);
-  };
-  const orbita = bolas.filter((b) => b !== centro);
-  const inicio = orbita.find((b) => b.dataset.viajeBola === "colabora");
-  const a0 = inicio ? angulo(inicio) : -Math.PI;
-  const vuelta = (b: HTMLElement) => (((angulo(b) - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  const orden = [...(centro ? [centro] : []), ...orbita.sort((p, q) => vuelta(p) - vuelta(q))];
-  orden.forEach((b, i) => b.style.setProperty("--orden", String(i)));
+  capa.querySelectorAll<HTMLElement>("[data-viaje-bola]").forEach((b) => {
+    const i = ORDEN_BOLAS.indexOf(b.dataset.viajeBola ?? "");
+    b.style.setProperty("--orden", String(i >= 0 ? i : ORDEN_BOLAS.length));
+  });
 }
 
 // ---------- Cifras: el tiempo pasa despacio al principio y luego acelera hasta el presente ----------
