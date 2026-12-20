@@ -80,14 +80,16 @@ export function PText({ texto, x, y, kw, mult = 1 }: { texto: ReactNode; x: numb
 }
 
 /** Chapa de color: pastilla pixelada con borde oscuro, filo claro y sombra. */
-export function Chapa({ texto, x, y, color, size = 22, alpha = 1, scale = 1, onEnter, onLeave, activa }: {
+export function Chapa({ texto, x, y, color, size = 22, alpha = 1, scale = 1, onEnter, onLeave, activa, latido }: {
   texto: string; x: number; y: number; color: Rgb; size?: number; alpha?: number; scale?: number;
   onEnter?: () => void; onLeave?: () => void; activa?: boolean;
+  /** Turno en el «latido» que llama la atención (crece y encoge por turnos); sin él, quieta. */
+  latido?: number;
 }) {
   if (alpha <= 0.002 || scale <= 0.001) return null;
   return (
     <div
-      className="viaje-chapa"
+      className={latido !== undefined ? "viaje-chapa viaje-latido" : "viaje-chapa"}
       onPointerEnter={onEnter}
       onPointerLeave={onLeave}
       style={{
@@ -99,6 +101,7 @@ export function Chapa({ texto, x, y, color, size = 22, alpha = 1, scale = 1, onE
         transform: `translate(-50%, -50%) scale(${scale * (activa ? 1.12 : 1)})`,
         pointerEvents: onEnter ? "auto" : "none",
         cursor: onEnter ? "pointer" : undefined,
+        animationDelay: latido !== undefined ? `${latido * 0.9}s` : undefined,
       }}
     >
       {texto}
@@ -272,7 +275,10 @@ export function Rodillo({ ctx, args, kw, i, mult }: { ctx: CtxUI; args: unknown[
   const desplaza = Math.max(0, 6 - (x - medio)) + Math.min(0, 954 - (x + medio));
   const sufijo = fmt === "M" ? ctx.tv("sufijoM") : fmt === "K" ? ctx.tv("sufijoK") : "";
   return (
-    <div className="viaje-rodillo" style={{ left: x, top: y, opacity: alpha, transform: `translateX(-50%) scale(${sc})` }}>
+    <div
+      className={kw.flota ? "viaje-rodillo viaje-flota" : "viaje-rodillo"}
+      style={{ left: x, top: y, opacity: alpha, transform: `translateX(-50%) scale(${sc})`, animationDelay: kw.flota ? `${-((i * 0.61) % 3.2)}s` : undefined }}
+    >
       <div className="viaje-marco">
         <Tambores valor={valor} digitos={digitos} decimales={decimales} miles={fmt !== "M"} alto={26} />
         {sufijo ? <span className="viaje-sufijo">{sufijo}</span> : null}
@@ -362,10 +368,13 @@ export function Elementos({ els, ctx, mult = 1, quitar }: { els: ElementoUI[]; c
           case "ptext":
             return <PText key={j} texto={ctx.tx(args[0])} x={args[1][0]} y={args[1][1]} kw={kw} mult={mult} />;
           case "tag": {
-            const zonas = ctx.interaccion === "zonas" ? Object.entries(ctx.m.interacciones.zonas.chapas_960).find(([, z]) => z.nombre === args[0])?.[0] : undefined;
+            const lista = ctx.interaccion === "zonas" ? Object.entries(ctx.m.interacciones.zonas.chapas_960) : [];
+            const turno = lista.findIndex(([, z]) => z.nombre === args[0]);
+            const zonas = turno >= 0 ? lista[turno][0] : undefined;
             return (
               <Chapa key={j} texto={ctx.tx(args[0])} x={args[1]} y={args[2]} color={args[3]} size={kw.size} alpha={(kw.alpha ?? 1) * mult} scale={kw.scale ?? 1}
-                onEnter={zonas ? () => ctx.setHover(zonas) : undefined} onLeave={zonas ? () => ctx.setHover(null) : undefined} activa={!!zonas && ctx.hover === zonas} />
+                onEnter={zonas ? () => ctx.setHover(zonas) : undefined} onLeave={zonas ? () => ctx.setHover(null) : undefined} activa={!!zonas && ctx.hover === zonas}
+                latido={zonas && !ctx.hover ? turno : undefined} />
             );
           }
           case "info":

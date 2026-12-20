@@ -280,7 +280,7 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
               {board}
             </div>
           </div>
-          <div className="viaje-esferas w-full">
+          <div className="w-full">
             <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
           {/* El lema, bajo las burbujas */}

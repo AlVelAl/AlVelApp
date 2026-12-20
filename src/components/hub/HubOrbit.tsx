@@ -329,7 +329,7 @@ export function HubOrbit({
     >
       {/* Al tocar fuera de las burbujas con un grupo abierto, se cierra */}
       {open ? <button type="button" aria-label={tm("cerrar")} onClick={cerrar} className="absolute -inset-4 cursor-default" /> : null}
-      <div data-intro-menu style={fade} className="pointer-events-none absolute inset-0">
+      <div data-intro-menu style={fade} className="viaje-esferas pointer-events-none absolute inset-0">
         <div
           ref={dashed}
           aria-hidden
@@ -348,6 +348,7 @@ export function HubOrbit({
             tabIndex={open && abierto !== "alvelal" ? -1 : undefined}
             aria-expanded={abierto === "alvelal"}
             aria-controls="hub-alvelal"
+            data-viaje-bola="centro"
             className={`group absolute inset-0 block rounded-full ${open && abierto !== "alvelal" ? "pointer-events-none" : "pointer-events-auto"}`}
             aria-label={abierto === "alvelal" ? tm("cerrar") : t(`${CENTRO.id}.long`)}
           >
@@ -380,6 +381,7 @@ export function HubOrbit({
                 aria-controls={`hub-${sec.id}`}
                 tabIndex={open && abierto !== sec.id ? -1 : undefined}
                 onClick={() => abrir(sec.id as Grupo)}
+                data-viaje-bola={sec.id}
                 className={`group relative block h-full w-full rounded-full ${open && abierto !== sec.id ? "pointer-events-none" : ""}`}
                 aria-label={abierto === sec.id ? tm("cerrar") : t(`${sec.id}.long`)}
               >
@@ -395,6 +397,7 @@ export function HubOrbit({
                 href={sec.href}
                 draggable={false}
                 tabIndex={open ? -1 : undefined}
+                data-viaje-bola={sec.id}
                 className={`group relative block h-full w-full rounded-full ${open ? "pointer-events-none" : ""}`}
                 aria-label={t(`${sec.id}.long`)}
               >

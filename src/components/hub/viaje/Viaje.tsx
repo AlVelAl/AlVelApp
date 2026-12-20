@@ -263,6 +263,19 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
     const cv = lienzo.current!;
     const g = cv.getContext("2d")!;
     g.imageSmoothingEnabled = false;
+    // El lienzo se pinta a un múltiplo entero de 480 (cada píxel del dibujo, un cuadrado igual) y el
+    // navegador lo encaja con suavizado: así, al alejarse, los personajes no salen con píxeles desiguales
+    function ajustarResolucion() {
+      const px = cv.clientWidth * (window.devicePixelRatio || 1);
+      const k = Math.max(2, Math.min(8, Math.ceil(px / 480)));
+      if (cv.width === 480 * k) return false;
+      cv.width = 480 * k;
+      cv.height = 270 * k;
+      g.setTransform(k / 2, 0, 0, k / 2, 0, 0);
+      g.imageSmoothingEnabled = false;
+      return true;
+    }
+    ajustarResolucion();
     let raf = 0;
     let parado = false;
     let pedirPintar = true;
@@ -396,6 +409,12 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
           cm.style.setProperty("--viaje-noticias", String(final ? 1 : noticias));
           cm.style.pointerEvents = ve >= 0.99 ? "" : "none";
         }
+        // Las bolas vuelven una a una (primero la del centro, luego Apóyanos y el resto de izquierda a derecha)
+        const dentro = enMenu || Math.max(esferas, final ? 1 : 0) > 0.35;
+        if (dentro !== cm.classList.contains("viaje-bolas-in")) {
+          if (dentro && !enMenu) ordenarBolas(cm);
+          cm.classList.toggle("viaje-bolas-in", dentro);
+        }
       }
       // El lienzo aparece mientras el menú se va y desaparece cuando vuelven las nubes del menú
       const lb = lienzoBox.current;
@@ -491,6 +510,10 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       }
 
       // --- pintar (solo si cambia algo) ---
+      if (ajustarResolucion()) {
+        v.firma = "";
+        pedirPintar = true;
+      }
       if (!T) {
         // aún en el menú: el primer fotograma (igual que el fondo)
         const bm = c.get(urlFotograma(m!.escenas[0], 0));
@@ -582,8 +605,8 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       }
     : null;
 
-  const elsA = T ? uis[T.a.s]?.[T.a.f] : undefined;
-  const elsB = T?.b ? uis[T.b.s]?.[T.b.f] : undefined;
+  const elsA = T ? cifrasConRitmo(uis[T.a.s], T.a.f) : undefined;
+  const elsB = T?.b ? cifrasConRitmo(uis[T.b.s], T.b.f) : undefined;
   const alto = linea ? menuH + linea.total + vista.H : undefined;
 
   const saltarAlMenu = () => {
@@ -598,7 +621,7 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         <div ref={lienzoBox} aria-hidden className="absolute inset-0" style={{ background: CIELO, opacity: 0 }}>
           <canvas ref={fondo} width={48} height={27} className="viaje-fondo" />
           <div ref={marco} className="viaje-marco-escena">
-            <canvas ref={lienzo} width={960} height={540} className="block h-full w-full" style={{ imageRendering: "pixelated" }} />
+            <canvas ref={lienzo} width={960} height={540} className="block h-full w-full" />
           </div>
         </div>
 
@@ -648,7 +671,7 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         </button>
 
         {/* El menú real: se va con el scroll y vuelve al final del recorrido */}
-        <div ref={capaMenu} className="viaje-menu absolute inset-x-0 top-0 z-50" data-final={alFinal || undefined}>
+        <div ref={capaMenu} className="viaje-menu viaje-bolas-in absolute inset-x-0 top-0 z-50" data-final={alFinal || undefined}>
           {children}
         </div>
       </section>
@@ -806,4 +829,61 @@ function Diapositiva({ m, d, els, mascaras, luces }: { m: Manifest; d: { s: numb
       ) : null}
     </div>
   );
+}
+
+/** Fija el orden de aparición de las bolas del menú: centro, «Apóyanos» y luego de izquierda a derecha. */
+function ordenarBolas(capa: HTMLElement) {
+  const bolas = Array.from(capa.querySelectorAll<HTMLElement>("[data-viaje-bola]"));
+  const resto = bolas
+    .filter((b) => b.dataset.viajeBola !== "centro" && b.dataset.viajeBola !== "colabora")
+    .map((b) => ({ b, x: b.getBoundingClientRect().left }))
+    .sort((p, q) => p.x - q.x)
+    .map((o) => o.b);
+  const orden = [
+    ...bolas.filter((b) => b.dataset.viajeBola === "centro"),
+    ...bolas.filter((b) => b.dataset.viajeBola === "colabora"),
+    ...resto,
+  ];
+  orden.forEach((b, i) => b.style.setProperty("--orden", String(i)));
+}
+
+// ---------- Cifras: el tiempo pasa despacio al principio y luego acelera hasta el presente ----------
+const RITMO_CIFRAS = 2.2;
+const ritmos = new WeakMap<FotogramaUI[], { f: number[]; anio: number[] }>();
+function cifrasConRitmo(frames: FotogramaUI[] | undefined, f: number): FotogramaUI | undefined {
+  const els = frames?.[f];
+  if (!frames || !els || !els.some((e) => e[0] === "odo")) return els;
+  let r = ritmos.get(frames);
+  if (!r) {
+    r = { f: [], anio: [] };
+    frames.forEach((fr, k) => {
+      const o = fr?.find((e) => e[0] === "odo");
+      if (o) {
+        r!.f.push(k);
+        r!.anio.push(Math.max(o[1][2] as number, r!.anio.at(-1) ?? -Infinity));
+      }
+    });
+    ritmos.set(frames, r);
+  }
+  const odo = els.find((e) => e[0] === "odo")!;
+  const y0 = r.anio[0], y1 = r.anio[r.anio.length - 1];
+  if (!(y1 > y0)) return els;
+  const u = Math.min(1, Math.max(0, ((odo[1][2] as number) - y0) / (y1 - y0)));
+  const anio = y0 + Math.pow(u, RITMO_CIFRAS) * (y1 - y0);
+  // El fotograma original en el que el año valía eso da el valor de cada cifra
+  let k = r.anio.findIndex((a) => a >= anio);
+  if (k < 0) k = r.anio.length - 1;
+  const fuente = frames[r.f[k]].filter((e) => e[0] === "rodillo");
+  const fin = u >= 0.999;
+  let n = 0;
+  return els.map((e) => {
+    if (e[0] === "odo") return [e[0], [e[1][0], e[1][1], anio, ...e[1].slice(3)], e[2]] as ElementoUI;
+    if (e[0] === "rodillo") {
+      const src = fuente[n++];
+      const args = [...e[1]];
+      if (src) args[2] = src[1][2];
+      return [e[0], args, fin ? { ...e[2], flota: 1 } : e[2]] as ElementoUI;
+    }
+    return e;
+  });
 }
