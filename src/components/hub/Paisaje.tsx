@@ -1,4 +1,5 @@
 import { VidaPaisaje } from "./VidaPaisaje";
+import { CIELO } from "@/lib/paisaje-geo";
 
 /**
  * Fondo del inicio: el paisaje del altiplano en pixel art (vertical en móvil,
@@ -14,10 +15,11 @@ const DERIVA = [
 
 export function Paisaje() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#5890D2]">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" style={{ background: CIELO }}>
       <picture>
         <source media="(min-aspect-ratio: 4/5)" srcSet="/art/paisaje-ancho.png" />
-        <img src="/art/paisaje-alto.png" alt="" className="pixelated h-full w-full object-cover object-bottom" />
+        {/* Colocación en globals.css (.paisaje-img), igual que src/lib/paisaje-geo.ts */}
+        <img src="/art/paisaje-alto.png" alt="" className="paisaje-img pixelated" />
       </picture>
       {DERIVA.map((c) => (
         // eslint-disable-next-line @next/next/no-img-element

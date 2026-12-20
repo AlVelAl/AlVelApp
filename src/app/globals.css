@@ -365,3 +365,112 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .vale-solapa { transition: none; }
 }
+
+/* ===== Fondo del inicio (igual que src/lib/paisaje-geo.ts) ===== */
+.paisaje-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom;
+}
+@media (min-aspect-ratio: 4/5) {
+  .paisaje-img { inset: auto; left: 0; bottom: 0; height: auto; }
+}
+@media (min-aspect-ratio: 16/9) {
+  .paisaje-img { bottom: auto; top: 50%; transform: translateY(-50%); }
+}
+
+/* ===== Recorrido del inicio (src/components/hub/viaje): interfaz en el lienzo de 960×540 ===== */
+.viaje-ui {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  height: 540px;
+  transform-origin: 0 0;
+  font-family: var(--font-titulos), ui-monospace, monospace;
+  pointer-events: none;
+  user-select: none;
+  -webkit-font-smoothing: none;
+}
+.viaje-ui > * { position: absolute; }
+.viaje-texto {
+  line-height: 1.02;
+  transform-origin: center;
+  text-shadow:
+    2px 0 0 var(--borde), -2px 0 0 var(--borde), 0 2px 0 var(--borde), 0 -2px 0 var(--borde),
+    2px 2px 0 var(--borde), -2px -2px 0 var(--borde), 2px -2px 0 var(--borde), -2px 2px 0 var(--borde),
+    var(--sombra);
+}
+.viaje-chapa {
+  white-space: nowrap;
+  line-height: 1;
+  padding: 0.18em 0.55em 0.24em;
+  color: #fff8e8;
+  border: 2px solid #1c1622;
+  border-radius: 6px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.38), inset 0 -3px 0 rgb(0 0 0 / 0.22), 0 3px 0 rgb(0 0 0 / 0.4);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+  transition: transform 160ms ease-out;
+}
+.viaje-ficha {
+  padding: 14px 14px 12px;
+  background: #f6ecd2 url("/art/textura-papel.png");
+  color: #3c2a20;
+  border: 2px solid #5c3c2c;
+  border-top: 8px solid var(--franja);
+  border-radius: 4px;
+  box-shadow: 3px 4px 0 rgb(40 26 18 / 0.4);
+}
+.viaje-ficha-titulo { line-height: 1; margin-bottom: 6px; color: #2a1c14; }
+.viaje-icono { filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.35)); transition: transform 140ms ease-out; cursor: pointer; }
+.viaje-logo { filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.35)); }
+.viaje-capa { left: 0; top: 0; width: 960px; height: 540px; }
+.viaje-destello { width: var(--s); height: var(--s); transform: translate(-50%, -50%); background:
+  linear-gradient(#fff6cf, #fff6cf) center / 100% 34% no-repeat, linear-gradient(#fff6cf, #fff6cf) center / 34% 100% no-repeat; }
+/* Cartas de los retos */
+.viaje-carta { perspective: 900px; cursor: default; }
+.viaje-carta-giro { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.viaje-carta-cara {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  backface-visibility: hidden; background: #f6ecd2 url("/art/textura-papel.png");
+  border: 3px solid #2a1c14; border-radius: 8px; overflow: hidden;
+  box-shadow: inset 0 0 0 2px #fff6dc, 0 5px 0 rgb(0 0 0 / 0.35);
+}
+.viaje-carta-cabecera {
+  width: 100%; padding: 6px 6px 7px; text-align: center; font-size: 24px; line-height: 1; color: #fff8e8;
+  border-bottom: 3px solid #2a1c14; text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+.viaje-vineta { image-rendering: pixelated; border: 2px solid #2a1c14; }
+.viaje-carta-reverso { transform: rotateY(180deg); }
+.viaje-carta-reverso p { padding: 4px 12px; font-size: 21px; line-height: 1.02; color: #3c2a20; text-align: center; }
+/* Contadores de rodillo */
+.viaje-rodillo { transform-origin: top center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.viaje-marco-grande { transform-origin: center; }
+.viaje-marco {
+  display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap;
+  background: #e8b64a; border: 2px solid #4a2e0c; border-radius: 4px;
+  box-shadow: inset 0 2px 0 #fbe3a2, inset 0 -2px 0 #a97418, 0 3px 0 rgb(0 0 0 / 0.4);
+}
+.viaje-tambor {
+  position: relative; display: inline-block; overflow: hidden; background: linear-gradient(#cdbd98, #f8efd8 30%, #f8efd8 70%, #cdbd98);
+  border-radius: 2px; color: #2a1c14; text-align: center;
+}
+.viaje-tambor-tira { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
+.viaje-tambor-tira > span { display: block; font-size: 1.15em; }
+.viaje-rodillo .viaje-tambor { font-size: 24px; }
+.viaje-marco-grande .viaje-tambor { font-size: 74px; }
+.viaje-sep { color: #4a2e0c; font-size: 22px; line-height: 1; margin: 0 -1px; align-self: flex-end; }
+.viaje-sufijo { color: #2a1c14; font-size: 20px; line-height: 1; padding: 0 3px 0 2px; }
+.viaje-rodillo-etiqueta {
+  width: 140px; text-align: center; font-size: 17px; line-height: 0.95; color: #fff;
+  text-shadow: 2px 0 0 #1c1622, -2px 0 0 #1c1622, 0 2px 0 #1c1622, 0 -2px 0 #1c1622, 2px 2px 0 #1c1622, -2px -2px 0 #1c1622, 2px -2px 0 #1c1622, -2px 2px 0 #1c1622;
+}
+/* Aviso «Sigue deslizando» */
+@keyframes viaje-aviso { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 6px); } }
+.viaje-aviso { animation: viaje-aviso 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .viaje-aviso { animation: none; } }
+.viaje-esferas { opacity: var(--viaje-esferas, 1); }
+.viaje-noticias { opacity: var(--viaje-noticias, 1); }

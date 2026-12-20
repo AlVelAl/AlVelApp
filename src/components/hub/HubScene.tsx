@@ -238,23 +238,29 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
       ) : null}
 
       <div className="mx-auto flex max-w-3xl flex-col gap-3 overflow-x-clip px-4 pt-2" onClick={intro ? skip : undefined}>
-        <div data-intro-menu className="w-full" style={{ opacity: intro ? 0 : 1, transition: "opacity 700ms ease-out" }}>
-          {top}
+        {/* viaje-esferas / viaje-noticias: al final del recorrido del inicio, el menú vuelve por partes */}
+        <div className="viaje-esferas w-full">
+          <div data-intro-menu className="w-full" style={{ opacity: intro ? 0 : 1, transition: "opacity 700ms ease-out" }}>
+            {top}
+          </div>
         </div>
 
         <div className="flex flex-col items-center gap-5">
           {/* Las noticias, encima de las burbujas */}
-          <div
-            data-intro-menu
-            className="w-full"
-            style={{ opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 350ms" }}
-          >
-            {board}
+          <div className="viaje-noticias w-full">
+            <div
+              data-intro-menu
+              className="w-full"
+              style={{ opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 350ms" }}
+            >
+              {board}
+            </div>
           </div>
-          <div className="w-full">
+          <div className="viaje-esferas w-full">
             <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
           {/* El lema, bajo las burbujas */}
+          <div className="viaje-esferas">
           <p
             ref={motto}
             data-intro-hero
@@ -263,6 +269,7 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
           >
             {t("motto")}
           </p>
+          </div>
         </div>
       </div>
     </>

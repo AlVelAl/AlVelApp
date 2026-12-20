@@ -1,0 +1,87 @@
+[
+ {
+  "texto": "los 4 retornos",
+  "desde": 127,
+  "hasta": 469,
+  "lleno_desde": 127,
+  "lleno_hasta": 469,
+  "x": 480,
+  "y": 64,
+  "tam": 72,
+  "color": [
+   232,
+   182,
+   74
+  ],
+  "ancho": 820,
+  "centro_vertical": true
+ },
+ {
+  "texto": "Restauramos el suelo, cuidamos el agua, diversificamos cultivos y recuperamos la biodiversidad en montes y campos.",
+  "desde": 160,
+  "hasta": 196,
+  "lleno_desde": 166,
+  "lleno_hasta": 193,
+  "x": 480,
+  "y": 26,
+  "tam": 27,
+  "color": [
+   255,
+   250,
+   236
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Con agricultura regenerativa, transformación y canales cortos, el valor se queda en el territorio y crea empleo: ecología y economía de la mano.",
+  "desde": 224,
+  "hasta": 262,
+  "lleno_desde": 229,
+  "lleno_hasta": 259,
+  "x": 480,
+  "y": 26,
+  "tam": 27,
+  "color": [
+   255,
+   250,
+   236
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Empleo y redes de apoyo mutuo que dan vida social, educativa y cultural a los pueblos frente a la despoblación.",
+  "desde": 289,
+  "hasta": 328,
+  "lleno_desde": 295,
+  "lleno_hasta": 325,
+  "x": 480,
+  "y": 26,
+  "tam": 27,
+  "color": [
+   255,
+   250,
+   236
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Un territorio con oportunidades genera orgullo de comunidad y se convierte en ejemplo para otros.",
+  "desde": 355,
+  "hasta": 393,
+  "lleno_desde": 360,
+  "lleno_hasta": 390,
+  "x": 480,
+  "y": 26,
+  "tam": 27,
+  "color": [
+   255,
+   250,
+   236
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ }
+]

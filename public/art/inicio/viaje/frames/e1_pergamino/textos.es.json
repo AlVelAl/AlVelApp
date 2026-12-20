@@ -1,0 +1,104 @@
+[
+ {
+  "texto": "La historia de AlVelAl es la historia de un territorio, el Altiplano Estepario, y de sus cinco comarcas…",
+  "desde": 7,
+  "hasta": 140,
+  "lleno_desde": 16,
+  "lleno_hasta": 132,
+  "x": 480,
+  "y": 22,
+  "tam": 32,
+  "color": [
+   255,
+   255,
+   255
+  ],
+  "ancho": 720,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Guadix",
+  "desde": 49,
+  "hasta": 128,
+  "lleno_desde": 49,
+  "lleno_hasta": 128,
+  "x": 351.91324200913243,
+  "y": 413.68835616438355,
+  "tam": 24,
+  "color": [
+   74,
+   52,
+   34
+  ],
+  "ancho": 820,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Altiplano de Granada",
+  "desde": 49,
+  "hasta": 128,
+  "lleno_desde": 49,
+  "lleno_hasta": 128,
+  "x": 485.5205479452055,
+  "y": 368.1404109589041,
+  "tam": 24,
+  "color": [
+   74,
+   52,
+   34
+  ],
+  "ancho": 820,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Los Vélez",
+  "desde": 49,
+  "hasta": 128,
+  "lleno_desde": 49,
+  "lleno_hasta": 128,
+  "x": 644.9383561643835,
+  "y": 343.8481735159817,
+  "tam": 24,
+  "color": [
+   74,
+   52,
+   34
+  ],
+  "ancho": 820,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Alto Almanzora",
+  "desde": 49,
+  "hasta": 128,
+  "lleno_desde": 49,
+  "lleno_hasta": 128,
+  "x": 588.4589041095891,
+  "y": 415.51027397260276,
+  "tam": 24,
+  "color": [
+   74,
+   52,
+   34
+  ],
+  "ancho": 820,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Noroeste de Murcia",
+  "desde": 49,
+  "hasta": 128,
+  "lleno_desde": 49,
+  "lleno_hasta": 128,
+  "x": 703.5433789954338,
+  "y": 281.29566210045664,
+  "tam": 24,
+  "color": [
+   74,
+   52,
+   34
+  ],
+  "ancho": 820,
+  "centro_vertical": false
+ }
+]

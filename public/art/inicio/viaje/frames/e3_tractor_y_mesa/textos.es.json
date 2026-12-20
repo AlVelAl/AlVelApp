@@ -1,0 +1,70 @@
+[
+ {
+  "texto": "Ante un problema sistémico, la respuesta también debía ser sistémica.",
+  "desde": 82,
+  "hasta": 231,
+  "lleno_desde": 94,
+  "lleno_hasta": 171,
+  "x": 480,
+  "y": 16,
+  "tam": 26,
+  "color": [
+   246,
+   236,
+   210
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Así que, en 2015, agricultores, ganaderos, técnicos y personas comprometidas comprendieron que la restauración del territorio no podía abordarse desde una única perspectiva.",
+  "desde": 82,
+  "hasta": 231,
+  "lleno_desde": 124,
+  "lleno_hasta": 171,
+  "x": 480,
+  "y": 55,
+  "tam": 26,
+  "color": [
+   246,
+   236,
+   210
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Tenía que conectar agricultura, economía y comunidad.",
+  "desde": 82,
+  "hasta": 231,
+  "lleno_desde": 154,
+  "lleno_hasta": 171,
+  "x": 480,
+  "y": 148,
+  "tam": 26,
+  "color": [
+   232,
+   182,
+   74
+  ],
+  "ancho": 760,
+  "centro_vertical": false
+ },
+ {
+  "texto": "Así nació",
+  "desde": 181,
+  "hasta": 231,
+  "lleno_desde": 190,
+  "lleno_hasta": 231,
+  "x": 480,
+  "y": 150,
+  "tam": 44,
+  "color": [
+   232,
+   182,
+   74
+  ],
+  "ancho": 820,
+  "centro_vertical": true
+ }
+]

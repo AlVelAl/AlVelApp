@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SECTIONS } from "@/lib/sections";
 import { SERVICES } from "@/lib/services";
+import { BOLAS_ALVELAL, BOLAS_APOYANOS, ENLACES, type BolaMenu } from "@/lib/menu-inicio";
 
 const AUTO_DEG_PER_SEC = 2.2; // una vuelta cada casi 3 minutos: "muy despacio"
 const TAP_THRESHOLD_PX = 10; // por debajo es un toque; por encima, un arrastre
@@ -16,15 +17,25 @@ const OPEN_RADIUS = 0.53;
 const OPEN_SCALE = 0.6;
 const OPEN_OPACITY = 0.3;
 const SUB_RADIUS = 0.34;
-// Un ángulo por servicio, repartidos en círculo empezando arriba
-const SUB_ANGLES = SERVICES.map((_, i) => -90 + (360 / SERVICES.length) * i);
 const SUB_SPHERE = 0.21;
 const OPEN_MS = 650;
 
 // La asociación va en el centro; el resto, girando alrededor.
 const CENTRO = SECTIONS.find((s) => s.id === "alvelal")!;
 const ORBITA = SECTIONS.filter((s) => s.id !== "alvelal");
-const SERV = ORBITA.findIndex((s) => s.id === "servicios");
+
+/**
+ * Bolas que se abren alrededor: «Servicios» y «Apóyanos» viajan al centro y sacan las suyas;
+ * la bola central «AlVelAl» se queda donde está y saca las suyas (web, contacto y redes).
+ */
+type Grupo = "servicios" | "colabora" | "alvelal";
+type Sub = BolaMenu & { label: string };
+const GRUPOS: Grupo[] = ["servicios", "colabora", "alvelal"];
+// Un ángulo por bola, repartidas en círculo empezando arriba
+const angulos = (n: number) => Array.from({ length: n }, (_, i) => -90 + (360 / n) * i);
+const N_SUBS: Record<Grupo, number> = { servicios: SERVICES.length, colabora: BOLAS_APOYANOS.length, alvelal: BOLAS_ALVELAL.length };
+const ANGULOS: Record<Grupo, number[]> = { servicios: angulos(N_SUBS.servicios), colabora: angulos(N_SUBS.colabora), alvelal: angulos(N_SUBS.alvelal) };
+const esGrupo = (v: string | null): v is Grupo => !!v && (GRUPOS as string[]).includes(v);
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -49,10 +60,20 @@ export function HubOrbit({
   const ts = useTranslations("servicios");
   const ring = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
-  const subs = useRef<(HTMLLIElement | null)[]>([]);
+  const subs = useRef<Record<Grupo, (HTMLLIElement | null)[]>>({ servicios: [], colabora: [], alvelal: [] });
   const center = useRef<HTMLDivElement>(null);
   const dashed = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const tm = useTranslations("menuInicio");
+  const [abierto, setAbierto] = useState<Grupo | null>(null);
+  // El último grupo abierto: sus bolas siguen a la vista mientras se cierra
+  const [grupo, setGrupo] = useState<Grupo>("servicios");
+  const [contacto, setContacto] = useState(false);
+  const open = abierto !== null;
+  const abrir = (g: Grupo) => {
+    setGrupo(g);
+    setAbierto((cur) => (cur === g ? null : g));
+  };
+  const cerrar = () => setAbierto(null);
   const state = useRef({
     angle: -90,
     velocity: 0, // grados por fotograma tras soltar
@@ -66,20 +87,33 @@ export function HubOrbit({
     reduced: false,
     size: 0,
     open: false,
+    grupo: "servicios" as Grupo,
     progress: 0, // 0 cerrado, 1 abierto
   });
 
+  // Desde otras páginas, «/?menu=alvelal» (o colabora / servicios) abre ese grupo al llegar
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const g = url.searchParams.get("menu");
+    if (!esGrupo(g)) return;
+    setGrupo(g);
+    setAbierto(g);
+    url.searchParams.delete("menu");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+
   useEffect(() => {
     state.current.open = open;
+    state.current.grupo = grupo;
     if (state.current.reduced) state.current.progress = open ? 1 : 0;
-  }, [open]);
+  }, [open, grupo]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && (contacto ? setContacto(false) : setAbierto(null));
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, contacto]);
 
   useEffect(() => {
     const s = state.current;
@@ -111,26 +145,33 @@ export function HubOrbit({
         const a = ((s.angle + i * (360 / ORBITA.length)) * Math.PI) / 180;
         const ox = c + size * RADIUS * Math.cos(a);
         const oy = c + size * RADIUS * Math.sin(a);
-        if (i === SERV) {
-          // Servicios viaja al centro
+        if (sec.id === s.grupo) {
+          // Servicios / Apóyanos viaja al centro
           put(items.current[i], lerp(ox, c, p), lerp(oy, c, p), lerp(d, size * CENTER, p), 1, 1);
         } else {
           const r = size * lerp(RADIUS, OPEN_RADIUS, p);
           put(items.current[i], c + r * Math.cos(a), c + r * Math.sin(a), d, lerp(1, OPEN_SCALE, p), lerp(1, OPEN_OPACITY, p));
         }
       });
-      subs.current.forEach((li, i) => {
-        // un poco escalonadas al salir
-        const q = Math.min(1, Math.max(0, (s.progress - i * 0.08) / 0.68));
-        const a = (SUB_ANGLES[i] * Math.PI) / 180;
-        const r = size * SUB_RADIUS * lerp(0.4, 1, ease(q));
-        put(li, c + r * Math.cos(a), c + r * Math.sin(a), size * SUB_SPHERE, lerp(0.3, 1, ease(q)), ease(q));
-        if (li) li.style.visibility = q > 0 ? "visible" : "hidden";
+      GRUPOS.forEach((g) => {
+        const lista = subs.current[g];
+        const n = N_SUBS[g];
+        for (let i = 0; i < n; i++) {
+          const li = lista[i];
+          // un poco escalonadas al salir
+          const q = g === s.grupo ? Math.min(1, Math.max(0, (s.progress - i * (0.48 / n)) / 0.68)) : 0;
+          const a = (ANGULOS[g][i] * Math.PI) / 180;
+          const r = size * SUB_RADIUS * lerp(0.4, 1, ease(q));
+          put(li ?? null, c + r * Math.cos(a), c + r * Math.sin(a), size * SUB_SPHERE, lerp(0.3, 1, ease(q)), ease(q));
+          if (li) li.style.visibility = q > 0 ? "visible" : "hidden";
+        }
       });
       if (center.current) {
-        center.current.style.opacity = (1 - p).toFixed(3);
-        center.current.style.transform = `scale(${lerp(1, 0.6, p).toFixed(3)})`;
-        center.current.style.visibility = p >= 1 ? "hidden" : "visible";
+        // La bola central se queda cuando es ella la que abre sus bolas
+        const pc = s.grupo === "alvelal" ? 0 : p;
+        center.current.style.opacity = (1 - pc).toFixed(3);
+        center.current.style.transform = `scale(${lerp(1, 0.6, pc).toFixed(3)})`;
+        center.current.style.visibility = pc >= 1 ? "hidden" : "visible";
       }
       if (dashed.current) dashed.current.style.opacity = (1 - p).toFixed(3);
     }
@@ -216,6 +257,59 @@ export function HubOrbit({
   const label = "absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 font-pixel leading-tight shadow-[0_3px_10px_-4px_rgb(20_50_90/0.5)]";
   const fade = { opacity: intro ? 0 : 1, transition: "opacity 800ms ease-out 200ms" };
 
+  const subsDe: Record<Grupo, Sub[]> = {
+    servicios: SERVICES.map((sv) => ({ id: sv.id, esfera: sv.id, href: sv.href, label: ts(`${sv.id}.label`) })),
+    colabora: BOLAS_APOYANOS.map((b) => ({ ...b, label: tm(`apoyanos.${b.id}`) })),
+    alvelal: BOLAS_ALVELAL.map((b) => ({ ...b, label: tm(`alvelal.${b.id}`) })),
+  };
+
+  function subBola(g: Grupo, b: Sub) {
+    const activa = abierto === g;
+    const dentro = (
+      <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/art/burbuja-${b.esfera}.png`} alt="" draggable={false} className={bubble} />
+        {b.icono ? (
+          // Icono oficial de la red, en blanco, centrado algo por debajo del brillo de la esfera
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/art/icono-${b.icono}.svg`} alt="" draggable={false}
+            className="pointer-events-none absolute left-1/2 top-[54%] w-[55%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 group-hover:-translate-y-[calc(50%+2px)]" />
+        ) : null}
+        <span className={`${label} bg-papel/95 text-[14px] text-tinta`}>{b.label}</span>
+      </>
+    );
+    const cls = "group relative block h-full w-full rounded-full";
+    const tab = activa ? undefined : -1;
+    if (b.accion === "contacto") {
+      return (
+        <button type="button" tabIndex={tab} onClick={() => setContacto(true)} className={cls} aria-haspopup="dialog">
+          {dentro}
+        </button>
+      );
+    }
+    if (!b.href) {
+      // Aún sin enlace (versión de prueba): se ve, pero no hace nada
+      return (
+        <button type="button" tabIndex={tab} aria-disabled="true" title={tm("pronto")} className={`${cls} cursor-default`}>
+          {dentro}
+          <span className="sr-only">{tm("pronto")}</span>
+        </button>
+      );
+    }
+    if (/^https?:/.test(b.href)) {
+      return (
+        <a href={b.href} target="_blank" rel="noopener noreferrer" draggable={false} tabIndex={tab} className={cls} aria-label={`${b.label} (${tm("nuevaPestana")})`}>
+          {dentro}
+        </a>
+      );
+    }
+    return (
+      <Link href={b.href} draggable={false} tabIndex={tab} className={cls}>
+        {dentro}
+      </Link>
+    );
+  }
+
   return (
     <div
       ref={ring}
@@ -233,8 +327,8 @@ export function HubOrbit({
       }}
       className="relative mx-auto aspect-square w-full max-w-[420px] touch-none select-none lg:max-w-[500px]"
     >
-      {/* Al tocar fuera de las burbujas con Servicios abierto, se cierra */}
-      {open ? <button type="button" aria-label={ts("close")} onClick={() => setOpen(false)} className="absolute -inset-4 cursor-default" /> : null}
+      {/* Al tocar fuera de las burbujas con un grupo abierto, se cierra */}
+      {open ? <button type="button" aria-label={tm("cerrar")} onClick={cerrar} className="absolute -inset-4 cursor-default" /> : null}
       <div data-intro-menu style={fade} className="pointer-events-none absolute inset-0">
         <div
           ref={dashed}
@@ -244,22 +338,18 @@ export function HubOrbit({
         />
       </div>
 
-      {/* La asociación, en el centro, con el logo de AlVelAl */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      {/* AlVelAl, en el centro, con el logo: abre alrededor la web, el contacto y las redes */}
+      <div className="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center">
         <div ref={center} className="relative aspect-square" style={{ width: `${CENTER * 100}%` }}>
-          <a
-            href="#asociacion"
-            onClick={(e) => {
-              const el = document.getElementById("asociacion");
-              if (!el) return;
-              e.preventDefault();
-              const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              el.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" });
-            }}
+          <button
+            type="button"
+            onClick={() => abrir("alvelal")}
             draggable={false}
-            tabIndex={open ? -1 : undefined}
-            className={`group absolute inset-0 block rounded-full ${open ? "pointer-events-none" : "pointer-events-auto"}`}
-            aria-label={t(`${CENTRO.id}.long`)}
+            tabIndex={open && abierto !== "alvelal" ? -1 : undefined}
+            aria-expanded={abierto === "alvelal"}
+            aria-controls="hub-alvelal"
+            className={`group absolute inset-0 block rounded-full ${open && abierto !== "alvelal" ? "pointer-events-none" : "pointer-events-auto"}`}
+            aria-label={abierto === "alvelal" ? tm("cerrar") : t(`${CENTRO.id}.long`)}
           >
             <div ref={centerRef} className="absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -267,9 +357,9 @@ export function HubOrbit({
             </div>
             {logo}
             <span className={`${label} bg-oliva text-[15px] text-crema`} data-intro-menu style={fade}>
-              AlVelAl
+              AlVelAl{abierto === "alvelal" ? " ✕" : ""}
             </span>
-          </a>
+          </button>
         </div>
       </div>
 
@@ -283,20 +373,21 @@ export function HubOrbit({
             className="absolute left-0 top-0 z-10 will-change-transform"
             style={{ width: 0, height: 0 }}
           >
-            {sec.id === "servicios" ? (
+            {esGrupo(sec.id) ? (
               <button
                 type="button"
-                aria-expanded={open}
-                aria-controls="hub-servicios"
-                onClick={() => setOpen((o) => !o)}
-                className="group relative block h-full w-full rounded-full"
-                aria-label={open ? ts("close") : t(`${sec.id}.long`)}
+                aria-expanded={abierto === sec.id}
+                aria-controls={`hub-${sec.id}`}
+                tabIndex={open && abierto !== sec.id ? -1 : undefined}
+                onClick={() => abrir(sec.id as Grupo)}
+                className={`group relative block h-full w-full rounded-full ${open && abierto !== sec.id ? "pointer-events-none" : ""}`}
+                aria-label={abierto === sec.id ? tm("cerrar") : t(`${sec.id}.long`)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/art/burbuja-${sec.id}.png`} alt="" draggable={false} className={bubble} />
                 <span className={`${label} bg-papel/95 text-[16px] text-tinta`}>
                   {t(`${sec.id}.short`)}
-                  {open ? " ✕" : ""}
+                  {abierto === sec.id ? " ✕" : ""}
                 </span>
               </button>
             ) : (
@@ -316,24 +407,73 @@ export function HubOrbit({
         ))}
       </ul>
 
-      <ul id="hub-servicios" aria-label={t("servicios.long")}>
-        {SERVICES.map((sv, i) => (
-          <li
-            key={sv.id}
-            ref={(el) => {
-              subs.current[i] = el;
-            }}
-            className="absolute left-0 top-0 z-20 will-change-transform"
-            style={{ width: 0, height: 0, visibility: "hidden" }}
-          >
-            <Link href={sv.href} draggable={false} tabIndex={open ? undefined : -1} className="group relative block h-full w-full rounded-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/art/burbuja-${sv.id}.png`} alt="" draggable={false} className={bubble} />
-              <span className={`${label} bg-papel/95 text-[14px] text-tinta`}>{ts(`${sv.id}.label`)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {GRUPOS.map((g) => (
+        <ul key={g} id={`hub-${g}`} aria-label={g === "alvelal" ? "AlVelAl" : t(`${g}.long`)}>
+          {subsDe[g].map((b, i) => (
+            <li
+              key={b.id}
+              ref={(el) => {
+                subs.current[g][i] = el;
+              }}
+              className="absolute left-0 top-0 z-20 will-change-transform"
+              style={{ width: 0, height: 0, visibility: "hidden" }}
+            >
+              {subBola(g, b)}
+            </li>
+          ))}
+        </ul>
+      ))}
+
+      {contacto ? <FichaContacto onClose={() => setContacto(false)} /> : null}
+    </div>
+  );
+}
+
+/** Ficha de contacto de AlVelAl (bola «Contacto»): correo, teléfono y botón al formulario de la web. */
+function FichaContacto({ onClose }: { onClose: () => void }) {
+  const tm = useTranslations("menuInicio");
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => btn.current?.focus(), []);
+  const c = ENLACES.contacto;
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgb(20_40_70/0.35)] p-4"
+      onClick={onClose}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ficha-contacto-titulo"
+        onClick={(e) => e.stopPropagation()}
+        className="pixel-box relative w-full max-w-[340px] bg-papel p-5 text-tinta"
+      >
+        <button ref={btn} type="button" onClick={onClose} aria-label={tm("cerrar")} className="absolute right-2 top-1 px-2 font-pixel text-[22px] leading-none">
+          ✕
+        </button>
+        <h2 id="ficha-contacto-titulo" className="font-pixel text-[26px] leading-none">{tm("contacto.titulo")}</h2>
+        <p className="mt-1 text-[14px] text-gris">{tm("contacto.texto")}</p>
+        <ul className="mt-4 flex flex-col gap-2 text-[16px]">
+          {c.email ? (
+            <li>
+              <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.email")}</span>
+              <a href={`mailto:${c.email}`} className="underline underline-offset-2">{c.email}</a>
+            </li>
+          ) : null}
+          {c.telefono ? (
+            <li>
+              <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.telefono")}</span>
+              <a href={`tel:${c.telefono.replace(/\s/g, "")}`} className="underline underline-offset-2">{c.telefono}</a>
+            </li>
+          ) : null}
+        </ul>
+        {c.formulario ? (
+          <a href={c.formulario} target="_blank" rel="noopener noreferrer"
+            className="mt-5 block rounded-full bg-oliva px-4 py-2 text-center font-pixel text-[20px] text-crema hover:brightness-110">
+            {tm("contacto.escribenos")}
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }
