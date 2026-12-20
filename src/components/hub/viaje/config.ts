@@ -6,6 +6,11 @@ export const VIAJE = {
   BASE: "/art/inicio/viaje/",
   /** Píxeles de scroll por cada unidad de peso_scroll de un fotograma (Miguel, 20-12: más despacio; 7 → 10). */
   PX_POR_PESO: 10,
+  /**
+   * Tramos que van más despacio que lo que dice manifest.json: [escena, desde, hasta, multiplicador].
+   * Miguel, 20-12: «Así nació AlVelAl» tiene que durar unas 4 veces más.
+   */
+  LENTOS: [["e3_tractor_y_mesa", 181, 231, 4]] as [string, number, number, number][],
   /** Píxeles de scroll que el recorrido se queda quieto en cada pausa interactiva. */
   PAUSA_PX: 1800,
   /**

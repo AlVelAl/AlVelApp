@@ -168,6 +168,12 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
   };
 
   const intro = phase !== "menu";
+  // Avisa al recorrido de que el menú ya está a la vista (la invitación a bajar sale la última)
+  useEffect(() => {
+    if (intro) return;
+    (window as unknown as { __menuListo?: boolean }).__menuListo = true;
+    window.dispatchEvent(new Event("menu-listo"));
+  }, [intro]);
   const covered = phase === "cubierto";
   const down = phase === "bajando";
   const ease = "cubic-bezier(.62,.04,.28,1)";

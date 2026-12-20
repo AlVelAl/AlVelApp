@@ -12,6 +12,13 @@ export type Tramo = { start: number; px: number; a: Ref; b?: Ref; mix: number; p
 
 const suave = (t: number) => t * t * (3 - 2 * t);
 
+/** Peso de scroll de un fotograma, con los tramos más lentos de VIAJE.LENTOS. */
+function peso(e: Manifest["escenas"][number], f: number) {
+  const base = e.peso_scroll[f] ?? 1;
+  const l = VIAJE.LENTOS.find(([id, a, b]) => id === e.id && f >= a && f <= b);
+  return l ? base * l[3] : base;
+}
+
 export type Linea = { tramos: Tramo[]; total: number; pausas: { start: number; end: number; s: number }[] };
 
 /**
@@ -27,7 +34,7 @@ export function construirLinea(m: Manifest, pxPorPeso: number = VIAJE.PX_POR_PES
     for (let f = 0; f < e.fotogramas; f++) {
       const salta = p && p.saltar.length === 2 && f >= p.saltar[0] && f <= p.saltar[1] && f !== p.fotograma;
       if (salta) continue;
-      const px = (e.peso_scroll[f] ?? 1) * pxPorPeso;
+      const px = peso(e, f) * pxPorPeso;
       out.push({ f, px: px + (p && f === p.fotograma ? pausaPx : 0), pausa: !!p && f === p.fotograma });
     }
     return out;
@@ -39,7 +46,7 @@ export function construirLinea(m: Manifest, pxPorPeso: number = VIAJE.PX_POR_PES
     tramos.push({ ...t, start: pos });
     pos += t.px;
   };
-  const pesoPx = (it: Item, s: number) => (m.escenas[s].peso_scroll[it.f] ?? 1) * pxPorPeso;
+  const pesoPx = (it: Item, s: number) => peso(m.escenas[s], it.f) * pxPorPeso;
 
   let desde = 0; // primer elemento de la escena actual que aún no se ha usado
   listas.forEach((lista, s) => {

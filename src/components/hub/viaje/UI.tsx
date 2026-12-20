@@ -138,6 +138,11 @@ function imgsVineta(c: Carta) {
   return l;
 }
 
+/** Descarga de antemano las viñetas de las cartas (se llama al acercarse a esa escena). */
+export function precargarVinetas(cartas: Carta[]) {
+  cartas.forEach((c) => imgsVineta(c));
+}
+
 function Vineta({ carta, f }: { carta: Carta; f: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [, setListo] = useState(0);
@@ -151,8 +156,20 @@ function Vineta({ carta, f }: { carta: Carta; f: number }) {
   }, [carta]);
   useEffect(() => {
     const cv = ref.current;
-    const im = imgsVineta(carta)[Math.max(0, Math.min(carta.vineta_fotogramas - 1, f))];
-    if (!cv || !im?.complete || !im.naturalWidth) return;
+    // El fotograma pedido o, si aún no ha llegado, el más cercano que ya esté cargado
+    const l = imgsVineta(carta);
+    const k = Math.max(0, Math.min(carta.vineta_fotogramas - 1, f));
+    let im: HTMLImageElement | undefined;
+    for (let d = 0; d < l.length && !im; d++) {
+      for (const j of [k - d, k + d]) {
+        const c = l[j];
+        if (c?.complete && c.naturalWidth) {
+          im = c;
+          break;
+        }
+      }
+    }
+    if (!cv || !im) return;
     const g = cv.getContext("2d")!;
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, cv.width, cv.height);

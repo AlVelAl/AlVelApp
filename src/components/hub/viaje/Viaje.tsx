@@ -9,7 +9,7 @@ import { Cargador } from "./cargador";
 import { construirLinea, tramoEn, type Linea, type Tramo } from "./linea";
 import { capaDeLuz, cargarMascara, dentro, type Mascara } from "./mascaras";
 import { rellenar, type Cifra, type ElementoUI, type Escena, type FotogramaUI, type Manifest } from "./tipos";
-import { COLOR_RETORNO, Elementos, Ficha, PText, type CtxUI } from "./UI";
+import { COLOR_RETORNO, Elementos, Ficha, PText, precargarVinetas, type CtxUI } from "./UI";
 import COMARCAS from "@data/mapa/comarcas.json";
 import RESUMEN from "@data/mapa/comarcas-resumen.json";
 import { Link } from "@/i18n/navigation";
@@ -155,6 +155,16 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
   const lienzo = useRef<HTMLCanvasElement>(null);
   const fondo = useRef<HTMLCanvasElement>(null);
   const invita = useRef<HTMLButtonElement>(null);
+  const [menuListo, setMenuListo] = useState(false);
+  useEffect(() => {
+    if ((window as unknown as { __menuListo?: boolean }).__menuListo) {
+      const t = window.setTimeout(() => setMenuListo(true), 0);
+      return () => window.clearTimeout(t);
+    }
+    const on = () => setMenuListo(true);
+    window.addEventListener("menu-listo", on);
+    return () => window.removeEventListener("menu-listo", on);
+  }, []);
   const marco = useRef<HTMLDivElement>(null);
   const raizUI = useRef<HTMLDivElement | null>(null);
   const encRef = useRef<Encaje>({ s: 1, x: 0, y: 0 });
@@ -308,6 +318,7 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       for (const b of bucles ?? []) grupos[b] = Array.from({ length: fotogramasBucle(b) }, (_, f) => urlBucle(b, f));
       c.mantener(grupos);
       v.escenaCargada = s;
+      if (s <= 2) precargarVinetas(m!.interacciones.cartas.cartas);
     }
 
     // Alrededor del dibujo, la misma escena muy borrosa (se pinta en pequeño y el navegador la amplía)
@@ -398,13 +409,17 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         if (enMenu) {
           cm.style.transform = scrolled > 0 ? `translate3d(0, ${-Math.round(scrolled)}px, 0)` : "";
           cm.style.visibility = "visible";
+          cm.style.opacity = "";
           cm.style.setProperty("--viaje-esferas", "1");
           cm.style.setProperty("--viaje-noticias", "1");
           cm.style.pointerEvents = "";
         } else {
           cm.style.transform = "";
           const ve = Math.max(esferas, final ? 1 : 0);
-          cm.style.visibility = ve > 0 || noticias > 0 ? "visible" : "hidden";
+          const verMenu = ve > 0 || noticias > 0;
+          cm.style.visibility = verMenu ? "visible" : "hidden";
+          // Algunas piezas del menú (la bola del centro) se ponen visibles por su cuenta: la opacidad las oculta igual
+          cm.style.opacity = verMenu ? "" : "0";
           cm.style.setProperty("--viaje-esferas", String(ve));
           cm.style.setProperty("--viaje-noticias", String(final ? 1 : noticias));
           cm.style.pointerEvents = ve >= 0.99 ? "" : "none";
@@ -665,9 +680,12 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
           ref={invita}
           type="button"
           onClick={() => window.scrollBy({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" })}
-          className="viaje-aviso fixed bottom-3 left-1/2 z-[55] whitespace-nowrap font-pixel text-[24px] text-white [text-shadow:0_2px_0_#1c1622,2px_0_0_#1c1622,-2px_0_0_#1c1622,0_-2px_0_#1c1622]"
+          className="viaje-aviso fixed bottom-3 left-1/2 z-[55] whitespace-nowrap font-pixel text-[18px] text-white [text-shadow:0_2px_0_#1c1622,2px_0_0_#1c1622,-2px_0_0_#1c1622,0_-2px_0_#1c1622]"
         >
-          {t("bajaHistoria")} ↓
+          {/* Sale lo último, cuando ya se han colocado el logo, las bolas, las noticias y el lema */}
+          <span className="block" style={{ opacity: menuListo ? 1 : 0, transition: menuListo ? "opacity 900ms ease-out 1700ms" : "none" }}>
+            {t("bajaHistoria")} ↓
+          </span>
         </button>
 
         {/* El menú real: se va con el scroll y vuelve al final del recorrido */}
