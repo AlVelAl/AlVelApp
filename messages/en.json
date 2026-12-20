@@ -2083,10 +2083,11 @@
     "sufijoM": "M€",
     "sufijoK": "K",
     "frase": {
-      "antes": "With the support of the Commonland foundation, AlVelAl adopted a framework to restore landscapes over the long term and measure their impact through",
+      "antes": "To achieve sustainable development of the territory, we are guided by Commonland's philosophy of",
       "clave": "the 4 returns",
-      "despues": ": natural, economic, social and inspiration."
-    }
+      "despues": "."
+    },
+    "bajaHistoria": "Scroll down to discover our story"
   },
   "menuInicio": {
     "cerrar": "Close",

@@ -4,12 +4,18 @@
 export const VIAJE = {
   /** Dónde está el arte (fotogramas, bucles, cartas, capas y manifest.json). */
   BASE: "/art/inicio/viaje/",
-  /** Píxeles de scroll por cada unidad de peso_scroll de un fotograma (suma de pesos ≈ 3.400 → unos 24.000 px). */
-  PX_POR_PESO: 7,
+  /** Píxeles de scroll por cada unidad de peso_scroll de un fotograma (Miguel, 20-12: más despacio; 7 → 10). */
+  PX_POR_PESO: 10,
   /** Píxeles de scroll que el recorrido se queda quieto en cada pausa interactiva. */
-  PAUSA_PX: 1400,
-  /** Fotogramas que se funden por opacidad entre una escena y la siguiente. */
-  FUNDIDO: 8,
+  PAUSA_PX: 1800,
+  /**
+   * Cuánto se aleja la escena: en el recorrido el dibujo se ve entero dentro de la pantalla, a este
+   * tamaño (1 = lo más grande que cabe), con el resto relleno de una versión borrosa de la escena.
+   * Al salir del menú y al volver a él pasa poco a poco del tamaño del fondo del menú a este.
+   */
+  ZOOM: 0.88,
+  /** Fotogramas que se funden por opacidad entre una escena y la siguiente (con una curva suave). */
+  FUNDIDO: 16,
   /** Con el scroll parado este tiempo, empiezan los bucles en reposo (ms). */
   REPOSO_MS: 250,
   /** Velocidad de los bucles (fotogramas por segundo). */

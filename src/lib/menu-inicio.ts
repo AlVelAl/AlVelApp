@@ -17,7 +17,7 @@ export const ENLACES = {
   youtube: "https://www.youtube.com/channel/UC0TFIvebH8V-ebaydQj8raw",
   instagram: "https://www.instagram.com/asociacionalvelal",
   facebook: "https://www.facebook.com/asociacionAlVelAl",
-  linkedin: "", // pendiente
+  linkedin: "https://www.linkedin.com/company/alvelal",
   hazteSocio: "/hazte-socio",
   dona: "", // pendiente: de momento no hace nada
   merchandising: "", // pendiente: de momento no hace nada

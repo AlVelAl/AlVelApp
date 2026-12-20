@@ -10,6 +10,8 @@ export type Ref = { s: number; f: number };
  */
 export type Tramo = { start: number; px: number; a: Ref; b?: Ref; mix: number; pausa?: boolean };
 
+const suave = (t: number) => t * t * (3 - 2 * t);
+
 export type Linea = { tramos: Tramo[]; total: number; pausas: { start: number; end: number; s: number }[] };
 
 /**
@@ -52,7 +54,7 @@ export function construirLinea(m: Manifest, pxPorPeso: number = VIAJE.PX_POR_PES
     for (let k = 0; k < fundido; k++) {
       const ia = lista[Math.min(corte + k, lista.length - 1)];
       const ib = sig[Math.min(k, sig.length - 1)];
-      push({ px: (pesoPx(ia, s) + pesoPx(ib, s + 1)) / 2, a: { s, f: ia.f }, b: { s: s + 1, f: ib.f }, mix: (k + 1) / (fundido + 1) });
+      push({ px: (pesoPx(ia, s) + pesoPx(ib, s + 1)) / 2, a: { s, f: ia.f }, b: { s: s + 1, f: ib.f }, mix: suave((k + 1) / (fundido + 1)) });
     }
     desde = fundido;
   });

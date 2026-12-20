@@ -16,8 +16,10 @@ export const SEEN_KEY = "alvelapp-carga-vista";
  */
 type Phase = "cubierto" | "abriendo" | "logo" | "bajando" | "menu";
 
-const MIN_COVER_MS = 900;
-const MAX_WAIT_MS = 3000;
+// Las nubes hacen de pantalla de carga: se abren cuando la página y lo primero del recorrido
+// de abajo están cargados («viaje-listo»), cuanto antes mejor, y como mucho a los MAX_WAIT_MS.
+const MIN_COVER_MS = 350;
+const MAX_WAIT_MS = 8000;
 const OPEN_MS = 2000;
 const LOGO_MS = 1300;
 const DOWN_MS = 1200;
@@ -124,18 +126,40 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
         });
       });
     };
-    if (document.readyState === "complete") open();
-    else {
-      const onLoad = () => open();
-      window.addEventListener("load", onLoad, { once: true });
-      at(MAX_WAIT_MS, () => {
-        window.removeEventListener("load", onLoad);
-        open();
-      });
-    }
+    let cargada = document.readyState === "complete";
+    let viaje = Boolean((window as unknown as { __viajeListo?: boolean }).__viajeListo);
+    const probar = () => cargada && viaje && open();
+    const onLoad = () => {
+      cargada = true;
+      probar();
+    };
+    const onViaje = () => {
+      viaje = true;
+      probar();
+    };
+    window.addEventListener("load", onLoad, { once: true });
+    window.addEventListener("viaje-listo", onViaje, { once: true });
+    at(MAX_WAIT_MS, open);
+    probar();
     const list = timers.current;
-    return () => list.forEach(clearTimeout);
+    return () => {
+      list.forEach(clearTimeout);
+      window.removeEventListener("load", onLoad);
+      window.removeEventListener("viaje-listo", onViaje);
+    };
   }, []);
+
+  // Mientras están las nubes no se puede bajar (Miguel, 20-12)
+  useEffect(() => {
+    if (phase === "menu") return;
+    const html = document.documentElement;
+    window.scrollTo(0, 0);
+    const antes = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = antes;
+    };
+  }, [phase === "menu"]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skip = () => {
     if (phase === "menu") return;

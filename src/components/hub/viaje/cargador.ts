@@ -115,6 +115,11 @@ export class Cargador {
     this.bombear();
   }
 
+  /** ¿Ya está descargado (aunque no decodificado)? */
+  tiene(u: string) {
+    return this.blobs.has(u);
+  }
+
   get(u: string) {
     return this.bitmaps.get(u);
   }

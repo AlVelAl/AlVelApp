@@ -31,6 +31,14 @@ const QUITAR = new Set(["cursor", "hint", "info", "zona_luz", "overlay"]);
 const fotogramasBucle = (b: string) => (b.endsWith("zonas_reposo") ? 24 : 48);
 const urlFotograma = (e: Escena, f: number) => VIAJE.BASE + rellenar(e.ruta, f);
 const urlBucle = (b: string, f: number) => `${VIAJE.BASE}${b}/${String(f).padStart(3, "0")}.webp`;
+/** Fotogramas de la primera escena que tienen que estar descargados antes de abrir las nubes. */
+const PRIMEROS_LISTOS = 40;
+/** Avisa a la entrada (HubScene) de que lo primero del recorrido ya está cargado. */
+function avisarListo() {
+  (window as unknown as { __viajeListo?: boolean }).__viajeListo = true;
+  window.dispatchEvent(new Event("viaje-listo"));
+}
+
 const CAPA_COMARCA: Record<string, string> = {
   "Guadix": "guadix",
   "Altiplano de Granada": "altiplanodegranada",
@@ -40,13 +48,26 @@ const CAPA_COMARCA: Record<string, string> = {
 };
 
 type Encaje = { s: number; x: number; y: number };
-function encaje(W: number, H: number): Encaje {
+/** Donde está el dibujo en el fondo del menú (el primer y el último fotograma coinciden con él). */
+function encajeMenu(W: number, H: number): Encaje {
   // Igual que el fondo del menú (src/lib/paisaje-geo.ts): a lo ancho, pegado abajo; en vertical,
   // a lo ancho y centrado, con franjas del color del cielo arriba y abajo.
   const s = W / 960;
   const h = 540 * s;
   if (W / H < VERTICAL_HASTA) return { s, x: 0, y: (H - h) / 2 };
   return { s, x: 0, y: W / H > 16 / 9 ? (H - h) / 2 : H - h };
+}
+/** Durante el recorrido: el dibujo entero, algo alejado y centrado (VIAJE.ZOOM). */
+function encajeMarco(W: number, H: number): Encaje {
+  const s = Math.min(W / 960, H / 540) * VIAJE.ZOOM;
+  return { s, x: (W - 960 * s) / 2, y: (H - 540 * s) / 2 };
+}
+/** k = 0: como el fondo del menú; k = 1: alejado, en el recorrido. */
+function encaje(W: number, H: number, k: number): Encaje {
+  const a = encajeMenu(W, H);
+  const b = encajeMarco(W, H);
+  const e = k * k * (3 - 2 * k);
+  return { s: a.s + (b.s - a.s) * e, x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
 }
 
 function useReducido() {
@@ -132,6 +153,12 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
   const capaMenu = useRef<HTMLDivElement>(null);
   const lienzoBox = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
+  const fondo = useRef<HTMLCanvasElement>(null);
+  const invita = useRef<HTMLButtonElement>(null);
+  const marco = useRef<HTMLDivElement>(null);
+  const raizUI = useRef<HTMLDivElement | null>(null);
+  const encRef = useRef<Encaje>({ s: 1, x: 0, y: 0 });
+  const kRef = useRef(1);
   const cargador = useRef<Cargador | null>(null);
 
   const [menuH, setMenuH] = useState(0);
@@ -164,7 +191,22 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
     ahoraT: 0,
   });
 
-  const enc = encaje(vista.W, vista.H);
+  // Coloca el dibujo y la interfaz (lo llama el reloj en cada fotograma, y la interfaz al aparecer)
+  const colocar = useCallback(() => {
+    const es = escenario.current;
+    if (!es) return;
+    const e = encaje(es.clientWidth, es.clientHeight, kRef.current);
+    encRef.current = e;
+    const mc = marco.current;
+    if (mc) {
+      mc.style.transform = `translate(${e.x}px, ${e.y}px)`;
+      mc.style.width = `${960 * e.s}px`;
+      mc.style.height = `${540 * e.s}px`;
+      mc.style.setProperty("--k", String(kRef.current));
+    }
+    if (raizUI.current) raizUI.current.style.transform = `translate(${e.x}px, ${e.y}px) scale(${e.s})`;
+    if (fondo.current) fondo.current.style.opacity = String(kRef.current);
+  }, []);
   // El bucle de pintado lee la interfaz sin volver a montarse
   const uisRef = useRef(uis);
   uisRef.current = uis;
@@ -236,10 +278,13 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    // Empieza a descargar la primera escena cuando la página ya ha cargado
+    // Empieza a descargar la primera escena enseguida: mientras, las nubes de la entrada hacen de
+    // pantalla de carga (HubScene espera al aviso «viaje-listo»)
     const arranque = window.setTimeout(() => {
       if (v.escenaCargada === -2) mantenerEscenas(0, null);
-    }, 1200);
+    }, 0);
+    const primeros = Array.from({ length: PRIMEROS_LISTOS }, (_, f) => urlFotograma(m!.escenas[0], f));
+    let avisado = false;
 
     function mantenerEscenas(s: number, bucles: string[] | null) {
       const grupos: Record<string, string[]> = {};
@@ -250,6 +295,15 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       for (const b of bucles ?? []) grupos[b] = Array.from({ length: fotogramasBucle(b) }, (_, f) => urlBucle(b, f));
       c.mantener(grupos);
       v.escenaCargada = s;
+    }
+
+    // Alrededor del dibujo, la misma escena muy borrosa (se pinta en pequeño y el navegador la amplía)
+    const gf = fondo.current?.getContext("2d") ?? null;
+    function pintarFondo() {
+      if (!gf) return;
+      gf.imageSmoothingEnabled = true;
+      gf.imageSmoothingQuality = "high";
+      gf.drawImage(cv, 0, 0, 48, 27);
     }
 
     const secTop = () => (seccion.current ? seccion.current.getBoundingClientRect().top + window.scrollY : 0);
@@ -305,6 +359,10 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       const mh = capaMenu.current?.offsetHeight ?? 0;
       const pos = scrolled - mh;
       const idle = now - v.ultimoScroll;
+      if (!avisado && uisRef.current[0] && primeros.every((u) => c.tiene(u))) {
+        avisado = true;
+        avisarListo();
+      }
 
       // --- el menú: se va con el scroll y vuelve al final ---
       const enMenu = pos < 0;
@@ -317,9 +375,10 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         const el = elsA?.find((x) => x[0] === tipo);
         return el ? (el[1][0] as number) : 0;
       };
-      const esferas = T ? val("esferas") : 1;
-      const noticias = T ? val("noticias") : 1;
-      const nubes = T ? val("nubes") : 0;
+      const sv = (x: number) => x * x * (3 - 2 * x);
+      const esferas = T ? sv(val("esferas")) : 1;
+      const noticias = T ? sv(val("noticias")) : 1;
+      const nubes = T ? sv(val("nubes")) : 0;
       const final = !!T && i === linea!.tramos.length - 1;
       const cm = capaMenu.current;
       if (cm) {
@@ -341,6 +400,14 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       // El lienzo aparece mientras el menú se va y desaparece cuando vuelven las nubes del menú
       const lb = lienzoBox.current;
       if (lb) lb.style.opacity = String(enMenu ? Math.max(0, Math.min(1, scrolled / Math.max(1, mh * 0.8))) : final ? 0 : 1 - nubes);
+      // …y a la vez se aleja hasta verse entero (y al final vuelve al tamaño del fondo del menú)
+      if (invita.current) {
+        const o = enMenu ? Math.min(1, Math.max(0, 1 - scrolled / 160)) : 0;
+        invita.current.style.opacity = String(o);
+        invita.current.style.visibility = o > 0 ? "visible" : "hidden";
+      }
+      kRef.current = enMenu ? Math.max(0, Math.min(1, scrolled / Math.max(1, mh))) : final ? 0 : 1 - nubes;
+      colocar();
 
       // --- carga por escenas ---
       const s = T ? T.a.s : 0;
@@ -431,11 +498,14 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         const firma = `m${bm ? 1 : 0}`;
         if (bm && (firma !== v.firma || pedirPintar)) {
           g.drawImage(bm, 0, 0, 960, 540);
+          pintarFondo();
           v.firma = firma;
         }
         pedirPintar = false;
         return;
       }
+      // Si el fotograma exacto aún no está decodificado y acaba de llegar algo, se vuelve a pedir
+      if (pedirPintar && (!c.get(urlFotograma(m!.escenas[T.a.s], T.a.f)) || (T.b && !c.get(urlFotograma(m!.escenas[T.b.s], T.b.f))))) querer(T);
       const bmA = bitmapCerca(T.a.s, T.a.f);
       const bmB = T.b ? bitmapCerca(T.b.s, T.b.f) : null;
       const firma = `${i}|${bucle}|${bucleF}|${bucleA.toFixed(2)}|${bmA ? 1 : 0}${bmB ? 1 : 0}`;
@@ -459,6 +529,7 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
         v.firma = ""; // un fotograma recién liberado: se vuelve a intentar en el siguiente
       }
       g.globalAlpha = 1;
+      pintarFondo();
     };
     raf = requestAnimationFrame(tick);
 
@@ -475,13 +546,14 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       document.removeEventListener("visibilitychange", onVis);
       c.onListo = () => {};
     };
-  }, [listo, m, linea]);
+  }, [listo, m, linea, colocar]);
 
   // ---------- pasar el ratón por las comarcas y las zonas (máscaras) ----------
   const onMover = (ev: React.PointerEvent) => {
     if (interaccion !== "comarcas" && interaccion !== "zonas") return;
     if ((ev.target as HTMLElement).closest(".viaje-chapa")) return;
     const r = escenario.current!.getBoundingClientRect();
+    const enc = encRef.current;
     const x = (ev.clientX - r.left - enc.x) / enc.s;
     const y = (ev.clientY - r.top - enc.y) / enc.s;
     const pref = interaccion === "comarcas" ? "c:" : "z:";
@@ -524,18 +596,21 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
       <section ref={escenario} aria-label={t("titulo")} className="sticky top-0 h-[100dvh] w-full overflow-hidden" onPointerMove={onMover} onPointerLeave={() => interaccion && setHover(null)}>
         {/* Fotogramas */}
         <div ref={lienzoBox} aria-hidden className="absolute inset-0" style={{ background: CIELO, opacity: 0 }}>
-          <canvas
-            ref={lienzo}
-            width={960}
-            height={540}
-            className="absolute"
-            style={{ left: enc.x, top: enc.y, width: 960 * enc.s, height: 540 * enc.s, imageRendering: "pixelated" }}
-          />
+          <canvas ref={fondo} width={48} height={27} className="viaje-fondo" />
+          <div ref={marco} className="viaje-marco-escena">
+            <canvas ref={lienzo} width={960} height={540} className="block h-full w-full" style={{ imageRendering: "pixelated" }} />
+          </div>
         </div>
 
         {/* Textos e interfaz, en el mismo lienzo de 960×540 */}
         {ctx && T ? (
-          <div className="viaje-ui" style={{ transform: `translate(${enc.x}px, ${enc.y}px) scale(${enc.s})` }}>
+          <div
+            className="viaje-ui"
+            ref={(el) => {
+              raizUI.current = el;
+              if (el) colocar();
+            }}
+          >
             {elsA ? <Elementos els={elsA} ctx={ctx} mult={T.b ? 1 - T.mix : 1} quitar={QUITAR} /> : null}
             {elsB ? <Elementos els={elsB} ctx={{ ...ctx, interaccion: undefined }} mult={T.mix} quitar={QUITAR} /> : null}
             {interaccion && elsA ? <Interaccion ctx={ctx} tipo={interaccion} els={elsA} mascaras={mascaras} /> : null}
@@ -561,6 +636,16 @@ function Recorrido({ children, listo }: { children: ReactNode; listo: boolean })
             </button>
           </>
         ) : null}
+
+        {/* En el menú, abajo: invitación a bajar */}
+        <button
+          ref={invita}
+          type="button"
+          onClick={() => window.scrollBy({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" })}
+          className="viaje-aviso fixed bottom-3 left-1/2 z-[55] whitespace-nowrap font-pixel text-[24px] text-white [text-shadow:0_2px_0_#1c1622,2px_0_0_#1c1622,-2px_0_0_#1c1622,0_-2px_0_#1c1622]"
+        >
+          {t("bajaHistoria")} ↓
+        </button>
 
         {/* El menú real: se va con el scroll y vuelve al final del recorrido */}
         <div ref={capaMenu} className="viaje-menu absolute inset-x-0 top-0 z-50" data-final={alFinal || undefined}>
@@ -649,6 +734,7 @@ const DIAPOSITIVAS: { s: number; f: number; pausa?: boolean }[] = [
 
 function Diapositivas({ children }: { children: ReactNode }) {
   const t = useTranslations("viaje");
+  useEffect(() => avisarListo(), []);
   const { m, uis, pedirUI, mascaras, luces, pedirMascaras } = useDatosViaje();
   useEffect(() => {
     if (!m) return;

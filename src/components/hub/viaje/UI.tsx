@@ -13,6 +13,11 @@ export const ORO: Rgb = [232, 182, 74];
 const BORDE = "#1c1622";
 export const rgb = (c: Rgb | undefined, def = "#ffffff") => (c ? `rgb(${c[0]} ${c[1]} ${c[2]})` : def);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+/** Curva suave para las apariciones y desapariciones (Miguel, 20-12: «algo más sutil»). */
+export const suave = (v: number) => {
+  const t = clamp01(v);
+  return t * t * (3 - 2 * t);
+};
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Colores de los retornos (los de las chapas del arte). */
@@ -49,7 +54,7 @@ export function PText({ texto, x, y, kw, mult = 1 }: { texto: ReactNode; x: numb
   const sombra = kw.shadow !== false;
   const align = (kw.align as CSSProperties["textAlign"]) ?? "center";
   const scale = (kw.scale as number) ?? 1;
-  const alpha = ((kw.alpha as number) ?? 1) * mult;
+  const alpha = suave(((kw.alpha as number) ?? 1) * mult);
   if (alpha <= 0.002) return null;
   const tx = maxw ? (align === "left" ? "0" : align === "right" ? "-100%" : "-50%") : "-50%";
   return (
@@ -89,7 +94,7 @@ export function Chapa({ texto, x, y, color, size = 22, alpha = 1, scale = 1, onE
         left: x,
         top: y,
         fontSize: size,
-        opacity: alpha,
+        opacity: suave(alpha),
         background: rgb(color),
         transform: `translate(-50%, -50%) scale(${scale * (activa ? 1.12 : 1)})`,
         pointerEvents: onEnter ? "auto" : "none",
@@ -107,7 +112,7 @@ export function Ficha({ titulo, cuerpo, caja, color, size = 19, alpha = 1, extra
 }) {
   const [x0, y0, x1, y1] = caja;
   return (
-    <div className="viaje-ficha" style={{ left: x0, top: y0, width: x1 - x0, minHeight: y1 - y0, opacity: alpha, ["--franja" as string]: rgb(color) }}>
+    <div className="viaje-ficha" style={{ left: x0, top: y0, width: x1 - x0, minHeight: y1 - y0, opacity: suave(alpha), ["--franja" as string]: rgb(color) }}>
       <div className="viaje-ficha-titulo" style={{ fontSize: size + 7 }}>{titulo}</div>
       <div style={{ fontSize: size }} className="leading-[1.05]">{cuerpo}</div>
       {extra}
@@ -160,7 +165,7 @@ export function CartaReto({ ctx, args, mult }: { ctx: CtxUI; args: number[]; mul
   const hueco = it.huecos_960[idx];
   if (!carta || !hueco) return null;
   const [w, h] = it.tam_960;
-  const op = opacidad * mult;
+  const op = suave(opacidad * mult);
   if (op <= 0.002 || reparto <= 0) return null;
   const interactiva = ctx.interaccion === "cartas";
   const n = carta.vineta_fotogramas;
@@ -258,7 +263,7 @@ export function Rodillo({ ctx, args, kw, i, mult }: { ctx: CtxUI; args: unknown[
   const fmt = (cifra?.formato ?? fmt0) as Cifra["formato"];
   const objetivo = cifra?.valor ?? final;
   const valor = final ? (val / final) * objetivo : 0;
-  const alpha = a * mult;
+  const alpha = suave(a * mult);
   if (alpha <= 0.002) return null;
   const decimales = fmt === "M" ? 1 : 0;
   const digitos = String(Math.round(objetivo * Math.pow(10, decimales))).length;
@@ -280,7 +285,7 @@ export function Rodillo({ ctx, args, kw, i, mult }: { ctx: CtxUI; args: unknown[
 
 export function RodilloAnio({ args, kw, mult }: { args: number[]; kw: Record<string, number>; mult: number }) {
   const [x, y, anio] = args;
-  const alpha = (kw.a ?? 1) * mult;
+  const alpha = suave((kw.a ?? 1) * mult);
   if (alpha <= 0.002) return null;
   return (
     <div className="viaje-rodillo" style={{ left: x, top: y, opacity: alpha, transform: `translate(-50%, -50%) scale(${kw.scale ?? 1})` }}>
@@ -323,7 +328,7 @@ function Frase({ ctx, args, mult }: { ctx: CtxUI; args: number[]; mult: number }
     const y = pe.offsetTop + ke.offsetTop + ke.offsetHeight / 2;
     if (!origen || Math.abs(origen.x - x) > 0.5 || Math.abs(origen.y - y) > 0.5) setOrigen({ x, y });
   }, [origen, entrada, apagado, mov]);
-  const e = entrada * mult;
+  const e = suave(entrada * mult);
   if (e <= 0.002) return null;
   const d = FRASE.destino;
   const o = origen ?? { x: d.x, y: FRASE.y };
@@ -376,7 +381,7 @@ export function Elementos({ els, ctx, mult = 1, quitar }: { els: ElementoUI[]; c
                 className="viaje-icono pixelated"
                 onPointerEnter={activo ? () => ctx.setHover(nombre) : undefined}
                 onPointerLeave={activo ? () => ctx.setHover(null) : undefined}
-                style={{ left: x - tam / 2, top: y - tam / 2, width: tam, height: tam, opacity: op, pointerEvents: activo ? "auto" : "none",
+                style={{ left: x - tam / 2, top: y - tam / 2, width: tam, height: tam, opacity: suave(op), pointerEvents: activo ? "auto" : "none",
                   transform: activo && ctx.hover === nombre ? "translateY(-4px) scale(1.06)" : undefined }} />
             );
           }
@@ -393,7 +398,7 @@ export function Elementos({ els, ctx, mult = 1, quitar }: { els: ElementoUI[]; c
             return (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={j} src={`${VIAJE.BASE}ui/logo-alvelal-blanco.png`} alt="AlVelAl" draggable={false} className="viaje-logo pixelated"
-                style={{ left: x - (186 * s) / 2, top: y - (72 * s) / 2, width: 186 * s, height: 72 * s, opacity: op }} />
+                style={{ left: x - (186 * s) / 2, top: y - (72 * s) / 2, width: 186 * s, height: 72 * s, opacity: suave(op) }} />
             );
           }
           case "sparkle":

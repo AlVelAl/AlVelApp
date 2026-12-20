@@ -2083,10 +2083,11 @@
     "sufijoM": "M€",
     "sufijoK": "mil",
     "frase": {
-      "antes": "Con el apoyo de la fundación Commonland, AlVelAl adoptó un marco para restaurar paisajes a largo plazo y medir su impacto a través de",
+      "antes": "Para lograr un desarrollo sostenible del territorio, nos guiamos por la filosofía de",
       "clave": "los 4 retornos",
-      "despues": ": natural, económico, social y de inspiración."
-    }
+      "despues": " de Commonland"
+    },
+    "bajaHistoria": "Baja para conocer nuestra historia"
   },
   "menuInicio": {
     "cerrar": "Cerrar",
