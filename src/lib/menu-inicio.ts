@@ -27,7 +27,7 @@ export type BolaMenu = {
   id: string;
   /** Esfera: /art/burbuja-<esfera>.png */
   esfera: string;
-  /** Icono oficial de la red encima de la esfera: /art/icono-<icono>.svg */
+  /** Logo de la red en pixel art encima de la esfera: /art/icono-<icono>.png (22×22) */
   icono?: string;
   /** Enlace externo (se abre en otra pestaña), ruta de la app o "" (sin enlace). */
   href?: string;

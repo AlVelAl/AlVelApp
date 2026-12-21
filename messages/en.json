@@ -2108,10 +2108,21 @@
     },
     "contacto": {
       "titulo": "Contact",
-      "texto": "Write or call us: we'll be happy to answer.",
+      "texto": "Write to us with this form or, if you prefer, by email or phone.",
       "email": "Email",
       "telefono": "Phone",
-      "escribenos": "Write to us"
+      "escribenos": "Write to us",
+      "nombre": "Your name",
+      "tuCorreo": "Your email",
+      "mensaje": "Message",
+      "enviar": "Send",
+      "enviando": "Sending…",
+      "enviado": "Thank you! We have received your message and will reply soon.",
+      "faltan": "Please check: your name, a valid email and a message of at least 10 characters.",
+      "noSale": "We couldn't send it from here right now.",
+      "abrirCorreo": "Open it in your email app",
+      "asunto": "Message from Alvelapp",
+      "web": "Form on alvelal.es"
     }
   }
 }

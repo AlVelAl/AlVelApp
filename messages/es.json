@@ -2108,10 +2108,21 @@
     },
     "contacto": {
       "titulo": "Contacto",
-      "texto": "Escríbenos o llámanos: te respondemos encantados.",
+      "texto": "Escríbenos con este formulario o, si lo prefieres, por correo o por teléfono.",
       "email": "Correo",
       "telefono": "Teléfono",
-      "escribenos": "Escríbenos"
+      "escribenos": "Escríbenos",
+      "nombre": "Tu nombre",
+      "tuCorreo": "Tu correo",
+      "mensaje": "Mensaje",
+      "enviar": "Enviar",
+      "enviando": "Enviando…",
+      "enviado": "¡Gracias! Hemos recibido tu mensaje y te responderemos pronto.",
+      "faltan": "Revisa los datos: pon tu nombre, un correo válido y un mensaje de al menos 10 letras.",
+      "noSale": "Ahora mismo no hemos podido enviarlo desde aquí.",
+      "abrirCorreo": "Ábrelo en tu programa de correo",
+      "asunto": "Mensaje desde Alvelapp",
+      "web": "Formulario en alvelal.es"
     }
   }
 }
