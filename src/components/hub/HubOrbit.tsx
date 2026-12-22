@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SECTIONS } from "@/lib/sections";
 import { SERVICES } from "@/lib/services";
 import { BOLAS_ALVELAL, BOLAS_APOYANOS, ENLACES, type BolaMenu } from "@/lib/menu-inicio";
+import { enviarContacto } from "@/lib/actions/contacto";
+import { inputCls, labelCls, primaryBtn } from "@/components/ui/fields";
 
 const AUTO_DEG_PER_SEC = 2.2; // una vuelta cada casi 3 minutos: "muy despacio"
 const TAP_THRESHOLD_PX = 10; // por debajo es un toque; por encima, un arrastre
@@ -270,10 +272,10 @@ export function HubOrbit({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/art/burbuja-${b.esfera}.png`} alt="" draggable={false} className={bubble} />
         {b.icono ? (
-          // Icono oficial de la red, en blanco, centrado algo por debajo del brillo de la esfera
+          // Logo de la red en pixel art (22 px sobre una esfera de 38), centrado en la esfera
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/art/icono-${b.icono}.svg`} alt="" draggable={false}
-            className="pointer-events-none absolute left-1/2 top-[54%] w-[55%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 group-hover:-translate-y-[calc(50%+2px)]" />
+          <img src={`/art/icono-${b.icono}.png`} alt="" draggable={false}
+            className="pixelated pointer-events-none absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 group-hover:-translate-y-[calc(50%+2px)]" />
         ) : null}
         <span className={`${label} bg-papel/95 text-[14px] text-tinta`}>{b.label}</span>
       </>
@@ -432,15 +434,18 @@ export function HubOrbit({
   );
 }
 
-/** Ficha de contacto de AlVelAl (bola «Contacto»): correo, teléfono y botón al formulario de la web. */
+/** Ficha de contacto de AlVelAl (bola «Contacto»): formulario y, al lado, el correo y el teléfono. */
 function FichaContacto({ onClose }: { onClose: () => void }) {
   const tm = useTranslations("menuInicio");
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => btn.current?.focus(), []);
   const c = ENLACES.contacto;
+  const [estado, enviar, enviando] = useActionState(enviarContacto, undefined);
+  const mailto = (e: { nombre?: string; mensaje?: string }) =>
+    `mailto:${c.email}?subject=${encodeURIComponent(`${tm("contacto.asunto")}${e.nombre ? `: ${e.nombre}` : ""}`)}&body=${encodeURIComponent(e.mensaje ?? "")}`;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgb(20_40_70/0.35)] p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[rgb(20_40_70/0.35)] p-4"
       onClick={onClose}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -449,33 +454,62 @@ function FichaContacto({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="ficha-contacto-titulo"
         onClick={(e) => e.stopPropagation()}
-        className="pixel-box relative w-full max-w-[340px] bg-papel p-5 text-tinta"
+        className="pixel-box relative my-auto w-full max-w-[680px] bg-papel p-5 text-tinta"
       >
         <button ref={btn} type="button" onClick={onClose} aria-label={tm("cerrar")} className="absolute right-2 top-1 px-2 font-pixel text-[22px] leading-none">
           ✕
         </button>
         <h2 id="ficha-contacto-titulo" className="font-pixel text-[26px] leading-none">{tm("contacto.titulo")}</h2>
         <p className="mt-1 text-[14px] text-gris">{tm("contacto.texto")}</p>
-        <ul className="mt-4 flex flex-col gap-2 text-[16px]">
-          {c.email ? (
-            <li>
-              <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.email")}</span>
-              <a href={`mailto:${c.email}`} className="underline underline-offset-2">{c.email}</a>
-            </li>
-          ) : null}
-          {c.telefono ? (
-            <li>
-              <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.telefono")}</span>
-              <a href={`tel:${c.telefono.replace(/\s/g, "")}`} className="underline underline-offset-2">{c.telefono}</a>
-            </li>
-          ) : null}
-        </ul>
-        {c.formulario ? (
-          <a href={c.formulario} target="_blank" rel="noopener noreferrer"
-            className="mt-5 block rounded-full bg-oliva px-4 py-2 text-center font-pixel text-[20px] text-crema hover:brightness-110">
-            {tm("contacto.escribenos")}
-          </a>
-        ) : null}
+        <div className="mt-4 flex flex-col gap-5 sm:flex-row">
+          {estado?.ok ? (
+            <p role="status" className="flex-1 self-center text-center font-pixel text-[20px] text-oliva">{tm("contacto.enviado")}</p>
+          ) : (
+            <form action={enviar} className="flex flex-1 flex-col gap-3">
+              <label className={labelCls}>
+                {tm("contacto.nombre")}
+                <input className={inputCls} name="nombre" required minLength={2} maxLength={80} autoComplete="name" defaultValue={estado?.nombre} />
+              </label>
+              <label className={labelCls}>
+                {tm("contacto.tuCorreo")}
+                <input className={inputCls} name="email" type="email" required maxLength={120} autoComplete="email" defaultValue={estado?.email} />
+              </label>
+              <label className={labelCls}>
+                {tm("contacto.mensaje")}
+                <textarea className={`${inputCls} h-32 py-2`} name="mensaje" required minLength={10} maxLength={2000} defaultValue={estado?.mensaje} />
+              </label>
+              {/* Trampa para robots: oculta para las personas */}
+              <input name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+              {estado?.error === "campos" ? <p role="alert" className="text-[14px] font-bold text-tierra">{tm("contacto.faltan")}</p> : null}
+              {estado?.error === "correo" ? (
+                <p role="alert" className="text-[14px] text-tierra">
+                  {tm("contacto.noSale")}{" "}
+                  <a href={mailto(estado)} className="font-bold underline underline-offset-2">{tm("contacto.abrirCorreo")}</a>
+                </p>
+              ) : null}
+              <button className={primaryBtn} disabled={enviando}>{enviando ? tm("contacto.enviando") : tm("contacto.enviar")}</button>
+            </form>
+          )}
+          <ul className="flex flex-col gap-3 text-[16px] sm:w-[210px] sm:border-l-2 sm:border-dashed sm:border-linea sm:pl-5">
+            {c.email ? (
+              <li>
+                <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.email")}</span>
+                <a href={`mailto:${c.email}`} className="break-all underline underline-offset-2">{c.email}</a>
+              </li>
+            ) : null}
+            {c.telefono ? (
+              <li>
+                <span className="block text-[12px] font-bold uppercase tracking-wide text-gris">{tm("contacto.telefono")}</span>
+                <a href={`tel:${c.telefono.replace(/\s/g, "")}`} className="underline underline-offset-2">{c.telefono}</a>
+              </li>
+            ) : null}
+            {c.formulario ? (
+              <li>
+                <a href={c.formulario} target="_blank" rel="noopener noreferrer" className="text-[14px] underline underline-offset-2">{tm("contacto.web")}</a>
+              </li>
+            ) : null}
+          </ul>
+        </div>
       </div>
     </div>
   );
