@@ -268,8 +268,8 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
       ) : null}
 
       <div className="mx-auto flex max-w-3xl flex-col gap-3 overflow-x-clip px-4 pt-2" onClick={intro ? skip : undefined}>
-        {/* viaje-esferas / viaje-noticias: al final del recorrido del inicio, el menú vuelve por partes */}
-        <div className="viaje-esferas w-full">
+        {/* data-viaje-*: lo que el viaje del inicio apaga o sube al empezar a bajar, y devuelve al final */}
+        <div data-viaje-apaga className="w-full">
           <div data-intro-menu className="w-full" style={{ opacity: intro ? 0 : 1, transition: "opacity 700ms ease-out" }}>
             {top}
           </div>
@@ -277,7 +277,7 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
 
         <div className="flex flex-col items-center gap-5">
           {/* Las noticias, encima de las burbujas */}
-          <div className="viaje-noticias w-full">
+          <div data-viaje-noticias className="w-full">
             <div
               data-intro-menu
               className="w-full"
@@ -290,7 +290,7 @@ export function HubScene({ top, board }: { top: React.ReactNode; board: React.Re
             <HubOrbit intro={intro && !down} logo={logo} centerRef={centerRef} />
           </div>
           {/* El lema, bajo las burbujas */}
-          <div className="viaje-esferas">
+          <div data-viaje-apaga>
           <p
             ref={motto}
             data-intro-hero

@@ -2008,86 +2008,179 @@
     }
   },
   "viaje": {
-    "textos": {
-      "e1_la_historia_de_alvelal": "La historia de AlVelAl es la historia de un territorio, el Altiplano Estepario, y de sus cinco comarcas…",
-      "e1_guadix": "Guadix",
-      "e1_altiplano_de_granada": "Altiplano de Granada",
-      "e1_los_velez": "Los Vélez",
-      "e1_alto_almanzora": "Alto Almanzora",
-      "e1_noroeste_de_murcia": "Noroeste de Murcia",
-      "e2_un_millon_de_hectareas": "…un millón de hectáreas amenazadas por…",
-      "e3_ante_un_problema_sistemico": "Ante un problema sistémico, la respuesta también debía ser sistémica.",
-      "e3_asi_que_en_2015": "Así que, en 2015, agricultores, ganaderos, técnicos y personas comprometidas comprendieron que la restauración del territorio no podía abordarse desde una única perspectiva.",
-      "e3_tenia_que_conectar_agricultura": "Tenía que conectar agricultura, economía y comunidad.",
-      "e3_asi_nacio": "Así nació",
-      "e4_los_4_retornos": "los 4 retornos",
-      "e4_restauramos_el_suelo_cuidamos": "Restauramos el suelo, cuidamos el agua, diversificamos cultivos y recuperamos la biodiversidad en montes y campos.",
-      "e4_retorno_natural": "Retorno natural",
-      "e4_con_agricultura_regenerativa_transformacion": "Con agricultura regenerativa, transformación y canales cortos, el valor se queda en el territorio y crea empleo: ecología y economía de la mano.",
-      "e4_retorno_economico": "Retorno económico",
-      "e4_empleo_y_redes_de": "Empleo y redes de apoyo mutuo que dan vida social, educativa y cultural a los pueblos frente a la despoblación.",
-      "e4_retorno_social": "Retorno social",
-      "e4_un_territorio_con_oportunidades": "Un territorio con oportunidades genera orgullo de comunidad y se convierte en ejemplo para otros.",
-      "e4_retorno_de_inspiracion": "Retorno de inspiración",
-      "e4_economico": "Económico",
-      "e4_social": "Social",
-      "e4_inspiracion": "Inspiración",
-      "e4_natural": "Natural",
-      "e5_zona_natural": "Zona natural",
-      "e5_zona_economica": "Zona económica",
-      "e5_zona_agricola": "Zona agrícola",
-      "e5_organizamos_nuestro_trabajo_en": "Organizamos nuestro trabajo en 3 zonas para equilibrar naturaleza, agricultura y economía:",
-      "e5_3_zonas": "3 zonas",
-      "e5_es_la_zona_no": "Es la zona no cultivada, donde se desarrollan los proyectos de restauración integral de ecosistemas.",
-      "e5_zona_urbana_en_la": "Zona urbana en la que se generan los servicios esenciales y se transforman y comercializan los productos agrícolas con valor añadido.",
-      "e5_zona_productiva_donde_se": "Zona productiva donde se cultivan alimentos saludables con técnicas regenerativas, en equilibrio con la naturaleza.",
-      "e6_en_alvelal_creemos_que": "En AlVelAl creemos que una visión a largo plazo es fundamental, ya que la restauración del paisaje tarda hasta una generación.",
-      "e6_eso_no_quita_que": "Eso no quita que estemos muy orgullosos de los logros que hemos conseguido hasta ahora.",
-      "e7_nada_de_esto_seria": "Nada de esto sería posible sin el apoyo de cientos de personas que creen en este territorio. Y por eso, el próximo capítulo de esta historia también queremos escribirlo contigo.",
-      "e7_hay_muchas_formas_de": "Hay muchas formas de formar parte del cambio: elige la tuya y súmate a esta comunidad.",
-      "carta_sequia": "Sequía",
-      "carta_zona_semiarida_a_casi": "Zona semiárida a casi 1.000 m de altitud: llueve poco, hace calor y frío extremos y las sequías son cada vez más frecuentes.",
-      "carta_perdida_de_suelo": "Pérdida de suelo",
-      "carta_el_laboreo_en_pendiente": "El laboreo en pendiente deja el suelo desnudo: cada tormenta se lleva la capa fértil y la materia orgánica.",
-      "carta_perdida_de_biodiversidad": "Pérdida de biodiversidad",
-      "carta_mas_de_100_000": "Más de 100.000 ha de almendro de secano casi en monocultivo, con menos linderos, setos y vida silvestre.",
-      "carta_despoblacion": "Despoblación",
-      "carta_pueblos_envejecidos_que_pierden": "Pueblos envejecidos que pierden vecinos, servicios y saberes tradicionales.",
-      "carta_falta_de_rentabilidad": "Falta de rentabilidad",
-      "carta_precios_bajos_y_cosechas": "Precios bajos y cosechas inciertas: a quien trabaja la tierra le cuesta vivir de ella.",
-      "cifra_ha_en_mejora_de": "ha en mejora de manejo",
-      "cifra_analisis_de_suelo_de": "análisis de suelo de las fincas",
-      "cifra_personas_asociadas": "personas asociadas",
-      "cifra_invertidos_desde_2015": "invertidos desde 2015",
-      "cifra_personas_apoyadas_con_fondos": "personas apoyadas con fondos de AlVelAl",
-      "cifra_empresas_asociadas": "empresas asociadas",
-      "cifra_empresas_de_agroturismo": "empresas de agroturismo",
-      "cifra_evaluaciones_4_retornos_en": "evaluaciones 4 retornos en fincas",
-      "cifra_casos_de_negocio_impulsados": "casos de negocio impulsados",
-      "cifra_usuarios_del_banco_de": "usuarios del banco de maquinaria",
-      "cifra_personas_en_eventos_e": "personas en eventos e iniciativas",
-      "cifra_empresas_con_certificacion_ecorregenerativa": "empresas con certificación ecorregenerativa",
-      "cifra_ha_de_zona_natural": "ha de zona natural con intervención",
-      "cifra_plantas_autoctonas": "plantas autóctonas",
-      "cifra_semillas_autoctonas": "semillas autóctonas",
-      "cifra_explotaciones_agricolas": "explotaciones agrícolas",
-      "cifra_ha_influenciadas_positivamente": "ha influenciadas positivamente"
-    },
     "titulo": "The story of AlVelAl",
-    "saltar": "Skip to menu",
+    "baja": "Scroll down to discover our story ↓",
     "sigue": "Keep scrolling ↓",
-    "volver": "Back to menu",
-    "cargando": "Loading…",
-    "municipios": "{n} municipalities",
-    "verMapa": "See it on the territory map",
-    "sufijoM": "M€",
-    "sufijoK": "K",
-    "frase": {
-      "antes": "To achieve sustainable development of the territory, we are guided by Commonland's philosophy of",
-      "clave": "the 4 returns",
-      "despues": "."
+    "saltar": "Back to menu ↑",
+    "historia": "La historia de AlVelAl es la historia de un territorio, el Altiplano Estepario, y de sus cinco comarcas…",
+    "comarcasRaton": "Pasa el ratón por encima de las comarcas para aprender sobre ellas",
+    "comarcasTactil": "Toca las comarcas para aprender sobre ellas",
+    "comarcas": {
+      "guadix": {
+        "nombre": "Guadix",
+        "provincia": "Granada",
+        "texto": "Cárcavas, casas cueva y vegas al pie de Sierra Nevada, con su catedral y los dólmenes de Gorafe."
+      },
+      "altiplano": {
+        "nombre": "Altiplano de Granada",
+        "provincia": "Granada",
+        "texto": "Tierra alta de cereal, almendro y monte, entre Baza y Huéscar, con la Sagra y el embalse del Negratín."
+      },
+      "velez": {
+        "nombre": "Los Vélez",
+        "provincia": "Almería",
+        "texto": "Cuatro pueblos junto a la sierra de María, con el castillo de Vélez Blanco y el Indalo pintado en la Cueva de los Letreros."
+      },
+      "almanzora": {
+        "nombre": "Alto Almanzora",
+        "provincia": "Almería",
+        "texto": "El valle del Almanzora y la sierra de los Filabres: pueblos pequeños, almendros, olivos y el mármol de Macael."
+      },
+      "noroeste": {
+        "nombre": "Noroeste de Murcia",
+        "provincia": "Murcia",
+        "texto": "Caravaca, Moratalla y sus sierras: pinares, ríos con agua todo el año y huertas en los valles."
+      }
     },
-    "bajaHistoria": "Scroll down to discover our story"
+    "retos": "…un millón de hectáreas amenazadas por…",
+    "retosEtiqueta": "Amenazas del territorio",
+    "cartas": {
+      "sequia": {
+        "titulo": "Sequía",
+        "texto": "Zona semiárida a casi 1.000 m de altitud: llueve poco, hace calor y frío extremos y las sequías son cada vez más frecuentes."
+      },
+      "suelo": {
+        "titulo": "Pérdida de suelo",
+        "texto": "El laboreo en pendiente deja el suelo desnudo: cada tormenta se lleva la capa fértil y la materia orgánica."
+      },
+      "biodiversidad": {
+        "titulo": "Pérdida de biodiversidad",
+        "texto": "Con menos linderos, setos y manchas de monte, los polinizadores, las aves y otra fauna aliada del campo pierden su refugio."
+      },
+      "despoblacion": {
+        "titulo": "Despoblación",
+        "texto": "Pueblos envejecidos que pierden vecinos, servicios y saberes tradicionales."
+      },
+      "rentabilidad": {
+        "titulo": "Falta de rentabilidad",
+        "texto": "Precios bajos y cosechas inciertas: a quien trabaja la tierra le cuesta vivir de ella."
+      }
+    },
+    "origenEtiqueta": "El origen de AlVelAl",
+    "origen": {
+      "problema": "Ante un problema sistémico, la respuesta también debía ser sistémica.",
+      "comprendieron": "Así que, en 2015, agricultores, ganaderos, técnicos y personas comprometidas comprendieron que la restauración del territorio no podía abordarse desde una única perspectiva.",
+      "conectar": "Tenía que conectar agricultura, economía y comunidad."
+    },
+    "nacio": "Así nació",
+    "frase": {
+      "antes": "Para lograr un desarrollo sostenible del territorio, nos guiamos por la filosofía de",
+      "clave": "los 4 retornos",
+      "despues": "de Commonland."
+    },
+    "retornosEtiqueta": "Los 4 retornos",
+    "vistaEtiqueta": "Los 4 retornos, vista completa",
+    "retornos": {
+      "economico": {
+        "nombre": "Retorno económico",
+        "corto": "Económico",
+        "texto": "Con agricultura regenerativa, transformación y canales cortos, el valor se queda en el territorio y crea empleo: ecología y economía de la mano."
+      },
+      "social": {
+        "nombre": "Retorno social",
+        "corto": "Social",
+        "texto": "Empleo y redes de apoyo mutuo que dan vida social, educativa y cultural a los pueblos frente a la despoblación."
+      },
+      "inspiracion": {
+        "nombre": "Retorno de inspiración",
+        "corto": "Inspiración",
+        "texto": "Un territorio con oportunidades genera orgullo de comunidad y se convierte en ejemplo para otros."
+      },
+      "natural": {
+        "nombre": "Retorno natural",
+        "corto": "Natural",
+        "texto": "Restauramos el suelo, cuidamos el agua, diversificamos cultivos y recuperamos la biodiversidad en montes y campos."
+      }
+    },
+    "fraseZonas": {
+      "antes": "Organizamos nuestro trabajo en",
+      "clave": "3 zonas",
+      "despues": "para equilibrar naturaleza, agricultura y economía."
+    },
+    "zonasEtiqueta": "Las 3 zonas",
+    "zonas": {
+      "natural": {
+        "nombre": "Zona natural",
+        "texto": "Es la zona no cultivada, donde se desarrollan los proyectos de restauración integral de ecosistemas."
+      },
+      "economica": {
+        "nombre": "Zona económica",
+        "texto": "Zona urbana en la que se generan los servicios esenciales y se transforman y comercializan los productos agrícolas con valor añadido."
+      },
+      "agricola": {
+        "nombre": "Zona agrícola",
+        "texto": "Zona productiva donde se cultivan alimentos saludables con técnicas regenerativas, en equilibrio con la naturaleza."
+      }
+    },
+    "fraseAmbitos": {
+      "antes": "Trabajamos en",
+      "clave": "seis grandes ámbitos",
+      "despues": "para generar un impacto positivo, real y duradero."
+    },
+    "ambitosEtiqueta": "Seis grandes ámbitos",
+    "ambitosRaton": "Pasa la lupa por encima de cada escena para ver lo que hacemos",
+    "ambitosTactil": "Toca cada escena para ver lo que hacemos",
+    "ambitos": {
+      "restauracion": {
+        "nombre": "Restauración de ecosistemas",
+        "texto": "Devolvemos la vida al monte y creamos corredores verdes entre espacios naturales"
+      },
+      "social": {
+        "nombre": "Dinamización social",
+        "texto": "Tejemos redes entre vecinos, agricultores y entidades con encuentros y jornadas"
+      },
+      "economica": {
+        "nombre": "Dinamización económica",
+        "texto": "Impulsamos empresas, marcas y productos que dejan valor en los pueblos"
+      },
+      "agricultura": {
+        "nombre": "Agricultura regenerativa",
+        "texto": "Curvas de nivel, compost, cubiertas o pastoreo para tener suelos vivos que guarden el agua"
+      },
+      "transferencia": {
+        "nombre": "Transferencia del conocimiento",
+        "texto": "Talleres, asesoramiento e investigación para compartir lo que aprendemos"
+      },
+      "inspiracion": {
+        "nombre": "Inspiración",
+        "texto": "Rutas, cultura e historias que devuelven la ilusión por esta tierra"
+      }
+    },
+    "vision": "En AlVelAl creemos que una visión a largo plazo es fundamental, ya que la restauración del paisaje tarda hasta una generación.",
+    "orgullo": "Eso no quita que estemos muy orgullosos de los logros que hemos conseguido hasta ahora.",
+    "cifrasEtiqueta": "Logros de AlVelAl de 2015 a 2026",
+    "anios": "De 2015 a 2026",
+    "cifras": {
+      "mejora_manejo": "ha en mejora de manejo",
+      "analisis_suelo": "análisis de suelo de las fincas",
+      "personas_asociadas": "personas asociadas",
+      "invertidos": "invertidos desde 2015",
+      "personas_apoyadas": "personas apoyadas con fondos de AlVelAl",
+      "empresas_asociadas": "empresas asociadas",
+      "agroturismo": "empresas de agroturismo",
+      "evaluaciones": "evaluaciones 4 retornos en fincas",
+      "casos_negocio": "casos de negocio impulsados",
+      "maquinaria": "usuarios del banco de maquinaria",
+      "eventos": "personas en eventos e iniciativas",
+      "certificacion": "empresas con certificación ecorregenerativa",
+      "zona_natural": "ha de zona natural con intervención",
+      "plantas": "plantas autóctonas",
+      "semillas": "semillas autóctonas",
+      "explotaciones": "explotaciones agrícolas",
+      "ha_influenciadas": "ha influenciadas positivamente"
+    },
+    "apoyo": "Nada de esto sería posible sin el apoyo de cientos de personas que creen en este territorio. Y por eso, el próximo capítulo de esta historia también queremos escribirlo contigo.",
+    "sumate": "Hay muchas formas de formar parte del cambio: elige la tuya y súmate a esta comunidad."
   },
   "menuInicio": {
     "cerrar": "Close",
