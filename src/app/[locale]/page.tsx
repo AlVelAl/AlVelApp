@@ -4,7 +4,7 @@ import { HubScene } from "@/components/hub/HubScene";
 import { HubBoard } from "@/components/hub/HubBoard";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NotificationBell } from "@/components/avisos/NotificationBell";
-import { Viaje } from "@/components/hub/viaje-vivo/Viaje";
+import { Viaje } from "@/components/hub/viaje/Viaje";
 
 export default async function HubPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
