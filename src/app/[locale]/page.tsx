@@ -2,10 +2,9 @@ import { Suspense } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { HubScene } from "@/components/hub/HubScene";
 import { HubBoard } from "@/components/hub/HubBoard";
-import { Paisaje } from "@/components/hub/Paisaje";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NotificationBell } from "@/components/avisos/NotificationBell";
-import { Viaje } from "@/components/hub/viaje/Viaje";
+import { Viaje } from "@/components/hub/viaje-vivo/Viaje";
 
 export default async function HubPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -14,8 +13,7 @@ export default async function HubPage({ params }: { params: Promise<{ locale: st
   return (
     <main>
       <h1 className="sr-only">Alvelapp</h1>
-      <Paisaje />
-      {/* El menú, y al bajar, el recorrido de la historia de AlVelAl que vuelve al menú */}
+      {/* El menú y, al bajar, el viaje por la historia de AlVelAl, que vuelve al menú. El viaje dibuja también el fondo */}
       <Viaje>
         <HubScene
           top={

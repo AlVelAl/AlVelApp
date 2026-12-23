@@ -183,6 +183,11 @@ export function HubOrbit({
     const tick = (now: number) => {
       const dt = Math.min(64, now - prev) / 1000;
       prev = now;
+      // Con el menú apagado por el viaje del inicio no hay nada que mover
+      if (el.closest("[data-apagado]")) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       // abrir / cerrar Servicios
       const target = s.open ? 1 : 0;
       if (s.progress !== target) {
@@ -313,6 +318,7 @@ export function HubOrbit({
   }
 
   return (
+    // En pantallas bajas las esferas se encogen para que el menú entero (tablón, esferas y lema) quepa
     <div
       ref={ring}
       onPointerDown={onPointerDown}
@@ -327,17 +333,19 @@ export function HubOrbit({
           state.current.moved = false;
         }
       }}
-      className="relative mx-auto aspect-square w-full max-w-[420px] touch-none select-none lg:max-w-[500px]"
+      className="relative mx-auto aspect-square w-full max-w-[min(420px,max(260px,100dvh-335px))] touch-none select-none lg:max-w-[min(500px,max(260px,100dvh-335px))]"
     >
       {/* Al tocar fuera de las burbujas con un grupo abierto, se cierra */}
       {open ? <button type="button" aria-label={tm("cerrar")} onClick={cerrar} className="absolute -inset-4 cursor-default" /> : null}
-      <div data-intro-menu style={fade} className="viaje-esferas pointer-events-none absolute inset-0">
-        <div
-          ref={dashed}
-          aria-hidden
-          className="absolute rounded-full border-2 border-dashed border-white/55"
-          style={{ inset: `${(0.5 - RADIUS) * 100}%` }}
-        />
+      <div data-viaje-apaga className="pointer-events-none absolute inset-0">
+        <div data-intro-menu style={fade} className="absolute inset-0">
+          <div
+            ref={dashed}
+            aria-hidden
+            className="absolute rounded-full border-2 border-dashed border-white/55"
+            style={{ inset: `${(0.5 - RADIUS) * 100}%` }}
+          />
+        </div>
       </div>
 
       {/* AlVelAl, en el centro, con el logo: abre alrededor la web, el contacto y las redes */}
@@ -413,7 +421,7 @@ export function HubOrbit({
       </ul>
 
       {GRUPOS.map((g) => (
-        <ul key={g} id={`hub-${g}`} aria-label={g === "alvelal" ? "AlVelAl" : t(`${g}.long`)}>
+        <ul key={g} id={`hub-${g}`} data-viaje-apaga aria-label={g === "alvelal" ? "AlVelAl" : t(`${g}.long`)}>
           {subsDe[g].map((b, i) => (
             <li
               key={b.id}

@@ -1,0 +1,153 @@
+/* El viaje del inicio. Todo va acotado a .vj (o .viaje-raiz) para no tocar el resto de la app.
+   --u = 1 píxel del lienzo de referencia (960×540); --cx y --cy, el centro de la zona segura. Los calcula mundo.js.
+   #vj-ui es un punto en ese centro: todo se coloca respecto a él. */
+.viaje-raiz{--u:1px;--cx:50vw;--cy:50vh}
+.vj{--tinta:#4a3422;--papel:#f3e6c4;--oro:#e8b64a;color-scheme:light;font-family:var(--font-titulos),monospace;font-size:16px;line-height:normal;color:#fff}
+.vj img,.vj canvas{image-rendering:pixelated}
+.vj img{max-width:none}
+.vj #vj-mundo{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;display:block;z-index:-10;pointer-events:none;background:#2c62b0}
+/* en los seis ámbitos el ratón es la lupa; sobre los botones de la app vuelve a ser el de siempre */
+.viaje-raiz.lupa,.viaje-raiz.lupa .vj button:not(#vj-saltar){cursor:none}
+.vj #vj-ui{position:fixed;left:var(--cx);top:var(--cy);width:0;height:0;z-index:1}
+.vj #vj-ui>*{position:absolute}
+.vj .texto{text-wrap:balance;font-weight:400;text-align:center;line-height:1.05;--c:#2a2038;--g:calc(var(--u)*2);
+  text-shadow:var(--g) 0 var(--c),calc(var(--g)*-1) 0 var(--c),0 var(--g) var(--c),0 calc(var(--g)*-1) var(--c),var(--g) var(--g) var(--c),calc(var(--g)*-1) var(--g) var(--c),var(--g) calc(var(--g)*-1) var(--c),calc(var(--g)*-1) calc(var(--g)*-1) var(--c),0 calc(var(--u)*5) 0 rgba(30,24,44,.45)}
+.vj .oro{color:var(--oro)}
+
+/* textos que entran y salen */
+.vj #vj-ui>.texto{opacity:0;visibility:hidden;translate:0 calc(var(--u)*-14);transition:opacity .45s,translate .55s cubic-bezier(.3,1.5,.5,1),visibility 0s .45s}
+.vj #vj-ui>.texto.on{opacity:1;visibility:visible;translate:0 0;transition-delay:0s}
+.vj #vj-t-historia{width:calc(var(--u)*720);left:calc(var(--u)*-360);top:calc(var(--u)*-250);font-size:calc(var(--u)*32)}
+.vj #vj-t-retos{width:calc(var(--u)*860);left:calc(var(--u)*-430);top:calc(var(--u)*-248);font-size:calc(var(--u)*40)}
+.vj #vj-origen{width:calc(var(--u)*780);left:calc(var(--u)*-390);top:calc(var(--u)*-256)}
+.vj #vj-origen p{font-size:calc(var(--u)*26);margin-bottom:calc(var(--u)*7);opacity:0;translate:0 calc(var(--u)*-12);transition:opacity .5s,translate .6s cubic-bezier(.3,1.4,.5,1)}
+.vj #vj-origen p.on{opacity:1;translate:0 0}
+.vj #vj-nacio{width:calc(var(--u)*400);left:calc(var(--u)*-200);top:calc(var(--u)*-264);text-align:center;opacity:0;scale:.6;transition:opacity .3s,scale .55s cubic-bezier(.3,1.7,.5,1)}
+.vj #vj-nacio.on{opacity:1;scale:1}
+.vj #vj-nacio h2{font-size:calc(var(--u)*42)}
+.vj #vj-nacio img{width:calc(var(--u)*372);margin-top:0;filter:drop-shadow(0 calc(var(--u)*4) 0 rgba(42,32,56,.6))}
+
+/* los 4 retornos: la frase se queda en «los 4 retornos», que crece hasta ser el título */
+.vj .frase{width:calc(var(--u)*760);left:calc(var(--u)*-380);top:calc(var(--u)*-250);font-size:calc(var(--u)*30)}
+.vj .frase span{transition:opacity .4s .6s}
+.vj .frase b{display:inline-block;font-weight:400;white-space:nowrap;transition:transform .9s cubic-bezier(.4,0,.2,1),color .6s}
+.vj .frase.solo span{opacity:0;transition-delay:0s}
+.vj .frase.solo b{transform:translate(var(--dx,0),var(--dy,0)) scale(2.4);color:var(--oro)}
+.vj #vj-retornos,.vj #vj-vista{left:0;top:0}
+.vj .retorno{position:absolute;left:0;top:0;visibility:hidden;transition:visibility 0s .4s}
+.vj .retorno.on{visibility:visible;transition-delay:0s}
+.vj .retorno p{position:absolute;width:calc(var(--u)*760);left:calc(var(--u)*-380);top:calc(var(--u)*-248);font-size:calc(var(--u)*27);opacity:0;translate:0 calc(var(--u)*-14);transition:opacity .4s,translate .55s cubic-bezier(.3,1.5,.5,1)}
+.vj .retorno.on p{opacity:1;translate:0 0}
+.vj .chapa{display:block;background:var(--col);color:#fff;font-weight:400;font-size:calc(var(--u)*24);line-height:1;padding:calc(var(--u)*6) calc(var(--u)*14) calc(var(--u)*7);white-space:nowrap;text-shadow:0 calc(var(--u)*2) 0 rgba(40,24,10,.6);box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*7) 0 rgba(40,26,14,.35)}
+.vj .insignia{position:absolute;left:0;top:calc(var(--u)*-42);translate:-50% -50%;scale:0;transition:scale .5s cubic-bezier(.3,1.7,.5,1) .15s}
+.vj .retorno.on .insignia{scale:1}
+.vj .insignia>span{display:grid;justify-items:center;gap:calc(var(--u)*12);animation:vj-sube 3.4s ease-in-out infinite}
+.vj .insignia img{width:calc(var(--u)*84);filter:drop-shadow(0 calc(var(--u)*4) 0 rgba(40,26,14,.35))}
+@keyframes vj-sube{50%{transform:translateY(calc(var(--u)*6))}}
+.vj .vr{position:absolute;translate:-50% -50%;background:none;border:0;padding:0;font:inherit;cursor:pointer;display:grid;justify-items:center;gap:calc(var(--u)*7);opacity:0;visibility:hidden;scale:.6;transition:opacity .3s,scale .45s cubic-bezier(.3,1.6,.5,1),visibility 0s .4s}
+.vj .vr.on{opacity:1;visibility:visible;scale:1;transition-delay:calc(var(--i)*.1s)}
+.vj .vr img{width:calc(var(--u)*63);transition:transform .3s;filter:drop-shadow(0 calc(var(--u)*3) 0 rgba(40,26,14,.35))}
+.vj .vr .chapa{font-size:calc(var(--u)*19);padding:calc(var(--u)*4) calc(var(--u)*10) calc(var(--u)*5)}
+.vj .vr .nota{position:absolute;top:calc(100% + var(--u)*12);left:50%;translate:-50% 0;width:calc(var(--u)*330);background:var(--papel);color:var(--tinta);font-size:calc(var(--u)*19);line-height:1.1;padding:calc(var(--u)*10) calc(var(--u)*14) calc(var(--u)*12);border-top:calc(var(--u)*7) solid var(--col);box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*8) 0 rgba(40,26,14,.35);opacity:0;visibility:hidden;scale:.9;transform-origin:50% 0;transition:opacity .2s,scale .25s cubic-bezier(.3,1.5,.5,1),visibility 0s .2s}
+.vj .vr:focus-visible{outline:0}
+.vj .vr.abre,.vj .vr:focus-visible{z-index:2}
+.vj .vr.abre img,.vj .vr:focus-visible img{transform:scale(1.12)}
+.vj .vr.abre .nota,.vj .vr:focus-visible .nota{opacity:1;visibility:visible;scale:1;transition-delay:0s}
+
+/* las 3 zonas: chapas abajo, que crecen poco y despacio; el texto, centrado en el cielo */
+.vj #vj-zonas{left:0;top:0}
+.vj .zona{position:absolute;top:calc(var(--u)*219);translate:-50% -50%;background:none;border:0;padding:0;font:inherit;cursor:pointer;opacity:0;visibility:hidden;scale:.7;transition:opacity .3s,scale .45s cubic-bezier(.3,1.5,.5,1),visibility 0s .4s}
+.vj .zona.on{opacity:1;visibility:visible;scale:1;transition-delay:calc(var(--i)*.1s)}
+.vj .zona:focus-visible{outline:0}
+.vj .zona .chapa{font-size:calc(var(--u)*27);transition:transform .6s cubic-bezier(.3,0,.2,1),filter .6s}
+/* llaman un poco la atención, por turnos, hasta que se pasa el ratón por una */
+.vj .zona .chapa,.vj .vr .chapa{position:relative;overflow:hidden}
+.vj .zona .chapa::after,.vj .vr .chapa::after{content:"";position:absolute;inset:-20% auto -20% 0;width:26%;background:linear-gradient(90deg,transparent,rgba(255,250,220,.6),transparent);transform:translateX(-160%) skewX(-18deg)}
+.vj #vj-zonas:not(.activa) .zona.on .chapa,.vj #vj-vista:not(.activa) .vr.on .chapa{animation:vj-llama 5.4s ease-in-out calc(1.2s + var(--i)*.45s) infinite}
+.vj #vj-zonas:not(.activa) .zona.on .chapa::after,.vj #vj-vista:not(.activa) .vr.on .chapa::after{animation:vj-brillo 5.4s ease-in-out calc(1.2s + var(--i)*.45s) infinite}
+@keyframes vj-llama{0%,16%,100%{transform:none}5%{transform:translateY(calc(var(--u)*-7)) scale(1.03)}10%{transform:translateY(0) scale(1)}13%{transform:translateY(calc(var(--u)*-2))}}
+@keyframes vj-brillo{0%,3%{transform:translateX(-160%) skewX(-18deg)}15%,100%{transform:translateX(520%) skewX(-18deg)}}
+.vj .zona.abre .chapa{transform:scale(1.035);filter:brightness(1.08)}
+.vj .zona-texto{position:absolute;width:calc(var(--u)*660);left:calc(var(--u)*-330);top:calc(var(--u)*-164);font-size:calc(var(--u)*27);opacity:0;translate:0 calc(var(--u)*-8);transition:opacity .35s,translate .45s;pointer-events:none}
+.vj .zona-texto.on{opacity:1;translate:0 0}
+
+/* seis ámbitos: nombre debajo de cada escena pequeña, y el letrero de la que enseña la lupa */
+.vj #vj-ambitos{left:0;top:0}
+.vj .amb{position:absolute;translate:-50% -50%;width:calc(var(--u)*90);height:calc(var(--u)*64);background:none;border:0;padding:0;visibility:hidden;font:inherit}
+.vj .amb.on{visibility:visible}
+.vj .amb:focus-visible{outline:0}
+.vj .amb span{position:absolute;left:50%;top:calc(100% - var(--u)*4);translate:-50% 0;width:max-content;max-width:calc(var(--u)*150);color:#fff;font-size:calc(var(--u)*18);line-height:.95;opacity:0;transition:opacity .3s;text-align:center}
+.vj .amb.on span{opacity:1}
+.vj #vj-ambitos.mira .amb span{opacity:.0}
+.vj .letrero{position:absolute;translate:-50% 0;width:max-content;max-width:calc(var(--u)*400);text-wrap:balance;background:var(--col);color:#fff;text-align:center;line-height:1;padding:calc(var(--u)*7) calc(var(--u)*18) calc(var(--u)*9);box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*7) 0 rgba(40,26,14,.35);opacity:0;visibility:hidden;scale:.7;transition:opacity .2s,scale .35s cubic-bezier(.3,1.5,.5,1),visibility 0s .3s;text-shadow:0 calc(var(--u)*2) 0 rgba(40,24,10,.55);pointer-events:none}
+.vj .letrero.on{opacity:1;visibility:visible;scale:1;transition-delay:0s}
+.vj .letrero b{display:block;font-weight:400;font-size:calc(var(--u)*27)}
+.vj .letrero i{display:block;font-style:normal;font-size:calc(var(--u)*18);line-height:1.12;margin-top:calc(var(--u)*5)}
+.vj #vj-ui>#vj-guia{width:calc(var(--u)*600);left:calc(var(--u)*-300);top:calc(var(--u)*-170);font-size:calc(var(--u)*21)}
+
+/* cifras: contadores de rodillo que flotan; el año, en el centro */
+.vj #vj-t-vision{width:calc(var(--u)*760);left:calc(var(--u)*-380);top:calc(var(--u)*-226);font-size:calc(var(--u)*36)}
+.vj #vj-t-orgullo{width:calc(var(--u)*660);left:calc(var(--u)*-330);top:calc(var(--u)*-88);font-size:calc(var(--u)*31)}
+.vj #vj-t-apoyo{width:calc(var(--u)*800);left:calc(var(--u)*-400);top:calc(var(--u)*-206);font-size:calc(var(--u)*32)}
+.vj #vj-t-sumate{width:calc(var(--u)*640);left:calc(var(--u)*-320);top:calc(var(--u)*-72);font-size:calc(var(--u)*29)}
+.vj #vj-cifras{left:0;top:calc(var(--u)*-70);margin:0;padding:0;list-style:none;visibility:hidden;scale:var(--lejos,1)}
+.vj #vj-cifras.on{visibility:visible}
+.vj #vj-cifras li{position:absolute;opacity:0;scale:.4;transition:opacity .3s,scale .5s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i,0)*.035s)}
+.vj #vj-cifras.on li{opacity:1;scale:1}
+.vj .cifra{left:calc(var(--u)*var(--x));top:calc(var(--u)*(var(--y) + 70));width:calc(var(--u)*var(--a,140));margin-left:calc(var(--u)*var(--a,140)/-2)}
+.vj .anio{left:calc(var(--u)*-150);width:calc(var(--u)*300);top:calc(var(--u)*-60)}
+.vj .flota2{animation:vj-sube2 var(--t) ease-in-out calc(var(--i)*-.7s) infinite}
+@keyframes vj-sube2{0%,100%{transform:translateY(calc(var(--u)*-3))}50%{transform:translateY(calc(var(--u)*4))}}
+.vj .anio .marco{animation:vj-sube 4.2s ease-in-out infinite}
+.vj .marco{--h:calc(var(--u)*27);display:flex;width:max-content;margin:0 auto;gap:calc(var(--u)*2);padding:calc(var(--u)*4);background:#2c221c;font-size:calc(var(--u)*29);line-height:var(--h);box-shadow:0 0 0 calc(var(--u)*3) var(--oro),0 0 0 calc(var(--u)*5) var(--tinta),0 calc(var(--u)*9) 0 rgba(30,20,12,.35)}
+.vj .anio .marco{--h:calc(var(--u)*66);font-size:calc(var(--u)*76);gap:calc(var(--u)*4);padding:calc(var(--u)*6);box-shadow:0 0 0 calc(var(--u)*5) var(--oro),0 0 0 calc(var(--u)*8) var(--tinta),0 calc(var(--u)*14) 0 rgba(30,20,12,.35)}
+.vj .tambor{display:block;position:relative;overflow:hidden;width:calc(var(--h)*.62);height:var(--h);background:#efeadf;color:#33261c}
+.vj .tambor::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(60,44,28,.42),transparent 26%,transparent 74%,rgba(60,44,28,.42))}
+.vj .tambor i,.vj .tambor u{display:block;font-style:normal;text-decoration:none;text-align:center}
+.vj .tambor u{height:var(--h)}
+.vj .signo{color:var(--oro);font-size:.86em;padding:0 calc(var(--u)*1)}
+.vj .cifra p{font-size:calc(var(--u)*17);line-height:.92;margin-top:calc(var(--u)*11)}
+.vj .cifra.lleno .marco{animation:vj-llega .5s cubic-bezier(.3,1.7,.5,1) calc(var(--i)*.04s) backwards}
+@keyframes vj-llega{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+.vj .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* comarcas: botones invisibles sobre los nombres (teclado y lector); el ratón usa el dibujo entero */
+.vj #vj-comarcas button{position:absolute;translate:-50% -50%;width:calc(var(--u)*120);height:calc(var(--u)*30);opacity:0;border:0;pointer-events:none}
+.vj #vj-comarcas[hidden]{display:none}
+.vj #vj-ficha{left:calc(var(--u)*-262);top:calc(var(--u)*-93);width:calc(var(--u)*392);background:var(--papel);color:var(--tinta);padding:calc(var(--u)*7) calc(var(--u)*14) calc(var(--u)*9);border-top:calc(var(--u)*7) solid #b06a34;box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*8) 0 rgba(40,26,14,.35);pointer-events:none;opacity:0;scale:.85;transition:opacity .15s,scale .22s cubic-bezier(.3,1.6,.5,1)}
+.vj #vj-ficha.on{opacity:1;scale:1}
+.vj #vj-ficha h3{font-weight:400;font-size:calc(var(--u)*27);line-height:1}.vj #vj-ficha h3,.vj #vj-ficha small{display:inline}.vj #vj-ficha small{font-size:calc(var(--u)*18);color:#a8562e;margin-left:calc(var(--u)*10)}.vj #vj-ficha p{text-wrap:balance;font-size:calc(var(--u)*19);line-height:1.06;margin-top:calc(var(--u)*4)}
+
+/* cartas: hueco > reparto (entra y sale) > flota (siempre) > gira (ratón o teclado) */
+.vj #vj-cartas{left:0;top:0}
+.vj .carta{position:absolute;width:calc(var(--u)*208);height:calc(var(--u)*198);translate:-50% -50%;perspective:calc(var(--u)*900);background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;visibility:hidden;transition:visibility 0s .6s}
+.vj .carta.on{visibility:visible;transition-delay:0s}
+.vj .reparto,.vj .flota,.vj .gira,.vj .cara{display:block;width:100%;height:100%}
+.vj .reparto{transform:translateY(110vh) rotate(-16deg);transition:transform .75s cubic-bezier(.25,1.25,.45,1)}
+.vj .carta.on .reparto{transform:none}
+.vj .carta.fuera .reparto{transform:translateY(-120vh) rotate(9deg);transition:transform .6s cubic-bezier(.5,0,.8,.5)}
+.vj .flota{animation:vj-flota var(--t) ease-in-out var(--d) infinite}
+@keyframes vj-flota{0%,100%{transform:translate(0,calc(var(--u)*-6)) rotate(-1.6deg)}50%{transform:translate(calc(var(--u)*3),calc(var(--u)*7)) rotate(1.5deg)}}
+.vj .gira{position:relative;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,1.2,.5,1)}
+.vj .carta:focus-visible .gira,.vj .carta.vuelta .gira{transform:rotateY(180deg) scale(1.06)}
+@media(hover:hover){.vj .carta:hover .gira{transform:rotateY(180deg) scale(1.06)}}
+.vj .carta:hover,.vj .carta:focus-visible{z-index:2;outline:0}
+.vj .cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--papel);box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),inset 0 0 0 calc(var(--u)*2) #fffaf0,0 calc(var(--u)*9) 0 rgba(40,26,14,.28);
+  clip-path:none;text-align:center}
+.vj .cara b{display:grid;place-items:center;height:calc(var(--u)*42);margin:calc(var(--u)*2);background:var(--col);font-weight:400;font-size:calc(var(--u)*21);line-height:.9;text-shadow:0 calc(var(--u)*2) 0 rgba(40,24,10,.65)}
+.vj .cara b.largo{font-size:calc(var(--u)*18.5)}
+.vj .cara canvas{display:block;width:calc(var(--u)*192);height:calc(var(--u)*132);margin:calc(var(--u)*10) auto 0}
+.vj .dorso b{color:#fff}
+.vj .dorso{transform:rotateY(180deg);color:var(--tinta);font-size:calc(var(--u)*18);line-height:1.06}
+.vj .dorso span{display:block;padding:calc(var(--u)*8) calc(var(--u)*12)}
+
+.vj #vj-aviso{position:fixed;left:0;right:0;bottom:calc(var(--u)*12);font-size:max(calc(var(--u)*22),15px);z-index:2;opacity:0;transition:opacity .5s;pointer-events:none;animation:vj-bota 1.6s steps(4) infinite}
+.vj #vj-aviso.on{opacity:1}
+.vj #vj-aviso.viaje{bottom:calc(var(--u)*7);font-size:max(calc(var(--u)*21),15px)}
+@keyframes vj-bota{50%{transform:translateY(calc(var(--u)*5))}}
+.vj #vj-saltar{position:fixed;left:12px;bottom:12px;z-index:60;font:20px/1 var(--font-titulos),monospace;color:#2f281f;background:#fbf7ec;border:0;border-radius:22px;padding:0 18px;height:44px;cursor:pointer;box-shadow:0 3px 0 rgba(30,24,44,.35);opacity:0;visibility:hidden;transition:opacity .3s}
+.vj #vj-saltar.on{opacity:1;visibility:visible}
+.vj #vj-saltar:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+/* móvil en vertical (sin composición propia todavía): el botón, arriba, para que no tape la escena */
+@media(max-aspect-ratio:4/5){.vj #vj-saltar{top:12px;bottom:auto}}
+@media(prefers-reduced-motion:reduce){.vj *,.vj *::before,.vj *::after{animation:none!important;transition:none!important}}
