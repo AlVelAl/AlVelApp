@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationBell } from "./avisos/NotificationBell";
+import { burbuja } from "@/lib/arte";
 
 /**
  * Cabecera de las secciones: el verde de AlVelAl en degradado por escalones (pixel art),
@@ -21,7 +22,7 @@ export function SectionHeader({ title, subtitle, bubble }: { title: string; subt
       <div className="relative mx-auto flex max-w-3xl items-center gap-3 px-4 pb-6 pt-1">
         {bubble ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/art/burbuja-${bubble}.png`} alt="" width={60} height={60} className="pixelated h-[60px] w-[60px] shrink-0" />
+          <img src={burbuja(bubble)} alt="" width={60} height={60} className="pixelated h-[60px] w-[60px] shrink-0" />
         ) : null}
         <div className="min-w-0">
           <h1 className="font-pixel text-[28px] leading-tight">{title}</h1>

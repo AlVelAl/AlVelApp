@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { SectionHeader } from "@/components/SectionHeader";
 import { SERVICES } from "@/lib/services";
+import { burbuja } from "@/lib/arte";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale, namespace: "sections" });
@@ -22,7 +23,7 @@ export default async function ServiciosPage({ params }: { params: Promise<{ loca
             <li key={s.id}>
               <Link href={s.href} className="pixel-box flex h-full items-center gap-4 bg-papel p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/art/burbuja-${s.id}.png`} alt="" width={76} height={76} className="pixelated shrink-0" />
+                <img src={burbuja(s.id)} alt="" width={76} height={76} className="pixelated shrink-0" />
                 <span className="flex flex-col gap-1">
                   <span className="font-pixel text-[21px] leading-tight">{t(`${s.id}.title`)}</span>
                   <span className="text-[15px] text-gris">{t(`${s.id}.short`)}</span>

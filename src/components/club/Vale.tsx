@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Voucher } from "@/lib/types";
+import { icono } from "@/lib/arte";
 
 /**
  * Un vale del talonario del Club AlVelAl: papel con troquel (línea de agujeros), el logo o
@@ -22,7 +23,7 @@ export function Vale({ v, muni, link = true }: { v: Voucher; muni?: string | nul
           <img src={v.company.photos[0]} alt="" className="h-14 w-14 rounded-md object-cover" loading="lazy" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src="/art/icono-club.png" alt="" width={56} height={56} className="pixelated h-14 w-14" />
+          <img src={icono("club")} alt="" width={56} height={56} className="pixelated h-14 w-14" />
         )}
         <span className="font-pixel text-[11px] uppercase tracking-wide text-tinta/70">Club AlVelAl</span>
       </div>

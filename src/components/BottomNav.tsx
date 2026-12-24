@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { SectionId } from "@/lib/sections";
+import { burbuja } from "@/lib/arte";
 
 // Las mismas esferas que en el inicio, con su nombre debajo. En el centro, la bola grande con el
 // logo de AlVelAl, que lleva al inicio; tres a cada lado.
@@ -40,7 +41,7 @@ export function BottomNav() {
           <span className="relative block h-9 w-9 sm:h-10 sm:w-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`/art/burbuja-${s.id}.png`}
+              src={burbuja(s.id)}
               alt=""
               width={38}
               height={38}
@@ -76,7 +77,7 @@ export function BottomNav() {
               <span className="relative flex h-[58px] w-[58px] items-center justify-center sm:h-[64px] sm:w-[64px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/art/burbuja-asociacion.png"
+                  src={burbuja("asociacion")}
                   alt=""
                   draggable={false}
                   className="pixelated absolute inset-0 h-full w-full drop-shadow-[0_3px_4px_rgb(40_30_10/0.35)] transition-transform duration-150 group-hover:-translate-y-0.5 group-active:scale-95"

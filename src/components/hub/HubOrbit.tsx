@@ -7,6 +7,7 @@ import { SERVICES } from "@/lib/services";
 import { BOLAS_ALVELAL, BOLAS_APOYANOS, ENLACES, type BolaMenu } from "@/lib/menu-inicio";
 import { enviarContacto } from "@/lib/actions/contacto";
 import { inputCls, labelCls, primaryBtn } from "@/components/ui/fields";
+import { burbuja, icono } from "@/lib/arte";
 
 const AUTO_DEG_PER_SEC = 2.2; // una vuelta cada casi 3 minutos: "muy despacio"
 const TAP_THRESHOLD_PX = 10; // por debajo es un toque; por encima, un arrastre
@@ -275,11 +276,11 @@ export function HubOrbit({
     const dentro = (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/art/burbuja-${b.esfera}.png`} alt="" draggable={false} className={bubble} />
+        <img src={burbuja(b.esfera)} alt="" draggable={false} className={bubble} />
         {b.icono ? (
           // Logo de la red en pixel art (22 px sobre una esfera de 38), centrado en la esfera
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/art/icono-${b.icono}.png`} alt="" draggable={false}
+          <img src={icono(b.icono)} alt="" draggable={false}
             className="pixelated pointer-events-none absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 group-hover:-translate-y-[calc(50%+2px)]" />
         ) : null}
         <span className={`${label} bg-papel/95 text-[14px] text-tinta`}>{b.label}</span>
@@ -364,7 +365,7 @@ export function HubOrbit({
           >
             <div ref={centerRef} className="absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/art/burbuja-asociacion.png" alt="" draggable={false} className={bubble} data-intro-menu style={fade} />
+              <img src={burbuja("asociacion")} alt="" draggable={false} className={bubble} data-intro-menu style={fade} />
             </div>
             {logo}
             <span className={`${label} bg-oliva text-[15px] text-crema`} data-intro-menu style={fade}>
@@ -396,7 +397,7 @@ export function HubOrbit({
                 aria-label={abierto === sec.id ? tm("cerrar") : t(`${sec.id}.long`)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/art/burbuja-${sec.id}.png`} alt="" draggable={false} className={bubble} />
+                <img src={burbuja(sec.id)} alt="" draggable={false} className={bubble} />
                 <span className={`${label} bg-papel/95 text-[16px] text-tinta`}>
                   {t(`${sec.id}.short`)}
                   {abierto === sec.id ? " ✕" : ""}
@@ -412,7 +413,7 @@ export function HubOrbit({
                 aria-label={t(`${sec.id}.long`)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/art/burbuja-${sec.id}.png`} alt="" draggable={false} className={bubble} />
+                <img src={burbuja(sec.id)} alt="" draggable={false} className={bubble} />
                 <span className={`${label} bg-papel/95 text-[16px] text-tinta`}>{t(`${sec.id}.short`)}</span>
               </Link>
             )}

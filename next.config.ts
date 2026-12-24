@@ -4,6 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  // Versión de las esferas y los iconos (src/lib/arte.ts): cambia en cada publicación
+  env: { NEXT_PUBLIC_VERSION_ARTE: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 8) },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },

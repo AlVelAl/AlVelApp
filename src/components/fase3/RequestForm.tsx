@@ -6,6 +6,7 @@ import { ADVICE_ART, ADVICE_TOPICS, type AdviceTopic, type Machine, type Municip
 import { inputCls, labelCls, primaryBtn } from "../ui/fields";
 import { GuestFields } from "../GuestFields";
 import { Link } from "@/i18n/navigation";
+import { burbuja } from "@/lib/arte";
 
 /** Formulario corto para pedir un servicio de AlVelAl. Llega a la bandeja «Solicitudes» del panel. */
 export function RequestForm({
@@ -57,7 +58,7 @@ export function RequestForm({
               <label key={k} className="flex cursor-pointer items-center gap-3 rounded-xl border-[2px] border-linea bg-crema p-2 has-[:checked]:border-oliva has-[:checked]:bg-[#E4EED8] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tinta">
                 <input type="radio" name="topic" value={k} required defaultChecked={defaultTopic === k} className="sr-only" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/art/burbuja-${ADVICE_ART[k]}.png`} alt="" width={48} height={48} className="pixelated shrink-0" />
+                <img src={burbuja(ADVICE_ART[k])} alt="" width={48} height={48} className="pixelated shrink-0" />
                 <span className="font-bold leading-tight">{ta(`${k}.title`)}</span>
               </label>
             ))}
