@@ -108,8 +108,8 @@ function menu(dt) {
 /* ---------- pergamino: se abre y se cierra con el scroll, en los dos sentidos; flota siempre ---------- */
 const PG = { x: 38, y: 58, w: 404, h: 200, abierto: 0, sobre: null }, sombra = document.createElement('canvas');
 const nombres = Object.keys(DATOS.comarcas), dice = (n, k) => t(`comarcas.${DATOS.comarcas[n].slug}.${k}`);
-// color de cada provincia: [trazo del rayado y borde de la ficha, letra de la provincia (más oscura, para que se lea)]
-const GRANADA = ['#7d9fc4', '#4a6f96'], ALMERIA = ['#85ad78', '#4b7545'], MURCIA = ['#b9778a', '#8c4459'];
+// color de cada provincia: [trazo del rayado y borde de la ficha, letra de la provincia (más oscura, para que se lea), nombre resaltado en el mapa (claro) y su borde]
+const GRANADA = ['#8a9db4', '#566d86', '#d3deea', '#465a70'], ALMERIA = ['#85ad78', '#4b7545', '#d5e8cb', '#3f6239'], MURCIA = ['#b9778a', '#8c4459', '#f2d3dc', '#74384a'];
 const PROVINCIA = { guadix: GRANADA, altiplano: GRANADA, velez: ALMERIA, almanzora: ALMERIA, noroeste: MURCIA };
 const rayados = {};         // el rayado de cada comarca, teñido una sola vez
 const rayado = slug => {
@@ -139,7 +139,7 @@ extras.push((c, t, dt) => {
   const g = tope(0, 1, (a - .88) / .12); if (g <= 0) return;
   tGuia = g > .5 ? tGuia + dt : 0; const luz = quieto ? 1 : suave(tope(0, 1, (tGuia - RITMO.guia) / .7)) * (.84 + .16 * Math.cos((tGuia - RITMO.guia - .7) * 2.6));   // parpadeo muy leve
   c.globalAlpha = g * luz; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `${11.5 * s}px ${familia}`; c.fillStyle = '#7a4a2c'; c.fillText(guia, PX(262), PY(80 + onda(262, t))); c.globalAlpha = g; c.font = `${12 * s}px ${familia}`;
-  for (const n of nombres) { const k = DATOS.comarcas[n], y = PY(k.y + onda(k.x, t)); c.lineWidth = 2.6 * s; c.strokeStyle = '#f3e3b8'; c.strokeText(dice(n, 'nombre'), PX(k.x), y); c.fillStyle = PG.sobre === n ? '#a8432a' : '#4a3422'; c.fillText(dice(n, 'nombre'), PX(k.x), y); }
+  for (const n of nombres) { const k = DATOS.comarcas[n], y = PY(k.y + onda(k.x, t)), [tinta, borde] = PG.sobre === n ? PROVINCIA[k.slug].slice(2) : ['#4a3422', '#f3e3b8']; c.lineWidth = 2.6 * s; c.strokeStyle = borde; c.strokeText(dice(n, 'nombre'), PX(k.x), y); c.fillStyle = tinta; c.fillText(dice(n, 'nombre'), PX(k.x), y); }
   c.globalAlpha = 1;
 });
 const comarcaEn = (cx, cy) => { const x = Math.floor((cx * v.dpr - v.cx) / v.s + 240), y = Math.floor((cy * v.dpr - v.cy) / v.s + 135 - onda(x, ahora + 40)); return nombres.find(n => DATOS.comarcas[n].filas.some(f => f[0] === y && x >= f[1] && x <= f[2])) || null; };
