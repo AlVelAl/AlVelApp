@@ -121,9 +121,9 @@
 /* comarcas: botones invisibles sobre los nombres (teclado y lector); el ratón usa el dibujo entero */
 .vj #vj-comarcas button{position:absolute;translate:-50% -50%;width:calc(var(--u)*120);height:calc(var(--u)*30);opacity:0;border:0;pointer-events:none}
 .vj #vj-comarcas[hidden]{display:none}
-.vj #vj-ficha{left:calc(var(--u)*-262);top:calc(var(--u)*-93);width:calc(var(--u)*392);background:var(--papel);color:var(--tinta);padding:calc(var(--u)*7) calc(var(--u)*14) calc(var(--u)*9);border-top:calc(var(--u)*7) solid #b06a34;box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*8) 0 rgba(40,26,14,.35);pointer-events:none;opacity:0;scale:.85;transition:opacity .15s,scale .22s cubic-bezier(.3,1.6,.5,1)}
+.vj #vj-ficha{left:calc(var(--u)*-262);top:calc(var(--u)*-93);width:calc(var(--u)*392);background:var(--papel);color:var(--tinta);padding:calc(var(--u)*7) calc(var(--u)*14) calc(var(--u)*9);border-top:calc(var(--u)*7) solid var(--prov,#b06a34);box-shadow:0 0 0 calc(var(--u)*3) var(--tinta),0 calc(var(--u)*8) 0 rgba(40,26,14,.35);pointer-events:none;opacity:0;scale:.85;transition:opacity .15s,scale .22s cubic-bezier(.3,1.6,.5,1)}
 .vj #vj-ficha.on{opacity:1;scale:1}
-.vj #vj-ficha h3{font-weight:400;font-size:calc(var(--u)*27);line-height:1}.vj #vj-ficha h3,.vj #vj-ficha small{display:inline}.vj #vj-ficha small{font-size:calc(var(--u)*18);color:#a8562e;margin-left:calc(var(--u)*10)}.vj #vj-ficha p{text-wrap:balance;font-size:calc(var(--u)*19);line-height:1.06;margin-top:calc(var(--u)*4)}
+.vj #vj-ficha h3{font-weight:400;font-size:calc(var(--u)*27);line-height:1}.vj #vj-ficha h3,.vj #vj-ficha small{display:inline}.vj #vj-ficha small{font-size:calc(var(--u)*18);color:var(--prov-letra,#a8562e);margin-left:calc(var(--u)*10)}.vj #vj-ficha p{text-wrap:balance;font-size:calc(var(--u)*19);line-height:1.06;margin-top:calc(var(--u)*4)}
 
 /* cartas: hueco > reparto (entra y sale) > flota (siempre) > gira (ratón o teclado) */
 .vj #vj-cartas{left:0;top:0}

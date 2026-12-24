@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Lato, VT323 } from "next/font/google";
+import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -11,15 +11,17 @@ import "../globals.css";
 
 // Fuente de títulos: VT323, de estilo VHS/terminal, muy parecida a VCR OSD Mono
 // y con licencia abierta (SIL OFL).
-const titulos = VT323({
-  subsets: ["latin"],
+const titulos = localFont({
+  src: "../../fonts/vt323-400.woff2",
   weight: "400",
   variable: "--font-titulos",
   display: "swap",
 });
-const lato = Lato({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const lato = localFont({
+  src: [
+    { path: "../../fonts/lato-400.woff2", weight: "400" },
+    { path: "../../fonts/lato-700.woff2", weight: "700" },
+  ],
   variable: "--font-lato",
   display: "swap",
 });
