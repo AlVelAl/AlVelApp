@@ -43,7 +43,7 @@ const TRAMOS = [            // cada tramo empieza donde acaba el anterior; «lar
   { id: 'problema', largo: 700 },
   { id: 'comprendieron', largo: 1300 },
   { id: 'conectar', largo: 900 },
-  { id: 'nacio', largo: 1300 },
+  { id: 'nacio', largo: 2600 },
   { id: 'levantarse', largo: 2200 },
   { id: 'natural', largo: 1800 },
   { id: 'economico', largo: 1700 },
@@ -256,7 +256,7 @@ function paso(ms) {
   ver('#vj-t-historia', pos > en('acercarse', .55) && pos < en('bajar', .05)); empuja(); ver('#vj-t-retos', pos > en('bajar', .6) && pos < en('salida', .3) && cruce < .3);
   const hablan = pos < en('nacio', .06);
   origen.forEach((p, k) => p.classList.toggle('on', lista && hablan && pos > en(['problema', 'comprendieron', 'conectar'][k], .02)));
-  Mesa.animo = pos > en('nacio', .1) ? 3 : 2; ver('#vj-nacio', lista && pos > en('nacio', .16) && pos < en('levantarse', .04));
+  Mesa.animo = pos > en('nacio', .1) ? 3 : 2; ver('#vj-nacio', lista && pos > en('nacio', .12) && pos < en('nacio', .96));
   parado = bajado === ultimo ? parado + dt : 0; ultimo = bajado;
   const arriba = pos < 40, vuelta = pos > en('fin', .6), elige = botones.some(b => b.classList.contains('abre')); $('#vj-vista').classList.toggle('activa', elige); const pone = arriba ? 'baja' : 'sigue'; if (pone !== letrero) $('#vj-aviso').textContent = t(letrero = pone);
   $('#vj-aviso').classList.toggle('viaje', !arriba);
