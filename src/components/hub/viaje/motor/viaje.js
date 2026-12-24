@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+ 
 import { DATOS } from "./datos";
 import "./datos-mesa";
 import "./datos-retornos";
@@ -33,6 +33,7 @@ const { v, cam, arte, extras, quieto } = Mundo;
 const TRAMOS = [            // cada tramo empieza donde acaba el anterior; «largo» son píxeles de scroll
   { id: 'menu', largo: 250 },
   { id: 'acercarse', largo: 650 },
+  { id: 'presenta', largo: 1400 },           // la primera frase, sola en el centro; al final sube el pergamino y la empuja
   { id: 'pergamino', largo: 2000 },
   { id: 'bajar', largo: 1000 },
   { id: 'reparto', largo: 1500 },
@@ -60,7 +61,7 @@ const TRAMOS = [            // cada tramo empieza donde acaba el anterior; «lar
   { id: 'cierre', largo: 2000 },             // las cifras se alejan y el pueblo pasa a ser el del menú
   { id: 'volver', largo: 2600 },             // de vuelta al fondo del menú
   { id: 'fin', largo: 900 }];                // vuelven las esferas
-const RITMO = { suavidad: 8, aviso: 6 };   // segundos (suavidad: cuanto más alto, menos inercia)
+const RITMO = { suavidad: 8, aviso: 3, guia: 1.5 };   // segundos; guia: lo que tarda en salir «Pasa el ratón…» después de los nombres (suavidad: cuanto más alto, menos inercia)
 const CAMARA = [            // tramo, avance dentro del tramo (0–1), x, y, zoom
   ['menu', 0, 240, 135, 1], ['acercarse', 0, 240, 135, 1], ['pergamino', 0, 240, 145, 1.3], ['bajar', 0, 240, 147, 1.34],
   ['reparto', 0, 180, 185.5, 2], ['salida', 0, 255, 187.5, 2], ['tractor', .04, 262, 188, 2], ['tractor', .74, 334, 195, 3.3]];   // mientras pasa el tractor, la cámara se acerca a la casa
@@ -98,13 +99,15 @@ function menu(p) {
 const PG = { x: 38, y: 58, w: 404, h: 200, abierto: 0, sobre: null }, sombra = document.createElement('canvas');
 const nombres = Object.keys(DATOS.comarcas), dice = (n, k) => t(`comarcas.${DATOS.comarcas[n].slug}.${k}`);
 const onda = (x, t) => quieto ? 0 : Math.sin(t * 1.05) * 2.6 + Math.sin(t * 1.7 - x * .016) * 1.5;
-let caida = 0; const guia = t(matchMedia('(hover:hover)').matches ? 'comarcasRaton' : 'comarcasTactil');
+const FUERA = 240 + 45;     // lo que baja el pergamino para no verse
+let caida = FUERA, tGuia = 0; const guia = t(matchMedia('(hover:hover)').matches ? 'comarcasRaton' : 'comarcasTactil');
 const PX = x => v.cx + (x - 240) * v.s, PY = y => v.cy + (y - 135) * v.s;   // el pergamino va con la pantalla, no con la cámara
 extras.push((c, t, dt) => {
-  PG.abierto = tope(0, 1, Math.min((pos - en('acercarse', .45)) / (en('pergamino', .2) - en('acercarse', .45)), (en('bajar', .5) - pos) / (en('bajar', .5) - en('pergamino', .92))));
-  const a = PG.abierto; if (a <= 0) return;
-  const sube = 1 - Math.pow(1 - tope(0, 1, a / .35), 3), abre = suave(tope(0, 1, (a - .3) / .7));
-  caida = (1 - sube) * (240 + 45);
+  PG.abierto = tope(0, 1, Math.min((pos - en('presenta', .55)) / (en('pergamino', .25) - en('presenta', .55)), (en('bajar', .5) - pos) / (en('bajar', .5) - en('pergamino', .92))));
+  const a = PG.abierto; if (a <= 0) { caida = FUERA; tGuia = 0; return; }
+  const k = tope(0, 1, a / .35), sube = pos < en('pergamino', .5) ? suave(k) : 1 - Math.pow(1 - k, 3),   // entra sin tirones; se va como siempre
+     abre = suave(tope(0, 1, (a - .3) / .7));
+  caida = (1 - sube) * FUERA;
   const media = 8 + (PG.w / 2 - 14) * abre, x0 = 240 - media, x1 = 240 + media, s = v.s;
   const franja = (im, sx, w, dx, dy, oy) => { const A = Math.round(PX(sx + dx)), B = Math.round(PX(sx + dx + w)); c.drawImage(im, sx - PG.x, 0, w, PG.h, A, Math.round(PY(PG.y + caida + oy + dy)), B - A, Math.round(PG.h * s)); };
   if (!sombra.width || sombra.width !== PG.w) { sombra.width = PG.w; sombra.height = PG.h; const g = sombra.getContext('2d'); g.drawImage(arte.pergamino, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2b2416'; g.fillRect(0, 0, PG.w, PG.h); }
@@ -114,7 +117,8 @@ extras.push((c, t, dt) => {
   for (const x of [x0, x1]) c.drawImage(arte.rodillo, Math.round(PX(x - 6)), Math.round(PY(PG.y - 2 + caida + onda(x, t))), Math.round(12 * s), Math.round(204 * s));
   // nombres a tinta: aparecen cuando el pergamino llega a su sitio
   const g = tope(0, 1, (a - .88) / .12); if (g <= 0) return;
-  c.globalAlpha = g; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `${11.5 * s}px ${familia}`; c.fillStyle = '#7a4a2c'; c.fillText(guia, PX(262), PY(80 + onda(262, t))); c.font = `${12 * s}px ${familia}`;
+  tGuia = g > .5 ? tGuia + dt : 0; const luz = quieto ? 1 : suave(tope(0, 1, (tGuia - RITMO.guia) / .7)) * (.84 + .16 * Math.cos((tGuia - RITMO.guia - .7) * 2.6));   // parpadeo muy leve
+  c.globalAlpha = g * luz; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `${11.5 * s}px ${familia}`; c.fillStyle = '#7a4a2c'; c.fillText(guia, PX(262), PY(80 + onda(262, t))); c.globalAlpha = g; c.font = `${12 * s}px ${familia}`;
   for (const n of nombres) { const k = DATOS.comarcas[n], y = PY(k.y + onda(k.x, t)); c.lineWidth = 2.6 * s; c.strokeStyle = '#f3e3b8'; c.strokeText(dice(n, 'nombre'), PX(k.x), y); c.fillStyle = PG.sobre === n ? '#a8432a' : '#4a3422'; c.fillText(dice(n, 'nombre'), PX(k.x), y); }
   c.globalAlpha = 1;
 });
@@ -225,6 +229,13 @@ function regreso() {
   const e = suave(tope(0, 1, (pos - en('volver')) / (en('volver', 1) - en('volver')))), z = Math.pow(m.z, 1 - e), k = (m.z / z - 1) / (m.z - 1); cam.z = z; cam.x = mez(m.x, 240, k); cam.y = mez(m.y, 135, k);   // zoom alrededor de un punto fijo
 }
 
+// la primera frase espera en el centro; el pergamino, al subir, la lleva hasta su sitio de arriba sin tocarla
+const historia = $('#vj-t-historia'); let empujada = null;
+function empuja() {
+  const u = v.s / 2 / v.dpr, d = Math.round(Math.min(250 * u - historia.offsetHeight / 2, pos < en('pergamino', .5) ? caida * 2 * u : 0) * 10) / 10;
+  if (d !== empujada) historia.style.transform = `translateY(${empujada = d}px)`;
+}
+
 /* ---------- reloj único ---------- */
 let bucle = 0, todo = false, letrero = null;   // todo: ya están todas las imágenes; hasta entonces no se pasa del menú
 let cruce = 0;              // 0 valle · 0,76 pantalla llena de polvo, se cambia de escenario · 1 mesa
@@ -242,7 +253,7 @@ function paso(ms) {
   regreso();
   Mundo.dibujar(dt); menu(pos); retos(dt);
   if (!explorable() && PG.sobre) elegir(null); $('#vj-comarcas').hidden = !explorable();
-  ver('#vj-t-historia', pos > en('acercarse', .5) && pos < en('bajar', .05)); ver('#vj-t-retos', pos > en('bajar', .6) && pos < en('salida', .3) && cruce < .3);
+  ver('#vj-t-historia', pos > en('acercarse', .55) && pos < en('bajar', .05)); empuja(); ver('#vj-t-retos', pos > en('bajar', .6) && pos < en('salida', .3) && cruce < .3);
   const hablan = pos < en('nacio', .06);
   origen.forEach((p, k) => p.classList.toggle('on', lista && hablan && pos > en(['problema', 'comprendieron', 'conectar'][k], .02)));
   Mesa.animo = pos > en('nacio', .1) ? 3 : 2; ver('#vj-nacio', lista && pos > en('nacio', .16) && pos < en('levantarse', .04));

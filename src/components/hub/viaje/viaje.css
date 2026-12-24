@@ -18,6 +18,8 @@
 .vj #vj-ui>.texto{opacity:0;visibility:hidden;translate:0 calc(var(--u)*-14);transition:opacity .45s,translate .55s cubic-bezier(.3,1.5,.5,1),visibility 0s .45s}
 .vj #vj-ui>.texto.on{opacity:1;visibility:visible;translate:0 0;transition-delay:0s}
 .vj #vj-t-historia{width:calc(var(--u)*720);left:calc(var(--u)*-360);top:calc(var(--u)*-250);font-size:calc(var(--u)*32)}
+/* la primera frase entra despacio, sin rebote (al irse, como las demás) */
+.vj #vj-ui>#vj-t-historia.on{transition:opacity 1.6s ease-in-out,translate 1.8s cubic-bezier(.2,.6,.3,1),visibility 0s}
 .vj #vj-t-retos{width:calc(var(--u)*860);left:calc(var(--u)*-430);top:calc(var(--u)*-248);font-size:calc(var(--u)*40)}
 .vj #vj-origen{width:calc(var(--u)*780);left:calc(var(--u)*-390);top:calc(var(--u)*-256)}
 .vj #vj-origen p{font-size:calc(var(--u)*26);margin-bottom:calc(var(--u)*7);opacity:0;translate:0 calc(var(--u)*-12);transition:opacity .5s,translate .6s cubic-bezier(.3,1.4,.5,1)}
