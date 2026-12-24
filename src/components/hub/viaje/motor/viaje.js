@@ -31,7 +31,7 @@ const { v, cam, arte, extras, quieto } = Mundo;
 
 /* ---------- configuración ---------- */
 const TRAMOS = [            // cada tramo empieza donde acaba el anterior; «largo» son píxeles de scroll
-  { id: 'menu', largo: 250 },
+  { id: 'menu', largo: 410 },                // empieza con un colchón (ORILLA.principio) en el que se sigue en el menú
   { id: 'acercarse', largo: 650 },
   { id: 'presenta', largo: 1400 },           // la primera frase, sola en el centro; al final sube el pergamino y la empuja
   { id: 'pergamino', largo: 2000 },
@@ -85,12 +85,12 @@ const ORDEN_BOLAS = ['centro', 'colabora', 'tablon', 'servicios', 'mapa', 'club'
 const bolas = ORDEN_BOLAS.map(n => capaMenu.querySelector(`[data-viaje-bola="${n}"]`)), tablon = capaMenu.querySelector('[data-viaje-noticias]'), apagan = [...capaMenu.querySelectorAll('[data-viaje-apaga]')];
 // El scroll solo da la salida: irse y caer son animaciones enteras, que acaban aunque el scroll se pare a medias. Vale para el principio y para el final.
 const CAIDA = { entra: .95, sale: .9, bola: .6, turno: .055 };   // segundos: caer, irse, lo que tarda en caer cada esfera y lo que espera a la anterior
-const ORILLA = { principio: 60, final: 140 };   // píxeles de scroll desde cada punta en los que el menú está puesto
+const ORILLA = { principio: 220, final: 140 };   // píxeles de scroll desde cada punta en los que el menú está puesto; en los del principio sube con el scroll, como una página normal, y se puede usar
 const alLlegar = q => { const k = 1.4, x = q - 1; return 1 + (k + 1) * x * x * x + k * x * x; };   // llega rápido, se pasa un poco y se asienta
 let puesto = 1, cae = false, menuEn = 1;   // puesto: 0 menú fuera · 1 en su sitio; cae: si está entrando (si se cambia de idea a medias, deshace el mismo camino)
 function menu(dt) {
   const r = rodado(), toca = pos < ORILLA.principio || pos > total - ORILLA.final, u = v.s / 2 / v.dpr;
-  capaMenu.style.top = -tope(0, sobra, pos > total / 2 ? r - sobra - total : r) + 'px';
+  capaMenu.style.top = -(pos > total / 2 ? tope(0, sobra, r - sobra - total) : tope(0, sobra + ORILLA.principio, r)) + 'px';
   if (puesto === 0) cae = true; else if (puesto === 1) cae = false;
   puesto = quieto ? +toca : tope(0, 1, puesto + (toca ? 1 : -1) * dt / (cae ? CAIDA.entra : CAIDA.sale));
   if (puesto === menuEn) return; menuEn = puesto; const q = 1 - puesto;
@@ -268,7 +268,7 @@ function paso(ms) {
   origen.forEach((p, k) => p.classList.toggle('on', lista && hablan && pos > en(['problema', 'comprendieron', 'conectar'][k], .02)));
   Mesa.animo = pos > en('nacio', .1) ? 3 : 2; ver('#vj-nacio', lista && pos > en('nacio', .12) && pos < en('nacio', .96));
   parado = bajado === ultimo ? parado + dt : 0; ultimo = bajado;
-  const arriba = pos < 40, elige = botones.some(b => b.classList.contains('abre')); $('#vj-vista').classList.toggle('activa', elige); const pone = arriba ? 'baja' : 'sigue'; if (pone !== letrero) $('#vj-aviso').textContent = t(letrero = pone);
+  const arriba = pos < ORILLA.principio, elige = botones.some(b => b.classList.contains('abre')); $('#vj-vista').classList.toggle('activa', elige); const pone = arriba ? 'baja' : 'sigue'; if (pone !== letrero) $('#vj-aviso').textContent = t(letrero = pone);
   $('#vj-aviso').classList.toggle('viaje', !arriba);
   ver('#vj-aviso', (arriba && menuListo() && (sobra < 4 || bajado > sobra - 4)) || (parado > RITMO.aviso && pos < en('volver', .7) && !PG.sobre && !elige && !zonaViva && Ambitos.abierta < 0)); ver('#vj-saltar', !puesto);
   bucle = requestAnimationFrame(paso);
