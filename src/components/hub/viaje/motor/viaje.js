@@ -109,7 +109,7 @@ function menu(dt) {
 const PG = { x: 38, y: 58, w: 404, h: 200, abierto: 0, sobre: null }, sombra = document.createElement('canvas');
 const nombres = Object.keys(DATOS.comarcas), dice = (n, k) => t(`comarcas.${DATOS.comarcas[n].slug}.${k}`);
 // color de cada provincia: [trazo del rayado y borde de la ficha, letra de la provincia (más oscura, para que se lea), nombre resaltado en el mapa (claro) y su borde]
-const GRANADA = ['#8a9db4', '#566d86', '#d3deea', '#465a70'], ALMERIA = ['#85ad78', '#4b7545', '#d5e8cb', '#3f6239'], MURCIA = ['#b9778a', '#8c4459', '#f2d3dc', '#74384a'];
+const GRANADA = ['#8a9db4', '#566d86', '#d3deea', '#465a70'], ALMERIA = ['#85ad78', '#4b7545', '#d5e8cb', '#3f6239'], MURCIA = ['#c86f74', '#a03340', '#f8d6d3', '#822a35'];
 const PROVINCIA = { guadix: GRANADA, altiplano: GRANADA, velez: ALMERIA, almanzora: ALMERIA, noroeste: MURCIA };
 const rayados = {};         // el rayado de cada comarca, teñido una sola vez
 const rayado = slug => {
