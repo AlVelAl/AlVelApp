@@ -18,12 +18,14 @@
 .vj #vj-ui>.texto{opacity:0;visibility:hidden;translate:0 calc(var(--u)*-14);transition:opacity .45s,translate .55s cubic-bezier(.3,1.5,.5,1),visibility 0s .45s}
 .vj #vj-ui>.texto.on{opacity:1;visibility:visible;translate:0 0;transition-delay:0s}
 .vj #vj-t-historia{width:calc(var(--u)*720);left:calc(var(--u)*-360);top:calc(var(--u)*-250);font-size:calc(var(--u)*32)}
+/* la primera frase entra despacio, sin rebote (al irse, como las demás) */
+.vj #vj-ui>#vj-t-historia.on{transition:opacity 1.6s ease-in-out,translate 1.8s cubic-bezier(.2,.6,.3,1),visibility 0s}
 .vj #vj-t-retos{width:calc(var(--u)*860);left:calc(var(--u)*-430);top:calc(var(--u)*-248);font-size:calc(var(--u)*40)}
 .vj #vj-origen{width:calc(var(--u)*780);left:calc(var(--u)*-390);top:calc(var(--u)*-256)}
 .vj #vj-origen p{font-size:calc(var(--u)*26);margin-bottom:calc(var(--u)*7);opacity:0;translate:0 calc(var(--u)*-12);transition:opacity .5s,translate .6s cubic-bezier(.3,1.4,.5,1)}
 .vj #vj-origen p.on{opacity:1;translate:0 0}
-.vj #vj-nacio{width:calc(var(--u)*400);left:calc(var(--u)*-200);top:calc(var(--u)*-264);text-align:center;opacity:0;scale:.6;transition:opacity .3s,scale .55s cubic-bezier(.3,1.7,.5,1)}
-.vj #vj-nacio.on{opacity:1;scale:1}
+.vj #vj-nacio{width:calc(var(--u)*400);left:calc(var(--u)*-200);top:calc(var(--u)*-264);text-align:center;opacity:0;scale:.72;transform-origin:50% 40%;transition:opacity .9s ease-in,scale 1s cubic-bezier(.5,0,.8,.5)}
+.vj #vj-nacio.on{opacity:1;scale:1;transition:opacity 1.1s ease-out,scale 1.5s cubic-bezier(.25,1.25,.45,1)}
 .vj #vj-nacio h2{font-size:calc(var(--u)*42)}
 .vj #vj-nacio img{width:calc(var(--u)*372);margin-top:0;filter:drop-shadow(0 calc(var(--u)*4) 0 rgba(42,32,56,.6))}
 
@@ -33,6 +35,9 @@
 .vj .frase b{display:inline-block;font-weight:400;white-space:nowrap;transition:transform .9s cubic-bezier(.4,0,.2,1),color .6s}
 .vj .frase.solo span{opacity:0;transition-delay:0s}
 .vj .frase.solo b{transform:translate(var(--dx,0),var(--dy,0)) scale(2.4);color:var(--oro)}
+/* la de los seis ámbitos se queda entera: solo se iluminan sus palabras */
+.vj #vj-frase-ambitos.solo span{opacity:1}
+.vj #vj-frase-ambitos.solo b{transform:none}
 .vj #vj-retornos,.vj #vj-vista{left:0;top:0}
 .vj .retorno{position:absolute;left:0;top:0;visibility:hidden;transition:visibility 0s .4s}
 .vj .retorno.on{visibility:visible;transition-delay:0s}
@@ -84,6 +89,8 @@
 .vj .letrero b{display:block;font-weight:400;font-size:calc(var(--u)*27)}
 .vj .letrero i{display:block;font-style:normal;font-size:calc(var(--u)*18);line-height:1.12;margin-top:calc(var(--u)*5)}
 .vj #vj-ui>#vj-guia{width:calc(var(--u)*600);left:calc(var(--u)*-300);top:calc(var(--u)*-170);font-size:calc(var(--u)*21)}
+.vj #vj-ui>#vj-guia.on{animation:vj-late 2.6s ease-in-out .6s infinite}
+@keyframes vj-late{50%{opacity:.62}}
 
 /* cifras: contadores de rodillo que flotan; el año, en el centro */
 .vj #vj-t-vision{width:calc(var(--u)*760);left:calc(var(--u)*-380);top:calc(var(--u)*-226);font-size:calc(var(--u)*36)}

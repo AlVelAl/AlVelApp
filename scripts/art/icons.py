@@ -449,6 +449,77 @@ def icon_ferias():
     return img
 
 
+GENTE = {
+    "verde": ["#2C5320", "#418433", "#55A03F", "#6CB94F", "#93D272"],
+    "naranja": ["#7A4614", "#B8681E", "#DB8628", "#F0A244", "#F9C67C"],
+    "azul": ["#1F4866", "#2F75A8", "#4390C6", "#5FAADC", "#8FCAEE"],
+}
+
+
+def persona(img, cx, cy, r, w, colors, base=22):
+    """Busto como el de «Mi espacio»: cabeza redonda, cuello y hombros."""
+    paint(img, ellipse(cx, base + 0.5, w, base - cy - r - 0.4) & rect(0, 0, S, base), colors)
+    paint(img, rect(cx - 1.5, cy + r - 1.6, cx + 1.5, cy + r + 1), colors, outline=False, lift=-0.15)
+    ball(img, cx, cy, r, colors)
+
+
+def icon_hazte_socio():
+    """Tres personas juntas: hazte socio."""
+    img = canvas()
+    shadow(img, 12, 22.2, 11, 1.3)
+    persona(img, 5.5, 8.5, 3.6, 5.4, GENTE["verde"])
+    persona(img, 18.5, 8.5, 3.6, 5.4, GENTE["azul"])
+    persona(img, 12, 7.5, 4.2, 6.4, GENTE["naranja"])
+    return img
+
+
+CORAZON = [
+    ".##...##.",
+    "####.####",
+    "#########",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+    "....#....",
+]
+
+
+def icon_dona():
+    """Moneda con un corazón grabado: dona."""
+    img = canvas()
+    shadow(img, 12, 22, 8, 1.4)
+    oro = ["#6E4212", "#C48C2C", "#DBA53C", "#EDBE58", "#F8D680"]
+    ball(img, 12, 11.5, 9.7, oro)
+    xs, ys = grid()
+    r = np.hypot(xs - 12, ys - 11.5)
+    luz = (xs - 12) + (ys - 11.5)
+    aro = (r > 6.8) & (r < 7.8)      # canto: sombra arriba a la izquierda y brillo abajo a la derecha
+    img[aro & (luz < 0), :3] = hex2rgb("#B27A24")
+    img[aro & (luz >= 0), :3] = hex2rgb("#FBE3A0")
+    m = np.zeros((S, S), bool)
+    for j, linea in enumerate(CORAZON):
+        for i, ch in enumerate(linea):
+            if ch == "#":
+                m[8 + j, 7 + i] = True
+    paint(img, m, ["#5C360C", "#8E5A18", "#A66C1E", "#B97F28", "#C99236"])
+    return img
+
+
+def icon_merchandising():
+    """Camiseta de AlVelAl."""
+    img = canvas()
+    shadow(img, 12, 22, 8, 1.4)
+    verde = ["#1F4A24", "#2F6B2C", "#3F8538", "#559F47", "#7DBE64"]
+    paint(img, poly([(8, 3), (2, 6), (1, 12), (6, 12.5), (8, 9)]), verde, lift=0.08)
+    paint(img, poly([(16, 3), (22, 6), (23, 12), (18, 12.5), (16, 9)]), verde, lift=-0.1)
+    paint(img, poly([(7, 3), (17, 3), (18.2, 7), (18.2, 21), (5.8, 21), (5.8, 7)]), verde)
+    paint(img, ellipse(12, 2.8, 3.2, 2.6) & rect(0, 3, S, S), verde[:1] * 5, outline=False)
+    for x, y in ((14, 9), (15, 9), (16, 9), (14, 10), (15, 10), (16, 10), (15, 11), (15, 12)):   # arbolito en el pecho
+        img[y, x, :3] = hex2rgb("#F3E8D0")
+    return img
+
+
 def sphere(palette, icon, n=38):
     """Burbuja del inicio con su icono dentro."""
     base, light, shade = palette
@@ -505,7 +576,11 @@ SECTIONS = {
     "ciar": (("#D9A98C", "#F1D9C9", "#B07A5C"), icon_ciar),
     "club": (("#E59A72", "#F5C9B0", "#BF6E46"), icon_club),
     "ferias": (("#E8A0B4", "#F7D4DE", "#C06A84"), icon_ferias),
+    "hazte-socio": (("#DFE8EF", "#F4FAFF", "#A3ABB0"), icon_hazte_socio),
+    "dona": (("#EE9AAE", "#FAD3DC", "#C9667E"), icon_dona),
+    "merchandising": (("#F08A3C", "#FBC79A", "#B5621E"), icon_merchandising),
 }
+SOLO_BURBUJA = {"hazte-socio", "dona", "merchandising"}  # solo se usan dentro de su esfera
 CATEGORIES = {"producto": icon_producto, "servicio": icon_servicio, "empleo": icon_empleo, "otros": icon_otros}
 
 if __name__ == "__main__":
@@ -515,7 +590,8 @@ if __name__ == "__main__":
         if solo and name not in solo:
             continue
         ic = fn()
-        save(ic, f"{out}/icono-{name}.png")
+        if name not in SOLO_BURBUJA:
+            save(ic, f"{out}/icono-{name}.png")
         save(sphere(pal, ic), f"{out}/burbuja-{name}.png")
     for name, fn in CATEGORIES.items():
         if solo:
