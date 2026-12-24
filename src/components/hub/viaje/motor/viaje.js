@@ -60,7 +60,7 @@ const TRAMOS = [            // cada tramo empieza donde acaba el anterior; «lar
   { id: 'logros', largo: 1300 },             // las cifras completas, quietas para leerlas
   { id: 'cierre', largo: 2000 },             // las cifras se alejan y el pueblo pasa a ser el del menú
   { id: 'volver', largo: 2600 },             // de vuelta al fondo del menú
-  { id: 'fin', largo: 900 }];                // vuelven las esferas
+  { id: 'fin', largo: 200 }];                // caen las esferas, todas de una vez
 const RITMO = { suavidad: 8, aviso: 3, guia: 1.5 };   // segundos; guia: lo que tarda en salir «Pasa el ratón…» después de los nombres (suavidad: cuanto más alto, menos inercia)
 const CAMARA = [            // tramo, avance dentro del tramo (0–1), x, y, zoom
   ['menu', 0, 240, 135, 1], ['acercarse', 0, 240, 135, 1], ['pergamino', 0, 240, 145, 1.3], ['bajar', 0, 240, 147, 1.34],
@@ -80,19 +80,29 @@ const ajustar = () => { sobra = Math.max(0, capaMenu.offsetHeight - v.ch); raiz.
 const rodado = () => -raiz.getBoundingClientRect().top;   // píxeles bajados desde el principio de la sección
 
 /* ---------- menú ---------- */
-// el menú de verdad (HubScene y HubOrbit) sigue al scroll: las esferas suben y se apagan de una en una, y al final vuelven
+// el menú de verdad (HubScene y HubOrbit): las esferas suben y se apagan de una en una al salir, y caen al volver
 const ORDEN_BOLAS = ['centro', 'colabora', 'tablon', 'servicios', 'mapa', 'club', 'miespacio'];
 const bolas = ORDEN_BOLAS.map(n => capaMenu.querySelector(`[data-viaje-bola="${n}"]`)), tablon = capaMenu.querySelector('[data-viaje-noticias]'), apagan = [...capaMenu.querySelectorAll('[data-viaje-apaga]')];
-let menuEn = 0;             // 0 menú entero · 1 apagado
-function menu(p) {
-  const r = rodado(), alFinal = pos > en('fin'); capaMenu.style.top = -tope(0, sobra, alFinal ? r - sobra - total : r) + 'px';
-  if (alFinal) p = en('acercarse', .45) * (1 - tope(0, 1, (pos - en('fin')) / (total - en('fin')) * 1.15));   // al final vuelven, en orden inverso
-  const q = tope(0, 1, p / en('acercarse', .45)), u = v.s / 2 / v.dpr; if (q === menuEn) return; menuEn = q;
+// El scroll solo da la salida: irse y caer son animaciones enteras, que acaban aunque el scroll se pare a medias. Vale para el principio y para el final.
+const CAIDA = { entra: .95, sale: .9, bola: .6, turno: .055 };   // segundos: caer, irse, lo que tarda en caer cada esfera y lo que espera a la anterior
+const ORILLA = { principio: 60, final: 140 };   // píxeles de scroll desde cada punta en los que el menú está puesto
+const alLlegar = q => { const k = 1.4, x = q - 1; return 1 + (k + 1) * x * x * x + k * x * x; };   // llega rápido, se pasa un poco y se asienta
+let puesto = 1, cae = false, menuEn = 1;   // puesto: 0 menú fuera · 1 en su sitio; cae: si está entrando (si se cambia de idea a medias, deshace el mismo camino)
+function menu(dt) {
+  const r = rodado(), toca = pos < ORILLA.principio || pos > total - ORILLA.final, u = v.s / 2 / v.dpr;
+  capaMenu.style.top = -tope(0, sobra, pos > total / 2 ? r - sobra - total : r) + 'px';
+  if (puesto === 0) cae = true; else if (puesto === 1) cae = false;
+  puesto = quieto ? +toca : tope(0, 1, puesto + (toca ? 1 : -1) * dt / (cae ? CAIDA.entra : CAIDA.sale));
+  if (puesto === menuEn) return; menuEn = puesto; const q = 1 - puesto;
   capaMenu.inert = q > .3; capaMenu.toggleAttribute('data-apagado', q >= 1);   // apagado no recibe clics ni foco
   capaMenu.style.visibility = q >= 1 ? 'hidden' : ''; capaMenu.style.opacity = q >= 1 ? 0 : '';
-  if (tablon) tablon.style.transform = q ? `translateY(${-q * q * Math.max(200 * u, tablon.offsetTop + tablon.offsetHeight + 30)}px)` : '';
+  if (tablon) tablon.style.transform = q ? `translateY(${-(cae ? 1 - alLlegar(puesto) : q * q) * Math.max(200 * u, tablon.offsetTop + tablon.offsetHeight + 30)}px)` : '';
   for (const e of apagan) e.style.opacity = q ? Math.max(0, 1 - q * 2.5) : '';
-  bolas.forEach((e, i) => { if (!e) return; const s = tope(0, 1, q * 1.7 - i * .1); e.style.transform = s ? `translateY(${-s * s * 330 * u}px)` : ''; e.style.opacity = s ? 1 - s * s : ''; });
+  bolas.forEach((e, i) => {
+    if (!e) return; if (!q) { e.style.transform = e.style.opacity = ''; return; }
+    if (cae) { const f = tope(0, 1, (puesto * CAIDA.entra - i * CAIDA.turno) / CAIDA.bola); e.style.transform = `translateY(${-(1 - alLlegar(f)) * 330 * u}px)`; e.style.opacity = Math.min(1, f * 3); }
+    else { const s = tope(0, 1, q * 1.7 - i * .1); e.style.transform = s ? `translateY(${-s * s * 330 * u}px)` : ''; e.style.opacity = s ? 1 - s * s : ''; }
+  });
 }
 
 /* ---------- pergamino: se abre y se cierra con el scroll, en los dos sentidos; flota siempre ---------- */
@@ -251,16 +261,16 @@ function paso(ms) {
   const e = b.p > a.p ? suave((pos - a.p) / (b.p - a.p)) : 0; cam.x = mez(a.x, b.x, e); cam.y = mez(a.y, b.y, e); cam.z = a.z * Math.pow(b.z / a.z, e);
   retornos(dt); zonas(); ambitos(); final(); if (mesa) sigue();
   regreso();
-  Mundo.dibujar(dt); menu(pos); retos(dt);
+  Mundo.dibujar(dt); menu(dt); retos(dt);
   if (!explorable() && PG.sobre) elegir(null); $('#vj-comarcas').hidden = !explorable();
   ver('#vj-t-historia', pos > en('acercarse', .55) && pos < en('bajar', .05)); empuja(); ver('#vj-t-retos', pos > en('bajar', .6) && pos < en('salida', .3) && cruce < .3);
   const hablan = pos < en('nacio', .06);
   origen.forEach((p, k) => p.classList.toggle('on', lista && hablan && pos > en(['problema', 'comprendieron', 'conectar'][k], .02)));
   Mesa.animo = pos > en('nacio', .1) ? 3 : 2; ver('#vj-nacio', lista && pos > en('nacio', .12) && pos < en('nacio', .96));
   parado = bajado === ultimo ? parado + dt : 0; ultimo = bajado;
-  const arriba = pos < 40, vuelta = pos > en('fin', .6), elige = botones.some(b => b.classList.contains('abre')); $('#vj-vista').classList.toggle('activa', elige); const pone = arriba ? 'baja' : 'sigue'; if (pone !== letrero) $('#vj-aviso').textContent = t(letrero = pone);
+  const arriba = pos < 40, elige = botones.some(b => b.classList.contains('abre')); $('#vj-vista').classList.toggle('activa', elige); const pone = arriba ? 'baja' : 'sigue'; if (pone !== letrero) $('#vj-aviso').textContent = t(letrero = pone);
   $('#vj-aviso').classList.toggle('viaje', !arriba);
-  ver('#vj-aviso', (arriba && menuListo() && (sobra < 4 || bajado > sobra - 4)) || (parado > RITMO.aviso && pos < en('volver', .7) && !PG.sobre && !elige && !zonaViva && Ambitos.abierta < 0)); ver('#vj-saltar', !arriba && !vuelta);
+  ver('#vj-aviso', (arriba && menuListo() && (sobra < 4 || bajado > sobra - 4)) || (parado > RITMO.aviso && pos < en('volver', .7) && !PG.sobre && !elige && !zonaViva && Ambitos.abierta < 0)); ver('#vj-saltar', !puesto);
   bucle = requestAnimationFrame(paso);
 }
 // «instant»: la app tiene el scroll suave puesto en toda la página, y aquí recorrería el viaje entero hacia atrás
@@ -273,7 +283,7 @@ oye(document, 'visibilitychange', () => { if (document.hidden) parar(); else if 
 const mide = new ResizeObserver(ajustar); mide.observe(capaMenu); ajustar();
 Promise.all([Mundo.cargarFondo(), document.fonts.load(`20px ${familia.split(',')[0]}`).catch(() => {})]).then(() => {
   if (corte.signal.aborted) return; listo = true; medirFrase(); seguir(); alEstarListo();
-  return Mundo.cargarResto().then(() => { todo = true; const meta = tope(0, total, rodado() - sobra); if (meta - pos > 3000) pos = meta; });   // si se vuelve a mitad del viaje, se sigue desde ahí
+  return Mundo.cargarResto().then(() => { todo = true; const meta = tope(0, total, rodado() - sobra); if (meta - pos > 3000) { pos = meta; puesto = 0; } });   // si se vuelve a mitad del viaje, se sigue desde ahí
 }).catch(e => { if (corte.signal.aborted) return; console.error(e); alEstarListo(); });
 return () => {
   parar(); corte.abort(); mide.disconnect(); raiz.classList.remove('lupa'); raiz.style.cursor = '';
