@@ -35,6 +35,9 @@
 .vj .frase b{display:inline-block;font-weight:400;white-space:nowrap;transition:transform .9s cubic-bezier(.4,0,.2,1),color .6s}
 .vj .frase.solo span{opacity:0;transition-delay:0s}
 .vj .frase.solo b{transform:translate(var(--dx,0),var(--dy,0)) scale(2.4);color:var(--oro)}
+/* la de los seis ámbitos se queda entera: solo se iluminan sus palabras */
+.vj #vj-frase-ambitos.solo span{opacity:1}
+.vj #vj-frase-ambitos.solo b{transform:none}
 .vj #vj-retornos,.vj #vj-vista{left:0;top:0}
 .vj .retorno{position:absolute;left:0;top:0;visibility:hidden;transition:visibility 0s .4s}
 .vj .retorno.on{visibility:visible;transition-delay:0s}
@@ -86,6 +89,8 @@
 .vj .letrero b{display:block;font-weight:400;font-size:calc(var(--u)*27)}
 .vj .letrero i{display:block;font-style:normal;font-size:calc(var(--u)*18);line-height:1.12;margin-top:calc(var(--u)*5)}
 .vj #vj-ui>#vj-guia{width:calc(var(--u)*600);left:calc(var(--u)*-300);top:calc(var(--u)*-170);font-size:calc(var(--u)*21)}
+.vj #vj-ui>#vj-guia.on{animation:vj-late 2.6s ease-in-out .6s infinite}
+@keyframes vj-late{50%{opacity:.62}}
 
 /* cifras: contadores de rodillo que flotan; el año, en el centro */
 .vj #vj-t-vision{width:calc(var(--u)*760);left:calc(var(--u)*-380);top:calc(var(--u)*-226);font-size:calc(var(--u)*36)}
