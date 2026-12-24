@@ -108,6 +108,16 @@ function menu(dt) {
 /* ---------- pergamino: se abre y se cierra con el scroll, en los dos sentidos; flota siempre ---------- */
 const PG = { x: 38, y: 58, w: 404, h: 200, abierto: 0, sobre: null }, sombra = document.createElement('canvas');
 const nombres = Object.keys(DATOS.comarcas), dice = (n, k) => t(`comarcas.${DATOS.comarcas[n].slug}.${k}`);
+// color de cada provincia: [trazo del rayado y borde de la ficha, letra de la provincia (más oscura, para que se lea)]
+const GRANADA = ['#7d9fc4', '#4a6f96'], ALMERIA = ['#85ad78', '#4b7545'], MURCIA = ['#b9778a', '#8c4459'];
+const PROVINCIA = { guadix: GRANADA, altiplano: GRANADA, velez: ALMERIA, almanzora: ALMERIA, noroeste: MURCIA };
+const rayados = {};         // el rayado de cada comarca, teñido una sola vez
+const rayado = slug => {
+  if (rayados[slug]) return rayados[slug];
+  const l = document.createElement('canvas'); l.width = PG.w; l.height = PG.h; const g = l.getContext('2d');
+  g.drawImage(arte['comarca-' + slug], 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = PROVINCIA[slug][0]; g.fillRect(0, 0, PG.w, PG.h);
+  return rayados[slug] = l;
+};
 const onda = (x, t) => quieto ? 0 : Math.sin(t * 1.05) * 2.6 + Math.sin(t * 1.7 - x * .016) * 1.5;
 const FUERA = 240 + 45;     // lo que baja el pergamino para no verse
 let caida = FUERA, tGuia = 0; const guia = t(matchMedia('(hover:hover)').matches ? 'comarcasRaton' : 'comarcasTactil');
@@ -123,7 +133,7 @@ extras.push((c, t, dt) => {
   if (!sombra.width || sombra.width !== PG.w) { sombra.width = PG.w; sombra.height = PG.h; const g = sombra.getContext('2d'); g.drawImage(arte.pergamino, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2b2416'; g.fillRect(0, 0, PG.w, PG.h); }
   const alto = 9 + (quieto ? 0 : Math.sin(t * 1.05 + Math.PI) * 2);
   c.globalAlpha = .26; for (let x = Math.ceil(x0); x < x1; x += 4) franja(sombra, x, Math.min(4, x1 - x), 6, alto, 0); c.globalAlpha = 1;
-  for (let x = Math.ceil(x0); x < x1; x += 4) { const w = Math.min(4, x1 - x), o = onda(x, t); franja(arte.pergamino, x, w, 0, 0, o); if (PG.sobre && a >= 1) franja(arte['comarca-' + DATOS.comarcas[PG.sobre].slug], x, w, 0, 0, o); }
+  for (let x = Math.ceil(x0); x < x1; x += 4) { const w = Math.min(4, x1 - x), o = onda(x, t); franja(arte.pergamino, x, w, 0, 0, o); if (PG.sobre && a >= 1) franja(rayado(DATOS.comarcas[PG.sobre].slug), x, w, 0, 0, o); }
   for (const x of [x0, x1]) c.drawImage(arte.rodillo, Math.round(PX(x - 6)), Math.round(PY(PG.y - 2 + caida + onda(x, t))), Math.round(12 * s), Math.round(204 * s));
   // nombres a tinta: aparecen cuando el pergamino llega a su sitio
   const g = tope(0, 1, (a - .88) / .12); if (g <= 0) return;
@@ -135,7 +145,8 @@ extras.push((c, t, dt) => {
 const comarcaEn = (cx, cy) => { const x = Math.floor((cx * v.dpr - v.cx) / v.s + 240), y = Math.floor((cy * v.dpr - v.cy) / v.s + 135 - onda(x, ahora + 40)); return nombres.find(n => DATOS.comarcas[n].filas.some(f => f[0] === y && x >= f[1] && x <= f[2])) || null; };
 function elegir(n) {
   if (n === PG.sobre) return; PG.sobre = n; $('#vj-ficha').classList.toggle('on', !!n); raiz.style.cursor = n ? 'pointer' : '';
-  if (!n) return; const f = $('#vj-ficha');
+  if (!n) return; const f = $('#vj-ficha'), [trazo, letra] = PROVINCIA[DATOS.comarcas[n].slug];
+  f.style.setProperty('--prov', trazo); f.style.setProperty('--prov-letra', letra);
   f.querySelector('h3').textContent = dice(n, 'nombre'); f.querySelector('small').textContent = dice(n, 'provincia'); f.querySelector('p').textContent = dice(n, 'texto');
 }
 const explorable = () => PG.abierto >= 1;
