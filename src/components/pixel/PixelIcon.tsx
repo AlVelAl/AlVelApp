@@ -1,3 +1,5 @@
+import { icono } from "@/lib/arte";
+
 /**
  * Iconos de Alvelapp.
  * - Los de interfaz (buscar, cerrar, campana...) son trazos limpios y suaves.
@@ -56,7 +58,7 @@ export function PixelIcon({ name, px = 3, color = "currentColor", className, lab
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={`/art/icono-${name}.png`}
+        src={icono(name)}
         width={size}
         height={size}
         alt={label ?? ""}

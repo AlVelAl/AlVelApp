@@ -18,6 +18,7 @@ import { getFairs, getMyApplications, getViewer } from "@/lib/data-club";
 import { fairState } from "@/lib/fair-state";
 import { permiso } from "@/lib/permisos";
 import { FAIR_STATES, type FairState } from "@/lib/types";
+import { burbuja } from "@/lib/arte";
 
 export async function generateMetadata({
   params,
@@ -185,7 +186,7 @@ export default async function ServicioPage({
                 <article key={k} className="pixel-box flex flex-col gap-2 bg-papel p-4">
                   <div className="flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/art/burbuja-${ADVICE_ART[k]}.png`} alt="" width={76} height={76} className="pixelated shrink-0" />
+                    <img src={burbuja(ADVICE_ART[k])} alt="" width={76} height={76} className="pixelated shrink-0" />
                     <h3 className="font-pixel text-[20px] leading-tight text-oliva">{t(`asesoramiento.topics.${k}.title`)}</h3>
                   </div>
                   <p className="text-[16px] leading-relaxed">{t(`asesoramiento.topics.${k}.text`)}</p>
